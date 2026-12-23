@@ -1,0 +1,7 @@
+functions/**
+migrations/**
+tests/**
+wrangler.toml
+.wrangler/**
+.git/**
+.dev.vars

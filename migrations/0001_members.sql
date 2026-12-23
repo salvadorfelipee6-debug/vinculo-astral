@@ -1,0 +1,17 @@
+PRAGMA foreign_keys = ON;
+CREATE TABLE members (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL DEFAULT '', sign TEXT, created_at INTEGER NOT NULL);
+CREATE TABLE orders (id TEXT PRIMARY KEY, member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE, product_id TEXT NOT NULL, subscription_id TEXT, plan TEXT NOT NULL CHECK(plan IN ('entrada','clube')), status TEXT NOT NULL CHECK(status IN ('active','revoked','cancelled')), purchased_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX orders_member ON orders(member_id, status);
+CREATE TABLE subscriptions (id TEXT PRIMARY KEY, member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE, status TEXT NOT NULL CHECK(status IN ('active','cancelled','revoked')), started_at INTEGER NOT NULL, access_until INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE webhook_events (fingerprint TEXT PRIMARY KEY, order_id TEXT NOT NULL, event_type TEXT NOT NULL, received_at INTEGER NOT NULL);
+CREATE TABLE revocations (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL);
+CREATE TABLE login_links (token_hash TEXT PRIMARY KEY, member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL, used_at INTEGER, created_at INTEGER NOT NULL);
+CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL);
+CREATE TABLE login_limits (bucket TEXT PRIMARY KEY, window_start INTEGER NOT NULL, attempts INTEGER NOT NULL);
+CREATE TABLE responses (member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE, key TEXT NOT NULL, value TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(member_id,key));
+CREATE TABLE diaries (id TEXT PRIMARY KEY, member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE, day TEXT NOT NULL, body TEXT NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE profiles (id TEXT PRIMARY KEY, member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE, name TEXT NOT NULL, relationship TEXT NOT NULL, birth_date TEXT, birth_time TEXT, birth_city TEXT, updated_at INTEGER NOT NULL);
+CREATE TABLE progress (member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE, item TEXT NOT NULL, completed_at INTEGER NOT NULL, PRIMARY KEY(member_id,item));
+CREATE TABLE push_subscriptions (id TEXT PRIMARY KEY, member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE, subscription TEXT NOT NULL, preferred_time TEXT, enabled INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL);
+CREATE TABLE chat_quota (member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE, day TEXT NOT NULL, used INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(member_id,day));
+CREATE TABLE content_items (key TEXT PRIMARY KEY, min_level INTEGER NOT NULL, body TEXT NOT NULL);

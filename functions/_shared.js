@@ -1,0 +1,21 @@
+export const now = () => Math.floor(Date.now() / 1000);
+export const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), {status, headers: {'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff', ...extra}});
+export const randomToken = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2,'0')).join('');
+export async function hash(value) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))), x=>x.toString(16).padStart(2,'0')).join(''); }
+export function sameOrigin(request) { const origin = request.headers.get('Origin'); return !!origin && origin === new URL(request.url).origin; }
+export async function allow(db,key,max,seconds) { const t=now(), bucket=await hash(key); const row=await db.prepare(`INSERT INTO login_limits(bucket,window_start,attempts) VALUES(?,?,1) ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN window_start<=? THEN 1 ELSE attempts+1 END,window_start=CASE WHEN window_start<=? THEN ? ELSE window_start END RETURNING attempts`).bind(bucket,t,t-seconds,t-seconds,t).first();return row.attempts<=max; }
+export async function memberFor(request, env) {
+  if (!env.DB) return null;
+  const token = request.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-va_session=([a-f0-9]{64})(?:;|$)/)?.[1];
+  if (!token) return null;
+  return env.DB.prepare('SELECT m.id,m.email,m.name,m.sign FROM sessions s JOIN members m ON m.id=s.member_id WHERE s.token_hash=? AND s.expires_at>?').bind(await hash(token), now()).first();
+}
+export async function entitlement(env, member) {
+  if (env.ADMIN_EMAIL && member.email.toLowerCase() === env.ADMIN_EMAIL.trim().toLowerCase()) return {level:4, plan:'admin'};
+  const rows = await env.DB.prepare("SELECT plan,purchased_at FROM orders WHERE member_id=? AND status='active' AND plan='entrada' UNION ALL SELECT 'clube' AS plan,started_at AS purchased_at FROM subscriptions WHERE member_id=? AND status IN ('active','cancelled') AND access_until>?").bind(member.id,member.id,now()).all();
+  let best = {level:0,plan:null};
+  for (const order of rows.results) { const level = Math.min(order.plan === 'clube' ? 4 : 3, Math.max(1, 1 + Math.floor((now()-order.purchased_at)/604800))); if (level > best.level) best = {level,plan:order.plan}; }
+  return best;
+}
+export async function requireMember(request, env, minLevel=1) { const member=await memberFor(request,env); if (!member) return {error:json({error:'Entre para continuar.'},401)}; const access=await entitlement(env,member); if (access.level < minLevel) return {error:json({error:'Conteúdo ainda não liberado.'},403)}; return {member,access}; }
+export function cookie(token, maxAge) { return `__Host-va_session=${token}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`; }
