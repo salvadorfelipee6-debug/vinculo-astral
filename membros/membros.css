@@ -8,7 +8,7 @@ h1{font-size:clamp(1.85rem,6vw,2.5rem)} h2{font-size:1.4rem} h3{font-size:1.12re
 p{margin:0 0 .85em;max-width:62ch}
 a{color:var(--mint)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-#view:focus{outline:none}
+#view:focus,h1[tabindex="-1"]:focus{outline:none}
 main{max-width:640px;margin:0 auto;padding:0 18px 130px}
 .brand{font:500 1.15rem Fraunces,serif;color:var(--ivory);text-decoration:none}
 .brand em{color:var(--gold);font-style:normal}
@@ -63,12 +63,6 @@ form button{margin-top:12px;justify-self:start}
 .trail>li::before{content:"";position:absolute;left:10px;top:28px;bottom:-4px;width:2px;background:var(--line)}
 .trail>li:last-child::before{display:none}
 .trail>li::after{content:"";position:absolute;left:3px;top:22px;width:16px;height:16px;border-radius:50%;border:2px solid var(--soft);background:var(--night)}
-.trail>li.open::after{border-color:var(--mint);background:var(--mint)}
-.steps{list-style:none;padding:0;margin:14px 0 0}
-.steps li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-.steps input{width:22px;height:22px;min-height:0;accent-color:var(--mint);flex:none}
-.steps a{margin-left:auto;font-size:.9rem;white-space:nowrap}
-
 .wheel svg{display:block;width:100%;max-width:320px;margin:0 auto 14px}
 .places{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
 .places .card{margin:0;padding:14px} .places b{display:block;font:500 1.15rem Fraunces,serif}
@@ -96,4 +90,40 @@ form button{margin-top:12px;justify-self:start}
 .login-sky{min-height:42vh;padding:22px;background:url(./ceu.jpg) 72% 60%/cover;border-radius:0 0 34px 34px}
 .login-card{max-width:440px;margin:0 auto;padding:30px 22px 60px}
 @media (min-width:700px){.sky{margin:0 0 26px;border-radius:0 0 34px 34px}.tiles{grid-template-columns:repeat(3,1fr)}}
+/* trilha guiada */
+body.focus main{padding-bottom:40px}
+.step-top{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:12px 0 0;font-size:.84rem;font-weight:700;color:var(--soft);text-align:center}
+.step-top .bar{grid-column:1/-1;margin:0}
+button.link{border:0;background:none;padding:8px 2px;min-height:40px;color:var(--soft);font-weight:700;font-size:.9rem;text-decoration:underline;justify-self:center}
+.step-top button.link{text-decoration:none}
+.step-body{padding-top:30px;animation:rise .3s ease-out}
+.step-body h1{font-size:clamp(1.6rem,5.5vw,2.1rem)}
+.step-body>.options{margin-top:20px}
+.step-body .quote{font-size:1.4rem}
+.wide{display:block;width:100%;text-align:center;margin-top:18px}
+form .wide{justify-self:stretch}
+.step-body .deck+button{margin-top:18px}
+.step-done{padding-top:64px;text-align:center;animation:rise .35s ease-out}
+.step-done p{margin-inline:auto}
+.step-done .wide+.wide{margin-top:10px}
+.done-mark{width:76px;height:76px;margin:0 auto 18px;border-radius:50%;background:var(--mint);color:var(--mint-ink);font:800 2.2rem/76px Nunito,sans-serif}
+.moon-big svg{display:block;margin:0 auto 18px}
+.pre{white-space:pre-wrap}
+.loading{padding:90px 0;text-align:center;color:var(--soft)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+
+.sky.short{min-height:230px}
+.sky.short .sky-moon{top:22px}
+.next .wide{margin-top:8px}
+summary{cursor:pointer;font-weight:700;color:var(--mint);min-height:32px}
+details>summary~*{margin-top:12px}
+
+h2.week{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:26px}
+h2.week small{font:400 .88rem Nunito,sans-serif;color:var(--soft)}
+.stage{display:block;padding:12px 0;color:var(--ivory);text-decoration:none}
+.stage strong{display:block} .stage small{color:var(--soft)}
+.trail>li.done::after{content:"✓";border-color:var(--mint);background:var(--mint);color:var(--mint-ink);font:800 .7rem/13px Nunito,sans-serif;text-align:center}
+.trail>li.now::after{border-color:var(--gold);box-shadow:0 0 0 5px rgba(232,194,122,.22)}
+.trail>li.later{opacity:.6}
+
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}

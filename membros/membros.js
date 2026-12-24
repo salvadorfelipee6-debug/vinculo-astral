@@ -1,4 +1,5 @@
 import {SIGN_NAMES, SIGN_GLYPHS, natal, moonNow, moonSvg, compatibility, transits} from './astro.js';
+import {QUIZ, attachment, lifePath, phaseOf, STAGES, makeTrail, nextStage, weeksOf, unlockDate, draft, clearDraft} from './trilha.js';
 
 const CLUB_URL = 'https://pay.kiwify.com.br/LtQ20i9';
 const $ = s => document.querySelector(s);
@@ -26,7 +27,7 @@ function h(tag, props, ...kids) {
     else if (k in el && k !== 'list') el[k] = v;
     else el.setAttribute(k, v);
   }
-  el.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false));
+  el.append(...kids.flat(Infinity).filter(x => x !== null && x !== undefined && x !== false));
   return el;
 }
 let toastTimer;
@@ -48,71 +49,44 @@ function lockCard(week) {
 
 // ---------- Hoje ----------
 async function viewToday() {
-  const [data, base, birth] = await Promise.all([api('today'), material('dados-base'), saved('mapa')]);
-  if (!birth?.date && !member.sign && !sessionStorage.getItem('va_pular')) return viewStart();
+  const [data, base, birth, progress] = await Promise.all([api('today'), material('dados-base'), saved('mapa'), api('progress')]);
+  const done = new Set(progress.items), next = nextStage(access, done), kept = draft();
   const sky = birth?.date ? transits(natal(birth.date, birth.time, base.capitals[birth.city]), natal(today(), '12:00')) : null;
-  const moon = moonNow(), phase = base.moonPhases.find(p => moon.angle >= p.range[0] && moon.angle < p.range[1]) || base.moonPhases[0];
+  const moon = moonNow(), phase = phaseOf(base, moon.angle);
   const signIdx = SIGN_NAMES.indexOf(member.sign), day = Math.floor(Date.now() / 86400000);
   const first = (member.name || '').split(' ')[0];
-  const week = base.successTrail[access.level - 1];
+  const sameWeek = next && STAGES.filter(s => s.week === next.week);
+  const date = unlockDate(access);
+  const main = next
+    ? link('#/etapa/' + next.id, 'card feature next', h('p', {className: 'tag'}, `Semana ${next.week} · etapa ${sameWeek.indexOf(next) + 1} de ${sameWeek.length} · ${next.minutes} min`), h('h2', null, next.title), h('p', null, next.why), h('span', {className: 'button primary wide'}, kept?.id === next.id ? 'Continuar de onde parei' : done.size ? next.cta : 'Começar a minha jornada'))
+    : link('#/diario', 'card feature next', h('p', {className: 'tag'}, date ? `Próximas etapas: ${date}` : 'Jornada completa'), h('h2', null, access.level >= 2 ? 'Escreva o dia de hoje' : 'Você fez tudo o que abriu'), h('p', null, access.level >= 2 ? 'Três linhas no diário já mostram um padrão.' : 'Volte quando a próxima semana abrir. A leitura do dia muda toda manhã.'), access.level >= 2 && h('span', {className: 'button primary wide'}, 'Abrir o diário'));
   return [
-    h('section', {className: 'sky'},
+    h('section', {className: 'sky short'},
       link('/', 'brand', 'vínculo ', h('em', null, 'astral')),
-      h('div', {className: 'sky-moon'}, h('div', {svg: moonSvg(moon.angle, 96)}), h('span', null, moon.name), h('span', null, `${moon.illum}% iluminada`)),
-      h('h1', null, first ? `Olá, ${first}.` : 'Olá.'),
+      h('div', {className: 'sky-moon'}, h('div', {svg: moonSvg(moon.angle, 64)}), h('span', null, moon.name)),
+      h('h1', null, first ? `Olá, ${first[0].toUpperCase() + first.slice(1)}.` : 'Olá.'),
       h('p', null, new Intl.DateTimeFormat('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'}).format(new Date()))),
-    link('#/jornada', 'card feature', h('p', {className: 'tag'}, `Semana ${access.level} de ${access.plan === 'entrada' ? 3 : 4}`), h('h2', null, week.title.split('• ').pop()), h('p', null, week.focus), h('span', {className: 'button primary'}, 'Continuar minha jornada')),
-    signIdx < 0
-      ? link('#/eu', 'card', h('h3', null, 'Qual é o seu signo?'), h('p', null, 'Informe uma vez e a leitura do dia passa a ser sua.'), h('span', {className: 'button'}, 'Informar signo'))
-      : card(`${SIGN_GLYPHS[signIdx]} ${member.sign} hoje`, h('p', {className: 'quote'}, base.oracles[(day + signIdx) % base.oracles.length]), data.reading && h('p', {className: 'muted'}, data.reading)),
-    sky ? card('O céu de hoje no seu mapa', sky.length ? sky.map(t => [h('p', null, h('b', null, t.title), h('br'), t.text)]).flat() : h('p', null, 'Nenhum aspecto próximo hoje. Um dia sem pressa.'))
-      : link('#/mapa', 'card', h('h3', null, 'O céu de hoje no seu mapa'), h('p', null, 'Salve o seu nascimento para ver o que o dia toca.'), h('span', {className: 'button'}, 'Calcular meu mapa')),
-    card(`Sob a ${moon.name.toLowerCase()}`, h('p', null, phase.desc)),
-    access.level >= 4 && link('#/consultor', 'card', h('h3', null, 'Perguntar ao consultor'), h('p', {className: 'muted'}, 'Inteligência artificial, até 15 perguntas por dia.'))
+    main,
+    signIdx >= 0 && card(`${SIGN_GLYPHS[signIdx]} ${member.sign} hoje`, h('p', {className: 'quote'}, base.oracles[(day + signIdx) % base.oracles.length]),
+      h('details', null, h('summary', null, 'Ler o céu de hoje'), data.reading && h('p', null, data.reading), sky && sky.map(t => h('p', null, h('b', null, t.title), h('br'), t.text)), h('p', null, h('b', null, moon.name + '. '), phase.desc)))
   ];
 }
 
-// ---------- primeiro acesso ----------
-async function viewStart() {
-  const base = await material('dados-base');
-  const name = h('input', {required: true, minLength: 2, maxLength: 80, value: member.name || '', autocomplete: 'given-name'});
-  const date = h('input', {type: 'date', required: true, max: today()}), time = h('input', {type: 'time'});
-  const unknown = h('input', {type: 'checkbox', onchange: () => { time.disabled = unknown.checked; if (unknown.checked) time.value = ''; }});
-  const city = select(base.capitals.map((c, i) => [i, c.name]), 0);
-  return [head('Vamos montar o seu céu', 'Você responde uma vez. Com isso calculamos seu mapa e a leitura de cada dia.'),
-    card(null, h('form', {onsubmit: guard(async () => {
-      const sign = SIGN_NAMES[natal(date.value, time.value, base.capitals[city.value]).sun.idx];
-      await api('member', 'PATCH', {name: name.value, sign}); await save('mapa', {date: date.value, time: time.value, city: Number(city.value), sun: sign});
-      member.name = name.value.trim(); member.sign = sign; location.hash = '#/hoje'; toast(`Seu Sol é em ${sign}.`);
-    })}, field('Como quer ser chamada ou chamado', name), field('Data de nascimento', date), field('Hora de nascimento', time), h('label', {className: 'check'}, unknown, 'Não sei a hora'), field('Capital mais próxima de onde nasceu', city), h('button', {className: 'primary'}, 'Ver meu céu'))),
-    h('p', {className: 'muted'}, 'Só você vê esses dados, e pode apagar tudo em Eu.'),
-    h('button', {onclick: () => { sessionStorage.setItem('va_pular', '1'); location.hash = '#/hoje'; }}, 'Fazer depois')];
-}
-
 // ---------- Jornada ----------
-const STEPS = [
-  [['Responder o quiz do vínculo', '#/quiz'], ['Calcular seu mapa astral', '#/mapa'], ['Fazer a primeira sinastria', '#/sinastria']],
-  [['Ler sobre o signo dele(a) após o término', '#/termino'], ['Escrever no diário de 21 dias', '#/diario'], ['Registrar o acordo do casal', '#/acordo']],
-  [['Tirar três cartas do tarô', '#/taro'], ['Anotar um sonho', '#/sonhos'], ['Conhecer a lua de vocês', '#/lua']],
-  [['Abrir o almanaque 2027', '#/almanaque'], ['Marcar uma intenção na lua', '#/almanaque'], ['Fazer uma pergunta ao consultor', '#/consultor']]
-];
 async function viewJourney() {
-  const [base, done] = await Promise.all([material('dados-base'), api('progress')]);
-  const marked = new Set(done.items), weeks = access.plan === 'entrada' ? 3 : 4;
-  const total = STEPS.slice(0, weeks).flat().length;
-  const count = h('p', {className: 'muted'}), bar = h('i');
-  const refresh = () => { count.textContent = `${marked.size} de ${total} passos concluídos`; bar.style.width = Math.min(100, marked.size / total * 100) + '%'; };
-  refresh();
-  return [head('Sua jornada', 'Uma semana de cada vez. Marque o que já fez.'), count, h('div', {className: 'bar'}, bar),
-    h('ol', {className: 'trail'}, base.successTrail.map((t, w) => {
-      const open = access.level > w;
-      if (!open) return h('li', null, lockCard(w + 1), h('p', {className: 'muted'}, t.title));
-      return h('li', {className: 'open'}, card(t.title, h('p', {className: 'muted'}, t.focus), h('ul', {className: 'steps'}, STEPS[w].map(([label, href], i) => {
-        const id = `s${w + 1}-${i + 1}`;
-        const box = h('input', {type: 'checkbox', checked: marked.has(id), 'aria-label': 'Concluído: ' + label, onchange: guard(async () => { await api('progress', 'PUT', {item: id, done: box.checked}); box.checked ? marked.add(id) : marked.delete(id); refresh(); })});
-        return h('li', null, box, h('span', null, label), link(href, '', 'Abrir'));
-      }))));
-    }))];
+  const done = new Set((await api('progress')).items), next = nextStage(access, done), weeks = weeksOf(access);
+  const base = await material('dados-base'), mine = STAGES.filter(s => s.week <= weeks), date = unlockDate(access);
+  return [head('Sua jornada', `${mine.filter(s => done.has(s.id)).length} de ${mine.length} etapas feitas`),
+    h('div', {className: 'bar'}, h('i', {style: `width:${mine.filter(s => done.has(s.id)).length / mine.length * 100}%`})),
+    base.successTrail.slice(0, weeks).map((t, w) => {
+      const week = w + 1, open = access.level >= week;
+      return [h('h2', {className: 'week'}, `Semana ${week}`, h('small', null, open ? t.title.split('• ').pop() : week === access.level + 1 && date ? `abre ${date}` : 'ainda fechada')),
+        h('ol', {className: 'trail'}, STAGES.filter(s => s.week === week).map(s => {
+          if (done.has(s.id)) return h('li', {className: 'done'}, link(s.tool, 'stage', h('strong', null, s.title), h('small', null, 'Feita · rever')));
+          if (next?.id === s.id) return h('li', {className: 'now'}, link('#/etapa/' + s.id, 'card feature', h('p', {className: 'tag'}, `Agora · ${s.minutes} min`), h('h3', null, s.title), h('p', null, s.why), h('span', {className: 'button primary wide'}, draft()?.id === s.id ? 'Continuar' : 'Começar')));
+          return h('li', {className: 'later'}, h('span', {className: 'stage'}, h('strong', null, s.title), h('small', null, open ? 'Depois da anterior' : 'Fechada')));
+        }))];
+    })];
 }
 
 // ---------- Mapa ----------
@@ -152,10 +126,9 @@ async function viewMap() {
   };
   draw();
   return [head('Seu mapa', 'Sol, Lua, Vênus, Marte e ascendente, a partir do seu nascimento.'),
-    link('#/sinastria', 'card feature', h('h3', null, 'Comparar com outra pessoa'), h('p', {className: 'muted'}, 'Sinastria: química, conversa e estabilidade.')),
-    card(null, h('form', {onsubmit: guard(async () => { draw(); await save('mapa', {date: date.value, time: time.value, city: Number(city.value), sun: SIGN_NAMES[natal(date.value, time.value, base.capitals[city.value]).sun.idx]}); toast('Mapa salvo.'); })},
-      field('Data de nascimento', date), field('Hora (se souber)', time), field('Capital mais próxima', city), h('button', {className: 'primary'}, 'Calcular e salvar'))),
-    out];
+    out,
+    h('details', {className: 'card', open: !stored?.date}, h('summary', null, stored?.date ? 'Alterar meus dados de nascimento' : 'Informar meu nascimento'), h('form', {onsubmit: guard(async () => { draw(); await save('mapa', {date: date.value, time: time.value, city: Number(city.value), sun: SIGN_NAMES[natal(date.value, time.value, base.capitals[city.value]).sun.idx]}); mark('s1-2'); toast('Mapa salvo.'); window.scrollTo({top: 0, behavior: 'smooth'}); })},
+      field('Data de nascimento', date), field('Hora (se souber)', time), field('Capital mais próxima', city), h('button', {className: 'primary'}, 'Calcular e salvar')))];
 }
 async function viewSynastry() {
   const [base, stored, people] = await Promise.all([material('dados-base'), saved('mapa'), api('profiles')]);
@@ -173,26 +146,12 @@ async function viewSynastry() {
         card('O que aproxima', h('p', null, c.hook)), card('Onde atrita', h('p', null, c.friction)),
         card(`Como chegar em ${sb.name}`, h('p', null, sb.how_to_conquer), h('p', {className: 'muted'}, 'O que afasta: ' + sb.turns_off)),
         card('Posições', line(a, 'Você'), line(b, 'A outra pessoa')));
-      out.scrollIntoView({behavior: 'smooth'});
+      out.scrollIntoView({behavior: 'smooth'}); mark('s1-3');
     })}, field('Seu nascimento', mine), who && field('Pessoa salva', who), field('Nascimento da outra pessoa', other), h('button', {className: 'primary'}, 'Comparar'))),
     link('#/eu', 'card', h('p', {className: 'muted'}, 'Para escolher pelo nome, salve a pessoa em Eu.')), out];
 }
 
 // ---------- Quiz ----------
-const QUIZ = [
-  ['situation', 'O que mais parece com o que você está vivendo?', [['esfriou', 'Esfriou do nada depois da intimidade'], ['nao_pronto', 'Disse que não está pronto agora'], ['vai_volta', 'Some e volta'], ['wpp_frio', 'Ótimo pessoalmente, frio nas mensagens']]],
-  ['reply', 'Quando a resposta demora, o que você faz?', [['ansioso', 'Fico em alerta e releio a conversa'], ['seguro', 'Sigo o meu dia'], ['evitativo', 'Me fecho e também demoro'], ['misto', 'Quero cobrar, mas finjo que não ligo']]],
-  ['close', 'Quando a relação fica mais séria…', [['seguro', 'Aproximo com calma e converso'], ['ansioso', 'Quero definir logo'], ['evitativo', 'Sinto vontade de espaço'], ['misto', 'Quero mergulhar e fugir ao mesmo tempo']]],
-  ['give', 'Como você costuma demonstrar carinho?', 'loveLanguages'],
-  ['need', 'E o que você mais precisa receber?', 'loveLanguages'],
-  ['conflict', 'Numa discussão, você tende a…', 'conflictPatterns'],
-  ['mind', 'Sua cabeça funciona mais como…', 'mindProfiles'],
-  ['recharge', 'Onde você recarrega?', 'rechargeProfiles']
-];
-function attachment(a) {
-  if (a.reply === 'misto' || a.close === 'misto' || (a.reply === 'ansioso' && a.close === 'evitativo') || (a.reply === 'evitativo' && a.close === 'ansioso')) return 'ansioso_evitativo';
-  return [a.reply, a.close].includes('ansioso') ? 'ansioso' : [a.reply, a.close].includes('evitativo') ? 'evitativo' : 'seguro';
-}
 async function viewQuiz() {
   const [base, stored] = await Promise.all([material('dados-base'), saved('quiz')]);
   const box = h('div'); let answers = {}, step = 0;
@@ -213,7 +172,7 @@ async function viewQuiz() {
       h('div', {className: 'options'}, options.map(([value, text]) => h('button', {onclick: guard(async () => {
         answers[key] = value; step++;
         if (step < QUIZ.length) return ask();
-        result(answers); await save('quiz', answers); toast('Resultado salvo.');
+        result(answers); await save('quiz', answers); mark('s1-1'); toast('Resultado salvo.');
       })}, text))), step > 0 && h('div', {className: 'row'}, h('button', {onclick: () => { step--; ask(); }}, 'Voltar')));
   };
   stored?.recharge ? result(stored) : ask();
@@ -256,11 +215,11 @@ async function viewDiary() {
   const draw = items => list.replaceChildren(...items.map(n => card(`Dia ${n.journey_day}`, h('p', {className: 'muted'}, n.day.split('-').reverse().join('/')), h('p', null, n.body))));
   draw(notes.items);
   return [head('Diário de 21 dias', 'Só você lê. Para apagar tudo, exclua a conta em Eu.'),
-    card(null, h('form', {onsubmit: guard(async () => { await api('notes', 'POST', {day: today(), journey_day: Number(day.value), body: text.value}); text.value = ''; draw((await api('notes')).items); toast('Registro salvo.'); })}, field('Dia', day), hint, field('Como foi hoje', text), h('button', {className: 'primary'}, 'Salvar no diário'))), list];
+    card(null, h('form', {onsubmit: guard(async () => { await api('notes', 'POST', {day: today(), journey_day: Number(day.value), body: text.value}); text.value = ''; draw((await api('notes')).items); mark('s2-2'); toast('Registro salvo.'); })}, field('Dia', day), hint, field('Como foi hoje', text), h('button', {className: 'primary'}, 'Salvar no diário'))), list];
 }
 async function viewAgreement() {
   const text = h('textarea', {rows: 8, maxLength: 5000, value: (await saved('acordo')) || ''});
-  return [head('Nosso acordo', 'Escreva o que vocês combinam: tempo, conversa, limites.'), card(null, h('form', {onsubmit: guard(async () => { await save('acordo', text.value); toast('Acordo salvo.'); })}, field('O combinado', text), h('button', {className: 'primary'}, 'Salvar acordo')))];
+  return [head('Nosso acordo', 'Escreva o que vocês combinam: tempo, conversa, limites.'), card(null, h('form', {onsubmit: guard(async () => { await save('acordo', text.value); mark('s2-3'); toast('Acordo salvo.'); })}, field('O combinado', text), h('button', {className: 'primary'}, 'Salvar acordo')))];
 }
 async function viewTarot() {
   const {tarotArcana: deck} = await material('dados-simbolos');
@@ -273,7 +232,7 @@ async function viewTarot() {
     const cards = h('div', {className: 'deck'}, order.slice(0, 9).map((idx, i) => h('button', {'aria-label': `Virar carta ${i + 1}`, onclick: e => {
       if (picks.length >= 3) return; e.currentTarget.disabled = true; const c = deck[idx], n = picks.push(c) - 1;
       slots[n].className = 'on'; slots[n].replaceChildren(h('b', null, c.glyph), h('span', null, c.name), h('small', null, labels[n]));
-      if (picks.length === 3) { cards.hidden = true; reading.replaceChildren(card(`Passado: ${picks[0].name}`, h('p', null, picks[0].past)), card(`Presente: ${picks[1].name}`, h('p', null, picks[1].present)), card(`Conselho: ${picks[2].name}`, h('p', null, picks[2].advice)), h('button', {onclick: start}, 'Tirar de novo')); }
+      if (picks.length === 3) { mark('s3-1'); cards.hidden = true; reading.replaceChildren(card(`Passado: ${picks[0].name}`, h('p', null, picks[0].past)), card(`Presente: ${picks[1].name}`, h('p', null, picks[1].present)), card(`Conselho: ${picks[2].name}`, h('p', null, picks[2].advice)), h('button', {onclick: start}, 'Tirar de novo')); }
     }}, '✦')));
     box.replaceChildren(h('div', {className: 'tarot'}, slots), cards, reading);
   };
@@ -284,7 +243,7 @@ async function viewDreams() {
   const {dreamSymbols} = await material('dados-simbolos'), out = h('div');
   const input = h('input', {required: true, placeholder: 'mar, casa, viagem…', maxLength: 300});
   return [head('Sonhos', 'Escreva o que apareceu no sonho.'), card(null, h('form', {onsubmit: guard(() => {
-    const text = input.value.toLowerCase(), hits = dreamSymbols.filter(s => s.keys.some(k => text.includes(k))).slice(0, 4);
+    mark('s3-2'); const text = input.value.toLowerCase(), hits = dreamSymbols.filter(s => s.keys.some(k => text.includes(k))).slice(0, 4);
     out.replaceChildren(...(hits.length ? hits.map(s => card(s.title, h('p', null, s.meaning), h('p', {className: 'muted'}, s.lunar_advice))) : [card('Sem símbolo conhecido', h('p', null, 'Observe o que sentiu no sonho: alívio, pressa ou insegurança. Tente também uma palavra mais simples.'))]));
   })}, field('Meu sonho', input), h('button', {className: 'primary'}, 'Ver significado'))), out];
 }
@@ -316,7 +275,6 @@ async function viewSounds() {
   };
   return [head('Sons e meditações', 'Para ouvir de olhos fechados, ou de fundo enquanto escreve.'), h('h2', null, 'Meditações guiadas'), guided, h('h2', null, 'Sons de fundo'), h('div', {className: 'options'}, [['chuva', 'Chuva'], ['432', 'Tom de 432 Hz'], ['528', 'Tom de 528 Hz']].map(([m, t]) => h('button', {onclick: e => { document.querySelectorAll('.options button').forEach(b => b.setAttribute('aria-pressed', 'false')); e.currentTarget.setAttribute('aria-pressed', 'true'); play(m); }}, t))), h('div', {className: 'row'}, h('button', {onclick: () => { stopAudio(); document.querySelectorAll('.options button').forEach(b => b.setAttribute('aria-pressed', 'false')); }}, 'Parar'))];
 }
-function lifePath(date) { let n = date.replaceAll('-', '').split('').reduce((a, b) => a + Number(b), 0); while (n > 9 && ![11, 22, 33].includes(n)) n = String(n).split('').reduce((a, b) => a + Number(b), 0); return n; }
 async function viewMoon() {
   const [sym, base, stored] = await Promise.all([material('dados-simbolos'), material('dados-base'), saved('mapa')]);
   const year = access.level >= 4 ? await material('dados-ano') : null;
@@ -329,7 +287,7 @@ async function viewMoon() {
       card(`Caminho de vida ${n}: ${num.title}`, h('p', null, num.essence)), card(`${animal.animal} no horóscopo chinês`, h('p', null, animal.love)),
       year ? card(`Ano pessoal ${py} em 2027`, h('p', null, year.personalYear2027[py])) : null].filter(Boolean);
   };
-  return [head('Lua e números', 'A lua em que cada um nasceu, o caminho de vida e o horóscopo chinês.'), card(null, h('form', {onsubmit: guard(() => out.replaceChildren(...person(a.value, 'Você'), ...(b.value ? person(b.value, 'A outra pessoa') : [])))}, field('Seu nascimento', a), field('Nascimento da outra pessoa (opcional)', b), h('button', {className: 'primary'}, 'Ver'))), out];
+  return [head('Lua e números', 'A lua em que cada um nasceu, o caminho de vida e o horóscopo chinês.'), card(null, h('form', {onsubmit: guard(() => { mark('s3-3'); out.replaceChildren(...person(a.value, 'Você'), ...(b.value ? person(b.value, 'A outra pessoa') : [])); })}, field('Seu nascimento', a), field('Nascimento da outra pessoa (opcional)', b), h('button', {className: 'primary'}, 'Ver'))), out];
 }
 async function viewAlmanac() {
   const [data, notes, year] = await Promise.all([material('almanaque'), api('lunar'), material('dados-ano')]);
@@ -353,7 +311,7 @@ async function viewAlmanac() {
   const move = step => { month = (month - 1 + step + 12) % 12 + 1; calendar(); };
   return [head('Almanaque 2027', 'A previsão do seu signo e a lua dia a dia.'), field('Signo', pick), out,
     card(null, label, grid, h('div', {className: 'row'}, h('button', {onclick: () => move(-1)}, 'Mês anterior'), h('button', {onclick: () => move(1)}, 'Próximo mês')),
-      h('form', {onsubmit: guard(async () => { await api('lunar', 'POST', {day: date.value, body: text.value}); text.value = ''; drawNotes((await api('lunar')).items); toast('Intenção salva.'); })}, field('Data', date), field('Sua intenção para esse dia', text), h('button', {className: 'primary'}, 'Salvar intenção'))), list,
+      h('form', {onsubmit: guard(async () => { await api('lunar', 'POST', {day: date.value, body: text.value}); text.value = ''; drawNotes((await api('lunar')).items); mark('s4-2'); toast('Intenção salva.'); })}, field('Data', date), field('Sua intenção para esse dia', text), h('button', {className: 'primary'}, 'Salvar intenção'))), list,
     card('Mercúrio retrógrado', year.mercuryRetro2027.map(m => h('p', null, h('b', null, m.dates + '. '), m.tip))),
     card('Eclipses', year.eclipses2027.map(e => h('p', null, h('b', null, `${e.date}: ${e.title}. `), e.tip)))];
 }
@@ -376,7 +334,7 @@ async function viewAdvisor() {
   return [head('Consultor IA', 'Respostas de inteligência artificial para refletir. Não substitui terapia nem decide por você.'), ideas, log,
     card(null, h('form', {onsubmit: guard(async () => {
       const q = text.value.trim(); if (!q) return; send.disabled = true; log.append(h('p', {className: 'me'}, q));
-      try { const r = await api('chat', 'POST', {message: q}); log.append(h('p', null, r.reply)); text.value = ''; toast(`Restam ${r.remaining} perguntas hoje.`); } finally { send.disabled = false; }
+      try { const r = await api('chat', 'POST', {message: q}); log.append(h('p', null, r.reply)); mark('s4-3'); text.value = ''; toast(`Restam ${r.remaining} perguntas hoje.`); } finally { send.disabled = false; }
     })}, field('Sua pergunta', text), send))];
 }
 
@@ -410,31 +368,52 @@ async function viewMe() {
     reminder,
     h('h2', null, 'Pessoas'), list,
     card('Adicionar pessoa', h('form', {onsubmit: guard(async e => { await api('profiles', 'POST', {name: person.value, relationship: rel.value, birth_date: date.value, birth_time: time.value, birth_city: city.value}); e.target.reset(); await load(); toast('Pessoa salva.'); })}, field('Nome', person), field('Vínculo', rel), field('Nascimento (opcional)', date), field('Hora (opcional)', time), field('Cidade (opcional)', city), h('button', {className: 'primary'}, 'Salvar pessoa'))),
-    h('div', {className: 'row'}, h('button', {onclick: guard(async () => { await api('session', 'DELETE'); location.href = '/membros/'; })}, 'Sair'),
-      h('button', {className: 'danger', onclick: guard(async () => { if (prompt('Digite EXCLUIR para apagar sua conta e todos os dados.') !== 'EXCLUIR') return; await api('member', 'DELETE', {confirm: 'EXCLUIR'}); location.href = '/membros/'; })}, 'Excluir conta e dados'))];
+    h('div', {className: 'row'}, h('button', {onclick: guard(async () => { await api('session', 'DELETE'); clearDraft(); localStorage.removeItem('va_outro_signo'); location.href = '/membros/'; })}, 'Sair'),
+      h('button', {className: 'danger', onclick: guard(async () => { if (prompt('Digite EXCLUIR para apagar sua conta e todos os dados.') !== 'EXCLUIR') return; await api('member', 'DELETE', {confirm: 'EXCLUIR'}); clearDraft(); localStorage.removeItem('va_outro_signo'); location.href = '/membros/'; })}, 'Excluir conta e dados'))];
 }
 
 // ---------- rotas ----------
 const ROUTES = {hoje: [viewToday, 1], jornada: [viewJourney, 1], mapa: [viewMap, 1], sinastria: [viewSynastry, 1], quiz: [viewQuiz, 1], explorar: [viewExplore, 1], acordo: [viewAgreement, 1], biblioteca: [viewLibrary, 1], termino: [viewBreakup, 2], diario: [viewDiary, 2], taro: [viewTarot, 3], sonhos: [viewDreams, 3], sons: [viewSounds, 3], lua: [viewMoon, 3], almanaque: [viewAlmanac, 4], consultor: [viewAdvisor, 1], eu: [viewMe, 0]};
 const TAB = {hoje: 'hoje', jornada: 'jornada', mapa: 'mapa', sinastria: 'mapa', eu: 'eu'};
+const trail = makeTrail({api, material, saved, save, h, toast, today, club: CLUB_URL, member: () => member, access: () => access});
+// Quem usa uma ferramenta por fora da trilha também avança nela.
+const mark = id => { if (access.level >= Number(id[1])) api('progress', 'PUT', {item: id, done: true}).catch(() => {}); };
+async function nextCard() {
+  const next = nextStage(access, new Set((await api('progress')).items));
+  return next && link('#/etapa/' + next.id, 'card feature next', h('p', {className: 'tag'}, 'Sua próxima etapa'), h('h3', null, next.title), h('span', {className: 'button primary wide'}, next.cta));
+}
 let turn = 0;
 async function route() {
   if (!member) return;
-  const name = location.hash.replace('#/', '') || 'hoje', [view, week] = ROUTES[name] || ROUTES.hoje, mine = ++turn;
+  const [path, arg] = location.hash.replace('#/', '').split('/');
+  const step = path === 'etapa' ? STAGES.find(s => s.id === arg) : null;
+  const name = step ? 'etapa' : ROUTES[path] ? path : 'hoje', [view, week] = step ? [null, step.week] : ROUTES[name], mine = ++turn;
   stopAudio();
+  document.body.classList.toggle('focus', !!step);
+  $('#menu').hidden = !!step;
   for (const a of document.querySelectorAll('#menu a')) a.toggleAttribute('aria-current', false);
-  $(`#menu a[href="#/${TAB[name] || 'explorar'}"]`).setAttribute('aria-current', 'page');
+  if (!step) $(`#menu a[href="#/${TAB[name] || 'explorar'}"]`).setAttribute('aria-current', 'page');
+  const wait = setTimeout(() => { if (mine === turn) $('#view').replaceChildren(h('div', {className: 'loading', role: 'status'}, 'Abrindo…')); }, 150);
   let nodes;
   try {
     if (access.level === 0 && week > 0) nodes = [head('Acesso inativo', 'Não encontramos uma compra ativa neste e-mail.'), link('mailto:salvador.felipee6@gmail.com', 'button primary', 'Falar com o suporte')];
-    else nodes = week > access.level ? [head('Ainda não liberado'), lockCard(week)] : await view();
+    else if (week > access.level) nodes = [head('Ainda não liberado'), lockCard(week)];
+    else if (step) {
+      const done = new Set((await api('progress')).items);
+      nodes = [await trail.run(step.id, done)];
+    } else {
+      nodes = await view();
+      if (!['hoje', 'jornada', 'eu', 'explorar'].includes(name)) nodes = [nodes, await nextCard()];
+    }
   } catch (error) {
-    if (error.status === 401) return showLogin('Sua sessão terminou. Peça um novo link.');
+    if (error.status === 401) { clearTimeout(wait); return showLogin('Sua sessão terminou. Peça um novo link.'); }
     nodes = [head('Não carregou', error.message), h('button', {className: 'primary', onclick: route}, 'Tentar de novo')];
   }
+  clearTimeout(wait);
   if (mine !== turn) return;
-  $('#view').replaceChildren(...nodes.flat().filter(Boolean));
-  window.scrollTo(0, 0); $('#view').focus({preventScroll: true});
+  $('#view').replaceChildren(...nodes.flat(Infinity).filter(Boolean));
+  window.scrollTo(0, 0);
+  const title = $('#view h1'); if (title) { title.tabIndex = -1; title.focus({preventScroll: true}); }
 }
 function showLogin(message = '') { member = null; cache.clear(); $('#login').hidden = false; $('#app').hidden = true; $('#menu').hidden = true; $('#login-message').textContent = message; }
 

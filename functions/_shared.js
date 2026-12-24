@@ -14,7 +14,7 @@ export async function entitlement(env, member) {
   if (env.ADMIN_EMAIL && member.email.toLowerCase() === env.ADMIN_EMAIL.trim().toLowerCase()) return {level:4, plan:'admin'};
   const rows = await env.DB.prepare("SELECT plan,purchased_at FROM orders WHERE member_id=? AND status='active' AND plan='entrada' UNION ALL SELECT 'clube' AS plan,started_at AS purchased_at FROM subscriptions WHERE member_id=? AND status IN ('active','cancelled') AND access_until>?").bind(member.id,member.id,now()).all();
   let best = {level:0,plan:null};
-  for (const order of rows.results) { const level = Math.min(order.plan === 'clube' ? 4 : 3, Math.max(1, 1 + Math.floor((now()-order.purchased_at)/604800))); if (level > best.level) best = {level,plan:order.plan}; }
+  for (const order of rows.results) { const level = Math.min(order.plan === 'clube' ? 4 : 3, Math.max(1, 1 + Math.floor((now()-order.purchased_at)/604800))); if (level > best.level) best = {level,plan:order.plan,nextUnlock: level < (order.plan === 'clube' ? 4 : 3) ? order.purchased_at + level*604800 : null}; }
   return best;
 }
 export async function requireMember(request, env, minLevel=1) { const member=await memberFor(request,env); if (!member) return {error:json({error:'Entre para continuar.'},401)}; const access=await entitlement(env,member); if (access.level < minLevel) return {error:json({error:'Conteúdo ainda não liberado.'},403)}; return {member,access}; }
