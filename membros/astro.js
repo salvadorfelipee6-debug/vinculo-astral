@@ -1,0 +1,117 @@
+// Cálculos astronômicos aproximados (os mesmos do portal). Nenhum texto pago aqui.
+const RAD = Math.PI / 180;
+export const SIGN_NAMES = ['Áries','Touro','Gêmeos','Câncer','Leão','Virgem','Libra','Escorpião','Sagitário','Capricórnio','Aquário','Peixes'];
+export const SIGN_GLYPHS = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'].map(g => g + '︎');
+const norm = v => ((v % 360) + 360) % 360;
+
+function sunLon(jd) {
+  const T = (jd - 2451545) / 36525;
+  const L0 = norm(280.46646 + 36000.76983 * T + 0.0003032 * T * T);
+  const M = norm(357.52911 + 35999.05029 * T - 0.0001537 * T * T) * RAD;
+  return norm(L0 + (1.914602 - 0.004817 * T) * Math.sin(M) + 0.019993 * Math.sin(2 * M) + 0.000289 * Math.sin(3 * M));
+}
+function moonLon(jd) {
+  const T = (jd - 2451545) / 36525;
+  const Lp = norm(218.3164477 + 481267.88123421 * T), D = norm(297.8501921 + 445267.1114034 * T) * RAD;
+  const M = norm(357.5291092 + 35999.0502909 * T) * RAD, Mp = norm(134.9633964 + 477198.8675055 * T) * RAD;
+  const F = norm(93.272095 + 483202.0175233 * T) * RAD;
+  return norm(Lp + 6.288774 * Math.sin(Mp) + 1.274027 * Math.sin(2 * D - Mp) + 0.658314 * Math.sin(2 * D) + 0.213618 * Math.sin(2 * Mp) - 0.185116 * Math.sin(M) - 0.114332 * Math.sin(2 * F));
+}
+// Elementos orbitais aproximados do JPL (E. M. Standish), válidos de 1800 a 2050: [valor em J2000, variação por século]
+// ordem: semieixo, excentricidade, inclinação, longitude média, longitude do periélio, nodo ascendente
+const ORBITS = {
+  venus: [[.72333566,.0000039],[.00677672,-.00004107],[3.39467605,-.0007889],[181.9790995,58517.81538729],[131.60246718,.00268329],[76.67984255,-.27769418]],
+  earth: [[1.00000261,.00000562],[.01671123,-.00004392],[-.00001531,-.01294668],[100.46457166,35999.37244981],[102.93768193,.32327364],[0,0]],
+  mars: [[1.52371034,.00001847],[.0933941,.00007882],[1.84969142,-.00813131],[-4.55343205,19140.30268499],[-23.94362959,.44441088],[49.55953891,-.29257343]]
+};
+function heliocentric(name, T) {
+  const [a, e, i, L, peri, node] = ORBITS[name].map(([v, rate]) => v + rate * T);
+  const M = norm(L - peri) * RAD;
+  let E = M; for (let k = 0; k < 6; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  const x = a * (Math.cos(E) - e), y = a * Math.sqrt(1 - e * e) * Math.sin(E), w = (peri - node) * RAD, O = node * RAD, I = i * RAD;
+  return [
+    (Math.cos(w) * Math.cos(O) - Math.sin(w) * Math.sin(O) * Math.cos(I)) * x - (Math.sin(w) * Math.cos(O) + Math.cos(w) * Math.sin(O) * Math.cos(I)) * y,
+    (Math.cos(w) * Math.sin(O) + Math.sin(w) * Math.cos(O) * Math.cos(I)) * x - (Math.sin(w) * Math.sin(O) - Math.cos(w) * Math.cos(O) * Math.cos(I)) * y
+  ];
+}
+function planetLon(jd, name) {
+  const T = (jd - 2451545) / 36525, p = heliocentric(name, T), e = heliocentric('earth', T);
+  // A tabela usa o equinócio J2000; o zodíaco tropical usa o da data (precessão).
+  return norm(Math.atan2(p[1] - e[1], p[0] - e[0]) / RAD + 1.396971 * T);
+}
+function ascLon(jd, lat, lon) {
+  const T = (jd - 2451545) / 36525;
+  const gmst = norm(280.46061837 + 360.98564736629 * (jd - 2451545) + 0.000387933 * T * T);
+  const lst = norm(gmst + lon) * RAD, eps = 23.43929 * RAD;
+  return norm(Math.atan2(Math.cos(lst), -Math.sin(lst) * Math.cos(eps) - Math.tan(lat * RAD) * Math.sin(eps)) / RAD);
+}
+const place = lon => ({lon: norm(lon), idx: Math.floor(norm(lon) / 30), deg: Math.floor(norm(lon) % 30)});
+
+// Fuso da capital, com o horário de verão que valia na data do nascimento.
+const ZONES = {AC:'America/Rio_Branco',AM:'America/Manaus',RO:'America/Porto_Velho',RR:'America/Boa_Vista',MT:'America/Cuiaba',MS:'America/Campo_Grande',PA:'America/Belem',AP:'America/Belem',TO:'America/Araguaina',MA:'America/Fortaleza',PI:'America/Fortaleza',CE:'America/Fortaleza',RN:'America/Fortaleza',PB:'America/Fortaleza',PE:'America/Recife',AL:'America/Maceio',SE:'America/Maceio',BA:'America/Bahia'};
+export const zoneOf = city => ZONES[city?.name.match(/\((\w{2})\)/)?.[1]] || 'America/Sao_Paulo';
+function toUtc(y, m, d, hh, mm, zone) {
+  const local = Date.UTC(y, m - 1, d, hh, mm);
+  const format = new Intl.DateTimeFormat('en-US', {timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric'});
+  const offset = at => { const p = Object.fromEntries(format.formatToParts(at).map(x => [x.type, Number(x.value)])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - at; };
+  return local - offset(local - offset(local));
+}
+// Sem hora, usa meio-dia e não calcula ascendente.
+export function natal(date, time, city) {
+  const [y, m, d] = date.split('-').map(Number), [hh, mm] = (time || '12:00').split(':').map(Number);
+  const jd = toUtc(y, m, d, hh, mm, zoneOf(city)) / 86400000 + 2440587.5;
+  return {
+    sun: place(sunLon(jd)), moon: place(moonLon(jd)),
+    venus: place(planetLon(jd, 'venus')), mars: place(planetLon(jd, 'mars')),
+    asc: time && city ? place(ascLon(jd, city.lat, city.lon)) : null
+  };
+}
+// Aspectos entre o céu de um dia e o mapa de nascimento, do mais exato ao mais folgado.
+export function transits(birth, sky) {
+  const aspects = [[0, 'junto de', 'intensifica'], [60, 'em sextil com', 'favorece'], [90, 'em quadratura com', 'pede paciência com'], [120, 'em trígono com', 'flui com'], [180, 'em oposição a', 'coloca à prova']];
+  const moving = {sun: ['Sol', 'a sua disposição de aparecer'], moon: ['Lua', 'o humor do dia'], venus: ['Vênus', 'o jeito de dar e receber carinho'], mars: ['Marte', 'a iniciativa']};
+  const points = {sun: ['seu Sol', 'quem você é'], moon: ['sua Lua', 'o que você sente'], venus: ['sua Vênus', 'como você ama']};
+  const found = [];
+  for (const [m, [mName, theme]] of Object.entries(moving)) for (const [p, [pName, area]] of Object.entries(points)) {
+    const gap = Math.abs(((sky[m].lon - birth[p].lon + 540) % 360) - 180);
+    for (const [angle, link, verb] of aspects) {
+      const orb = Math.abs(gap - angle);
+      if (orb <= 5) found.push({orb, title: `${mName} ${link} ${pName}`, text: `Hoje ${theme} ${verb} ${area}.`});
+    }
+  }
+  return found.sort((a, b) => a.orb - b.orb).slice(0, 3);
+}
+export function moonNow(date = new Date()) {
+  const jd = date.getTime() / 86400000 + 2440587.5;
+  const angle = norm(moonLon(jd) - sunLon(jd));
+  return {angle, illum: Math.round((1 - Math.cos(angle * RAD)) / 2 * 100), name: phaseName(angle)};
+}
+export function phaseName(a) {
+  return ['Lua nova','Lua crescente','Quarto crescente','Lua gibosa crescente','Lua cheia','Lua gibosa minguante','Quarto minguante','Lua minguante'][Math.floor(norm(a + 22.5) / 45)];
+}
+export function moonSvg(angle, size = 120) {
+  const r = 52, rx = Math.abs(Math.cos(angle * RAD)) * r, waxing = angle <= 180;
+  const outer = waxing ? 1 : 0, inner = (angle < 90 || angle > 270) ? (waxing ? 0 : 1) : (waxing ? 1 : 0);
+  const lit = angle < 3 || angle > 357 ? '' : Math.abs(angle - 180) < 3 ? '<circle cx="60" cy="60" r="52" fill="#f6eedd"/>' :
+    `<path d="M60 8A${r} ${r} 0 0 ${outer} 60 112A${rx.toFixed(1)} ${r} 0 0 ${inner} 60 8Z" fill="#f6eedd"/>`;
+  return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="rgba(20,26,51,.55)" stroke="rgba(246,238,221,.5)"/>${lit}</svg>`;
+}
+export function compatibility(i, j, elements) {
+  const diff = Math.min((i - j + 12) % 12, (j - i + 12) % 12);
+  const table = {
+    0:[86,84,78,'Conjunção, mesma essência','Identificação imediata, sem precisar explicar tudo.','Os mesmos defeitos se amplificam na teimosia.'],
+    1:[76,72,71,'Semissextil, vizinhos','Contraste sutil que desperta interesse genuíno.','Pequenas diferenças de hábito exigem acordos práticos.'],
+    2:[85,92,81,'Sextil, elementos amigos','Troca leve e estimulante; a conversa rende horas.','Risco de ficar só na leveza sem aprofundar.'],
+    3:[80,66,63,'Quadratura, tensão criativa','Química elétrica e crescimento acelerado.','Choque de tempo: um acelera enquanto o outro precisa de calma.'],
+    4:[91,90,88,'Trígono, mesmo elemento','Fluidez natural no ritmo emocional e no carinho.','A zona de conforto alta demais pode acomodar.'],
+    5:[74,68,67,'Quincúncio, ajuste fino','Curiosidade forte mesmo com lógicas diferentes.','O que soa como carinho para um pode parecer cobrança.'],
+    6:[95,79,76,'Oposição, opostos complementares','Atração magnética entre ritmos complementares.','Sem maturidade, a admiração vira cabo de guerra.']
+  };
+  let [chem, comm, stab, aspect, hook, friction] = table[diff];
+  const pk = elements;
+  if (pk === 'Ar+Fogo') { chem = Math.min(98, chem + 3); comm = Math.min(97, comm + 2); }
+  else if (pk === 'Terra+Água') stab = Math.min(97, stab + 5);
+  else if (pk === 'Fogo+Terra') { stab = Math.max(58, stab - 2); chem = Math.min(96, chem + 1); }
+  else if (pk === 'Ar+Água') comm = Math.max(60, comm - 2);
+  return {chem, comm, stab, aspect, hook, friction, overall: Math.min(96, Math.round(chem * .36 + comm * .32 + stab * .32) + (i === j ? 1 : 0))};
+}

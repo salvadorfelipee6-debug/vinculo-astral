@@ -1,0 +1,14 @@
+name = "vinculo-astral-avisos"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+[triggers]
+crons = ["0 * * * *"]
+
+# Mesmo banco usado pelo site.
+[[d1_databases]]
+binding = "DB"
+database_name = "vinculo-astral"
+database_id = "508192fe-c118-49f6-9154-f206871d64ed"
+
+# VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY e VAPID_SUBJECT (mailto: do suporte) entram como segredos.

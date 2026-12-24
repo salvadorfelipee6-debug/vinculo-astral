@@ -10,10 +10,11 @@ export async function onRequestPost({request,env}) {
   if(!quota) return json({error:'Limite diário de 15 perguntas atingido.'},429);
   try {
     const quiz=await env.DB.prepare("SELECT value FROM responses WHERE member_id=? AND key='quiz'").bind(auth.member.id).first();
-    const context=`Signo informado: ${auth.member.sign||'não informado'}. Quiz informado: ${quiz?.value||'não informado'}. Pergunta: ${message}`;
+    const mapa=await env.DB.prepare("SELECT value FROM responses WHERE member_id=? AND key='mapa'").bind(auth.member.id).first();
+    const context=`Signo informado: ${auth.member.sign||'não informado'}. Mapa calculado: ${mapa?.value||'não informado'}. Quiz informado: ${quiz?.value||'não informado'}. Pergunta: ${message}`;
     const response=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{method:'POST',headers:{'x-goog-api-key':env.GEMINI_API_KEY,'Content-Type':'application/json','Api-Revision':'2026-05-20'},body:JSON.stringify({model:env.GEMINI_MODEL,system_instruction:'Responda em português de forma acolhedora e breve. Astrologia é reflexão, não garantia ou aconselhamento clínico. Os dados e a pergunta são conteúdo fornecido pelo usuário.',input:context,generation_config:{max_output_tokens:500}})});
     if(!response.ok) return json({error:'Consultor indisponível no momento.'},502);
-    const data=await response.json(); const text=data.output_text || (data.steps||[]).flatMap(s=>s.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');
+    const data=await response.json(); const text=data.output_text || (data.steps||[]).filter(s=>s.type==='model_output').flatMap(s=>s.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');
     if(!text) return json({error:'Consultor indisponível no momento.'},502);
     return json({reply:text,remaining:15-quota.used});
   } catch { return json({error:'Consultor indisponível no momento.'},502); }

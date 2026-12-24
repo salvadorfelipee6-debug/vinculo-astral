@@ -2,9 +2,14 @@ name = "vinculoastral"
 pages_build_output_dir = "."
 compatibility_date = "2026-10-01"
 
-# Identificador exclusivamente para emulação local. Substituir antes de qualquer deploy.
+# Valores que não são segredo. Chaves (webhook, Gemini, e-mail, administrador) vão como segredos na Cloudflare.
+[vars]
+APP_ORIGIN = "https://vinculoastral.pages.dev"
+KIWIFY_PRODUCT_ENTRADA = "72905140-fd8e-11f1-b94a-87799251f948"
+KIWIFY_PRODUCT_CLUBE = "12ef2c10-fe02-11f1-b94a-87799251f948"
+
 [[d1_databases]]
 binding = "DB"
-database_name = "vinculo-astral-local"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_name = "vinculo-astral"
+database_id = "508192fe-c118-49f6-9154-f206871d64ed"
 migrations_dir = "migrations"
