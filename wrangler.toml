@@ -4,6 +4,7 @@ compatibility_date = "2026-10-01"
 
 # Valores que não são segredo. Chaves (webhook, Gemini, e-mail, administrador) vão como segredos na Cloudflare.
 [vars]
+GEMINI_MODEL = "gemini-3.5-flash-lite"
 APP_ORIGIN = "https://vinculoastral.pages.dev"
 KIWIFY_PRODUCT_ENTRADA = "72905140-fd8e-11f1-b94a-87799251f948"
 KIWIFY_PRODUCT_CLUBE = "12ef2c10-fe02-11f1-b94a-87799251f948"

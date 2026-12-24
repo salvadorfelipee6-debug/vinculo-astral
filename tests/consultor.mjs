@@ -16,3 +16,10 @@ test('consultor envia o contexto e devolve só o texto do modelo',async()=>{
     assert.equal(sent.model,'modelo-teste');assert.match(sent.input,/Libra/);assert.ok(sent.system_instruction);assert.equal(sent.generation_config.max_output_tokens,500);
   } finally { globalThis.fetch=original; }
 });
+import {createHmac} from 'node:crypto';
+import {onRequestPost as webhook} from '../functions/api/kiwify-webhook.js';
+test('webhook aceita o token de qualquer um dos dois webhooks',async()=>{
+  const env={DB:{},KIWIFY_WEBHOOK_TOKEN:'um',KIWIFY_WEBHOOK_TOKEN_2:'dois',KIWIFY_PRODUCT_ENTRADA:'e',KIWIFY_PRODUCT_CLUBE:'c'};
+  const send=key=>{const raw='{"webhook_event_type":"pix_created"}';return webhook({request:new Request('https://x.test/api/kiwify-webhook?signature='+createHmac('sha1',key).update(raw).digest('hex'),{method:'POST',body:raw}),env});};
+  assert.equal((await send('um')).status,200);assert.equal((await send('dois')).status,200);assert.equal((await send('tres')).status,401);
+});

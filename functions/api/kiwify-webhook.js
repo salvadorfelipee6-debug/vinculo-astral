@@ -18,7 +18,10 @@ export async function onRequestPost({request,env}) {
   if (Number(request.headers.get('Content-Length')||0)>262144) return json({error:'Evento muito grande.'},413);
   const raw=await request.arrayBuffer(); if(raw.byteLength>262144) return json({error:'Evento muito grande.'},413);
   const sig=new URL(request.url).searchParams.get('signature')||'';
-  if (!await validSignature(raw,env.KIWIFY_WEBHOOK_TOKEN,sig)) return json({error:'Assinatura inválida.'},401);
+  // A Kiwify gera um token por webhook e há um webhook por produto, por isso dois segredos.
+  let signed=false;
+  for(const secret of [env.KIWIFY_WEBHOOK_TOKEN,env.KIWIFY_WEBHOOK_TOKEN_2]) if(secret && await validSignature(raw,secret,sig)) signed=true;
+  if (!signed) return json({error:'Assinatura inválida.'},401);
   let payload; try { payload=JSON.parse(new TextDecoder().decode(raw)); } catch { return json({error:'JSON inválido.'},400); }
   const type=String(payload.webhook_event_type||''), orderId=String(payload.order_id||''), productId=String(payload.Product?.product_id||payload.Product?.id||'');
   const plan=productId===env.KIWIFY_PRODUCT_ENTRADA?'entrada':productId===env.KIWIFY_PRODUCT_CLUBE?'clube':null;
