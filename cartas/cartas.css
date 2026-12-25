@@ -12,12 +12,20 @@ footer{padding:12px 20px 18px;text-align:center;font-size:12px;color:var(--nevoa
 h1{font:600 34px/1.12 'Cormorant Garamond',Georgia,serif;margin:6px 0 8px;text-wrap:balance}
 h2{font:600 25px/1.2 'Cormorant Garamond',Georgia,serif;margin:0 0 8px;text-wrap:balance}
 p{margin:8px 0}.suave{color:var(--nevoa);font-size:14px}
-button:focus-visible,input:focus-visible{outline:2px solid var(--ouro);outline-offset:3px}
-.principal,.opcao,input{font:inherit;width:100%;border-radius:99px;padding:14px 18px;margin-top:12px;border:1px solid #ffffff30;color:var(--lua);background:#ffffff12}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ouro);outline-offset:3px}
+.principal,.opcao,input,select{font:inherit;width:100%;border-radius:99px;padding:14px 18px;margin-top:12px;border:1px solid #ffffff30;color:var(--lua);background:#ffffff12}
 .principal{background:linear-gradient(100deg,var(--ouro),#efd9a4);border:0;color:#241a3d;font-weight:700;cursor:pointer;box-shadow:0 8px 30px #dcb76e45}
 .opcao{cursor:pointer;text-align:center}.opcao:hover{border-color:var(--ouro)}
 label{display:block;text-align:left;margin-top:14px;font-size:14px;color:var(--nevoa)}
 input[type=checkbox]{width:auto;margin:0 8px 0 0}
+
+select option{color:#1d1a2b}
+.passos{display:flex;justify-content:center;gap:8px;list-style:none;counter-reset:p;padding:0;margin:8px 0 0;font-size:12px;color:var(--nevoa)}
+.passos li{flex:1;counter-increment:p}.passos li::before{content:counter(p);display:block;width:22px;height:22px;margin:0 auto 4px;border:1px solid var(--ouro);border-radius:50%;line-height:20px;color:var(--ouro)}
+.ficha{margin-top:12px;padding:4px 18px 16px;border:1px solid #ffffff2e;border-radius:22px;background:#ffffff0d}
+.ficha input,.ficha select{border-radius:14px;margin-top:4px;padding:11px 14px}.ficha input[type=checkbox]{width:auto}
+.conselho{text-align:left;margin-top:12px;padding:16px 18px;border:1px solid #dcb76e66;border-radius:20px;background:#ffffff10}
+.volta{background:none;border:0;color:var(--nevoa);font-size:14px}
 
 /* Leque */
 .leque{position:relative;height:390px;margin:10px -20px 0;touch-action:pan-y}
@@ -48,5 +56,5 @@ input[type=checkbox]{width:auto;margin:0 8px 0 0}
 dialog{max-width:340px;border-radius:18px;border:1px solid var(--ouro);background:#221a40;color:var(--lua);padding:20px}
 dialog::backdrop{background:#000b}
 .entra{animation:entra .5s ease-out}@keyframes entra{from{opacity:0;transform:translateY(12px)}}
-@media (max-height:700px){.leque{height:340px}.carta{height:304px}.face svg{width:88px;height:88px}.virar{height:390px}}
+@media (max-height:800px){h1{font-size:28px}header{padding-block:6px}.leque{height:316px}.carta{height:282px}.face{padding:18px 16px}.face svg{width:76px;height:76px}.face b{font-size:21px}.passos{margin-top:4px}.virar{height:400px}.virar .face svg{width:110px;height:110px}.fosca{height:150px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
