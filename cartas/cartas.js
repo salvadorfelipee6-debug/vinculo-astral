@@ -1,6 +1,6 @@
 // Cartas viradas: escolher → um dado por tela → perguntas → três revelações → como agir → oferta.
 // ?porta=voce ou ?porta=sumico escolhe a carta que abre no centro (um link por anúncio).
-import {natal, SIGN_NAMES} from '../membros/astro.js';
+import {natal, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
 import {CAPITAIS, SIGNOS} from '../experiencia/dados.js';
 import {BARALHO, PERGUNTAS, PADROES, AO_VOLTAR, OBJETIVO, ELE, ELE_OPCOES, CARTAS, ORDEM, GANCHO_FINAL, IMPULSO, COM_CALMA} from './textos.js';
 
@@ -260,42 +260,73 @@ function levarParaTrilha() {
   localStorage.setItem('va-experiencia', JSON.stringify({data: s.data, hora: s.hora || '', cidade: s.cidade ?? SAO_PAULO, lead: s.lead, ...signo, ...t, entrou: true}));
 }
 // ---------- A cena na conversa ----------
+// Tela de mensageiro, no modelo que ela usa todo dia, sem nome nem logotipo de aplicativo.
 const pausa = ms => new Promise(r => setTimeout(r, ms));
+const ICONES = {
+  voltar: '<path d="M15 5l-7 7 7 7M8 12h12"/>',
+  video: '<rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3"/>',
+  fone: '<path d="M5 4h4l2 5-2.500 1.500a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A15 15 0 013 6a2 2 0 012-2z"/>',
+  mais: '<path d="M12 5v.01M12 12v.01M12 19v.01" stroke-width="3"/>',
+  rosto: '<circle cx="12" cy="12" r="9"/><path d="M8 14s1.500 2 4 2 4-2 4-2M9 9.500v.01M15 9.500v.01"/>',
+  clipe: '<path d="M20 11l-8.500 8.500a5 5 0 01-7-7L13 4a3.300 3.300 0 015 5l-8.500 8.500a1.700 1.700 0 01-2.500-2.500L15 7"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0012 0M12 17v4"/>',
+  enviar: '<path d="M4 12l16-8-6 16-2.500-6z" fill="currentColor"/>',
+  lido: '<path d="M2 13l4 4 8-10M10 15l2 2 9-10"/>'
+};
+function icone(nome) {
+  const caixa = h('span', {class: 'ic', 'aria-hidden': 'true'});
+  caixa.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONES[nome]}</svg>`;
+  return caixa;
+}
 function conversa() {
-  const mensagens = h('div', {class: 'msgs'}), rascunho = h('p', {class: 'rascunho'}, 'Mensagem'), nota = h('p', {class: 'nota'});
+  const mensagens = h('div', {class: 'msgs'}), status = h('small', null, 'online'), nota = h('p', {class: 'nota'});
+  const rascunho = h('p', {class: 'rascunho'}, 'Mensagem'), botao = h('span', {class: 'redondo'}, icone('mic'));
   const deNovo = h('button', {type: 'button', class: 'link', onclick: () => rodar()}, 'Ver de novo');
-  const caixa = h('aside', {class: 'chat', 'aria-label': 'Exemplo de conversa'},
-    h('div', {class: 'topo'}, h('span', {class: 'foto'}), h('b', null, s.dele != null ? `Ele · ${SIGN_NAMES[s.dele]}` : 'Ele'), h('small', null, 'simulação')),
-    mensagens, h('div', {class: 'campo'}, rascunho, h('span', {'aria-hidden': 'true'}, '➤')), nota, deNovo);
-  const balao = (quem, texto) => { mensagens.append(h('p', {class: 'balao ' + quem}, texto)); mensagens.scrollTop = 1e6; };
+  const tela = h('div', {class: 'fone'},
+    h('div', {class: 'status'}, h('b', null, '22:14'), h('span', {class: 'sinais', 'aria-hidden': 'true'}, '▂▄▆ ▮')),
+    h('div', {class: 'topo'}, icone('voltar'), h('span', {class: 'foto'}), h('span', {class: 'quem'}, h('b', null, s.dele != null ? `Ele ${SIGN_GLYPHS[s.dele]}` : 'Ele'), status), icone('video'), icone('fone'), icone('mais')),
+    mensagens,
+    h('div', {class: 'barra'}, h('div', {class: 'entrada'}, icone('rosto'), rascunho, icone('clipe'), icone('camera')), botao));
+  const caixa = h('aside', {class: 'chat', 'aria-label': 'Exemplo de conversa, simulação'}, h('span', {class: 'selo-sim'}, 'simulação'), tela, nota, deNovo);
+  const rolar = () => mensagens.scrollTop = 1e6;
+  const balao = (quem, texto, hora) => {
+    const marca = quem === 'minha' && icone('lido');
+    mensagens.append(h('p', {class: 'balao ' + quem}, texto, h('span', {class: 'hora'}, hora, marca))); rolar();
+    return marca;
+  };
+  const dia = texto => { mensagens.append(h('p', {class: 'dia'}, texto)); rolar(); };
+  const pontos = () => { const el = h('p', {class: 'balao dele pontos3'}, h('i'), h('i'), h('i')); mensagens.append(el); rolar(); status.textContent = 'digitando…'; return el; };
   const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let vez = 0;
   async function rodar() {
     const minha = ++vez, segue = () => minha === vez && caixa.isConnected;
     const espera = async ms => { await pausa(parado ? 0 : ms); return segue(); };
+    const escrito = t => {
+      rascunho.textContent = t || 'Mensagem'; rascunho.classList.toggle('ativo', !!t); rascunho.scrollTop = 1e6;
+      botao.replaceChildren(icone(t ? 'enviar' : 'mic'));
+    };
     const digitar = async texto => {
-      rascunho.classList.add('ativo');
-      for (let i = 1; i <= texto.length; i++) { rascunho.textContent = texto.slice(0, i); if (!await espera(42)) return false; }
+      for (let i = 1; i <= texto.length; i++) { escrito(texto.slice(0, i)); if (!await espera(42)) return false; }
       return true;
     };
-    const limpar = () => { rascunho.textContent = 'Mensagem'; rascunho.classList.remove('ativo'); };
-    const ele = async texto => {
-      const pontos = h('p', {class: 'balao dele pontos3'}, h('i'), h('i'), h('i'));
-      mensagens.append(pontos); mensagens.scrollTop = 1e6;
-      if (!await espera(1500)) return false;
-      pontos.remove(); balao('dele', texto); return true;
-    };
-    mensagens.replaceChildren(); nota.textContent = ''; deNovo.hidden = true; limpar();
-    balao('dele', 'ontem foi muito bom'); if (!await espera(1100)) return;
-    balao('minha', 'também achei 🙂'); if (!await espera(1300)) return;
-    mensagens.append(h('p', {class: 'dia'}, '3 dias depois')); if (!await espera(1200)) return;
-    if (!await ele('oi, foi mal. correria aqui')) return;
-    if (!await espera(1200) || !await digitar(IMPULSO[s.resp[0]]) || !await espera(1400)) return;
+    const lida = marca => marca.classList.add('azul');
+    mensagens.replaceChildren(); nota.textContent = ''; deNovo.hidden = true; status.textContent = 'online'; escrito('');
+    dia('Sábado');
+    balao('dele', 'ontem foi muito bom', '11:02'); if (!await espera(1100)) return;
+    lida(balao('minha', 'também achei 🙂', '11:03')); if (!await espera(1300)) return;
+    dia('Terça-feira'); if (!await espera(900)) return;
+    let p = pontos(); if (!await espera(1600)) return;
+    p.remove(); status.textContent = 'online'; balao('dele', 'oi, foi mal. correria aqui', '22:14');
+    const impulso = IMPULSO[s.resp[0]], calma = COM_CALMA[s.resp[2]];
+    if (!await espera(1200) || !await digitar(impulso) || !await espera(1400)) return;
     nota.textContent = 'Você respira. E apaga.';
-    for (let t = IMPULSO[s.resp[0]]; t; t = t.slice(0, -2)) { rascunho.textContent = t; if (!await espera(28)) return; }
-    limpar(); if (!await espera(900) || !await digitar(COM_CALMA[s.resp[2]]) || !await espera(900)) return;
-    limpar(); balao('minha', COM_CALMA[s.resp[2]]); nota.textContent = ''; if (!await espera(1500)) return;
-    mensagens.append(h('p', {class: 'balao dele pontos3'}, h('i'), h('i'), h('i'))); mensagens.scrollTop = 1e6;
+    for (let t = impulso; t; t = t.slice(0, -2)) { escrito(t); if (!await espera(28)) return; }
+    escrito(''); if (!await espera(900) || !await digitar(calma) || !await espera(900)) return;
+    escrito(''); nota.textContent = '';
+    const marca = balao('minha', calma, '22:16'); if (!await espera(1300)) return;
+    lida(marca); if (!await espera(1100)) return;
+    pontos();
     nota.textContent = 'O que ele vai responder, ninguém sabe. O que você faz agora, dá para escolher.';
     deNovo.hidden = false;
   }
