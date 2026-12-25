@@ -1,4 +1,5 @@
 import {json, now, randomToken, hash, sameOrigin, allow, entitlement} from '../_shared.js';
+import {emailLigado, enviarEmail} from '../_email.js';
 const generic = 'Se houver acesso para esse e-mail, enviaremos um link.';
 export async function onRequestPost(context) {
   const {request,env}=context;
@@ -26,8 +27,6 @@ async function sendLogin(request,env,email) {
     const destino=(await entitlement(env,member)).plan==='entrada'?'/experiencia/':'/membros/';
     const link=new URL(destino,origin); link.hash='acesso='+token;
     if (local) console.log('LINK DE ACESSO LOCAL:',link.toString());
-    else if (env.RESEND_API_KEY && env.EMAIL_FROM) {
-      try { const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({from:env.EMAIL_FROM,to:[email],subject:'Seu acesso ao Vínculo Astral',text:`Seu link de acesso, válido por 10 minutos e para um único uso:\n\n${link.toString()}\n\nSe não solicitou, ignore esta mensagem.`})}); if(!r.ok) console.error('Falha no serviço de e-mail:',r.status); } catch { console.error('Falha na conexão com o serviço de e-mail.'); }
-    }
+    else if (emailLigado(env)) await enviarEmail(env, {para: email, assunto: 'Seu acesso ao Vínculo Astral', texto: `Seu link de acesso, válido por 10 minutos e para um único uso:\n\n${link.toString()}\n\nSe não solicitou, ignore esta mensagem.`});
   }
 }

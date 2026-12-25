@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- Modelo das cartas de presente (1080×1350). Gerar com gerar.sh. ?s=0 (Áries) a 11 (Peixes). -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&display=block" rel="stylesheet">
+<style>html,body{margin:0;width:1080px;height:1350px;overflow:hidden;background:#171130}svg{display:block}text{font-family:'Cormorant Garamond',Georgia,serif}</style>
+</head>
+<body>
+<script>
+// nome, datas, qualidade, frase (linhas), cor do céu, estrelas [x,y,tamanho], fios. O desenho da constelação é ilustrativo.
+const S = [
+  ['Áries','21 mar a 19 abr','coragem',['Você começa o que','os outros só imaginam.'],'#7c2f4f',[[8,62,9],[52,34,15],[76,30,11],[90,44,7]],[[0,1],[1,2],[2,3]]],
+  ['Touro','20 abr a 20 mai','constância',['Quem tem você por perto','sabe o que é firmeza.'],'#2f5a52',[[6,12,8],[34,40,9],[50,56,15],[62,46,8],[72,34,7],[94,8,10],[60,70,7],[84,86,8]],[[0,1],[1,2],[2,3],[3,4],[4,5],[2,6],[6,7]]],
+  ['Gêmeos','21 mai a 20 jun','curiosidade',['Com você, nenhuma','conversa fica pequena.'],'#4d4a8f',[[24,8,15],[46,6,13],[20,32,8],[48,34,7],[14,58,9],[52,60,8],[6,88,8],[40,86,10],[68,82,7]],[[0,2],[2,4],[4,6],[1,3],[3,5],[5,7],[5,8],[2,3]]],
+  ['Câncer','21 jun a 22 jul','cuidado',['Você percebe o que','ninguém disse.'],'#2e4d78',[[46,6,9],[52,38,11],[48,56,10],[14,88,13],[88,80,10]],[[0,1],[1,2],[2,3],[2,4]]],
+  ['Leão','23 jul a 22 ago','generosidade',['Onde você chega,','alguém se sente maior.'],'#8a4a2a',[[78,8,8],[62,12,7],[52,30,10],[60,48,13],[80,56,15],[30,44,9],[6,70,12],[34,66,8]],[[0,1],[1,2],[2,3],[3,4],[3,5],[5,6],[6,7],[7,4]]],
+  ['Virgem','23 ago a 22 set','atenção',['Seu carinho mora nos','detalhes que você lembra.'],'#41603c',[[8,30,9],[30,40,8],[50,36,11],[70,18,8],[92,10,9],[54,62,10],[36,90,15],[78,66,8]],[[0,1],[1,2],[2,3],[3,4],[2,5],[5,6],[5,7]]],
+  ['Libra','23 set a 22 out','harmonia',['Você enxerga os dois lados','e ainda escolhe a gentileza.'],'#77406f',[[50,8,14],[18,40,12],[80,38,11],[28,72,8],[22,92,9],[72,70,8],[84,88,8]],[[0,1],[0,2],[1,2],[1,3],[3,4],[2,5],[5,6]]],
+  ['Escorpião','23 out a 21 nov','profundidade',['Quando você fica,','fica de verdade.'],'#5d1f45',[[92,6,9],[94,22,10],[86,38,8],[70,34,8],[58,44,15],[50,58,9],[44,76,8],[30,90,10],[14,88,8],[6,74,9],[14,64,11]],[[0,1],[1,2],[1,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10]]],
+  ['Sagitário','22 nov a 21 dez','entusiasmo',['Você faz o futuro','parecer um convite.'],'#553a86',[[18,66,9],[36,52,12],[34,76,13],[54,36,9],[56,62,10],[72,46,12],[76,70,8],[92,56,8],[62,14,8]],[[0,1],[0,2],[1,2],[1,3],[3,5],[5,4],[4,1],[4,2],[5,7],[7,6],[6,4],[3,8]]],
+  ['Capricórnio','22 dez a 19 jan','persistência',['Você constrói em silêncio','o que muita gente só promete.'],'#3b3f5c',[[6,18,12],[14,28,8],[34,66,8],[54,86,11],[66,80,8],[88,34,9],[94,26,14],[56,38,7]],[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]]],
+  ['Aquário','20 jan a 18 fev','liberdade',['Você dá espaço para','cada um ser quem é.'],'#1f5a72',[[4,30,8],[24,18,13],[44,28,11],[54,18,8],[62,32,9],[46,52,8],[62,68,8],[52,90,12],[78,60,8],[94,78,8]],[[0,1],[1,2],[2,3],[3,4],[2,5],[5,6],[6,7],[4,8],[8,9]]],
+  ['Peixes','19 fev a 20 mar','sensibilidade',['Sua sensibilidade é um','tipo raro de força.'],'#2b4f80',[[90,8,9],[80,4,8],[76,18,8],[84,24,9],[66,42,8],[48,66,10],[34,90,15],[28,70,8],[14,60,9],[4,54,10],[6,42,8]],[[0,1],[1,2],[2,3],[3,0],[2,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10]]]
+];
+const n = +new URLSearchParams(location.search).get('s') || 0;
+const [nome, datas, qualidade, frase, cor, estrelas, fios] = S[n];
+const X = x => 240 + x * 6, Y = y => 385 + y * 4.6;
+// poeira de estrelas fixa por signo
+let semente = n * 97 + 13;
+const azar = () => (semente = (semente * 1103515245 + 12345) % 2147483648) / 2147483648;
+const poeira = Array.from({length: 190}, () => `<circle cx="${70 + azar() * 940}" cy="${70 + azar() * 1210}" r="${(azar() * 1.9 + .4).toFixed(1)}" fill="#f4ecff" opacity="${(azar() * .45 + .08).toFixed(2)}"/>`).join('');
+const brilho = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r * 3.4}" fill="url(#halo)"/><path d="M${x} ${y - r * 2.1}Q${x} ${y} ${x + r * 2.1} ${y}Q${x} ${y} ${x} ${y + r * 2.1}Q${x} ${y} ${x - r * 2.1} ${y}Q${x} ${y} ${x} ${y - r * 2.1}Z" fill="#ffe9b8"/>`;
+const txt = (y, t, size, extra = '') => `<text x="540" y="${y}" text-anchor="middle" font-size="${size}" ${extra}>${t}</text>`;
+document.body.innerHTML = `<svg width="1080" height="1350" viewBox="0 0 1080 1350">
+<defs>
+  <radialGradient id="ceu" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="${cor}"/><stop offset=".55" stop-color="#2a1b4d"/><stop offset="1" stop-color="#130e28"/></radialGradient>
+  <radialGradient id="halo"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+  <linearGradient id="ouro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8903f"/><stop offset=".5" stop-color="#ffeac0"/><stop offset="1" stop-color="#c79c4c"/></linearGradient>
+</defs>
+<rect width="1080" height="1350" fill="url(#ceu)"/>${poeira}
+<rect x="36" y="36" width="1008" height="1278" rx="34" fill="none" stroke="url(#ouro)" stroke-width="3"/>
+<rect x="54" y="54" width="972" height="1242" rx="22" fill="none" stroke="url(#ouro)" stroke-width="1" opacity=".55"/>
+${txt(128, 'a sua carta de hoje', 34, 'fill="#e9a6b8" font-style="italic"')}
+${txt(278, nome, nome.length > 9 ? 138 : 164, 'fill="url(#ouro)" font-weight="600"')}
+${txt(352, datas, 34, 'fill="#c9bde8"')}
+<g stroke="#e6c27a" stroke-width="2" opacity=".7">${fios.map(([a, b]) => `<line x1="${X(estrelas[a][0])}" y1="${Y(estrelas[a][1])}" x2="${X(estrelas[b][0])}" y2="${Y(estrelas[b][1])}"/>`).join('')}</g>
+${estrelas.map(([x, y, r]) => brilho(X(x), Y(y), r)).join('')}
+${txt(934, qualidade, 44, 'fill="#e9a6b8" font-style="italic"')}
+<g fill="#fbf6ff" font-weight="500">${txt(1018, frase[0], 68)}${txt(1096, frase[1], 68)}</g>
+<line x1="470" y1="1150" x2="610" y2="1150" stroke="url(#ouro)" stroke-width="2"/>
+${txt(1205, `Manda para alguém de ${nome}`, 38, 'fill="url(#ouro)" font-style="italic"')}
+${txt(1264, 'Vínculo Astral · vinculoastral.pages.dev/cartas', 28, 'fill="#b5a8d6"')}
+</svg>`;
+</script>
+</body>
+</html>

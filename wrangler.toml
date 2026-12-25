@@ -2,7 +2,8 @@ name = "vinculoastral"
 pages_build_output_dir = "."
 compatibility_date = "2026-10-01"
 
-# Valores que não são segredo. Chaves (webhook, Gemini, e-mail, administrador) vão como segredos na Cloudflare.
+# Valores que não são segredo. Chaves (webhook, Gemini, BREVO_API_KEY, administrador) vão como segredos na Cloudflare.
+# E-mail: EMAIL_FROM = remetente verificado no Brevo; BREVO_LIST_ID (opcional) = lista de quem pediu avisos.
 [vars]
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 APP_ORIGIN = "https://vinculoastral.pages.dev"

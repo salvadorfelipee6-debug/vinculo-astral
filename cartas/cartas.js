@@ -265,6 +265,40 @@ function revelar(n) {
   mostrar(12 + n, virar, seguir);
 }
 
+// ---------- Presente: a carta do signo dela, para guardar e compartilhar ----------
+function presente() {
+  const signo = natal(s.data, s.hora || '12:00', CAPITAIS[s.cidade ?? SAO_PAULO]).sun.idx, nomeSigno = SIGN_NAMES[signo];
+  const url = `signos/${signo}.jpg`, arquivo = `carta-de-${nomeSigno.toLowerCase()}.jpg`;
+  const baixar = h('a', {class: 'opcao baixar', href: url, download: arquivo}, 'Baixar a carta');
+  // O botão de compartilhar só aparece onde o aparelho consegue enviar a imagem (Instagram, WhatsApp...).
+  const enviar = h('button', {type: 'button', class: 'principal', hidden: true}, 'Compartilhar a minha carta');
+  if (navigator.canShare) fetch(url).then(r => r.blob()).then(b => {
+    const files = [new File([b], arquivo, {type: 'image/jpeg'})];
+    if (!navigator.canShare({files})) return;
+    enviar.hidden = false;
+    enviar.onclick = () => navigator.share({files}).catch(() => {});
+  }).catch(() => {});
+  const mail = h('input', {type: 'email', required: true, autocomplete: 'email', placeholder: 'seu@email.com', 'aria-label': 'E-mail'});
+  const novidades = h('input', {type: 'checkbox'});
+  const aviso = h('p', {class: 'suave', role: 'status'});
+  const botao = h('button', {class: 'opcao'}, 'Receber no meu e-mail');
+  const form = h('form', {onsubmit: async e => {
+    e.preventDefault();
+    botao.disabled = true; aviso.textContent = 'Enviando…';
+    let r, dados;
+    try {
+      r = await fetch('/api/card', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email: mail.value, signo, nome: primeiroNome(), novidades: novidades.checked})});
+      dados = await r.json();
+    } catch { dados = {}; }
+    botao.disabled = false;
+    if (!r?.ok) { aviso.textContent = dados.error || 'Não consegui enviar agora. Baixe a carta pelo botão acima.'; return; }
+    s.entrou = true; s.lead = dados.id || s.lead; salvar(); evento('porta' + s.porta); evento('mapa');
+    form.replaceChildren(h('p', null, 'Enviada. Olhe o seu e-mail, inclusive o spam.'));
+  }}, mail, h('label', {class: 'idade'}, novidades, 'Quero receber avisos do Vínculo Astral'), botao, aviso);
+  return h('section', {class: 'presente'}, h('h2', null, 'Um presente para você'), h('p', null, `A carta de ${nomeSigno}, para guardar ou postar.`),
+    h('img', {src: url, alt: `Carta do signo ${nomeSigno}`, width: 1080, height: 1350}), enviar, baixar, form);
+}
+
 // ---------- 4. Como agir ----------
 function agir() {
   s.vista = 3; salvar();
@@ -275,7 +309,8 @@ function agir() {
     bloco('O que fazer', h('p', null, h('b', null, padrao.agir)), h('p', null, OBJETIVO[s.resp[3]])),
     ele && bloco(`Com ele, de ${SIGN_NAMES[s.dele]}`, h('p', null, s.eleResp === 2 ? 'Você disse que isso não parece ele. Então vá pelo que você vê, não pelo signo.' : ele.agir), h('p', {class: 'suave'}, 'Signo é uma tendência, não explica nem desculpa um sumiço.')),
     h('p', {class: 'suave'}, 'Se existe medo, controle ou ameaça, não siga estas sugestões. Ligue 180.'),
-    principal('E se ele esfriar de novo?', oferta));
+    principal('E se ele esfriar de novo?', oferta),
+    presente());
 }
 
 // ---------- 5. O que vem depois ----------
@@ -365,6 +400,17 @@ function conversa() {
   return caixa;
 }
 
+// Um pedaço de verdade da trilha (mesmo texto de experiencia.js, "Respondeu como se nada fosse").
+const amostra = () => h('div', {class: 'conselho amostra'}, h('h2', null, 'Uma amostra do que está dentro'),
+  h('p', {class: 'suave'}, 'Ele volta como se nada fosse:'), h('p', {class: 'fala dele'}, 'oii, tudo bem? o que vai fazer hoje?'),
+  h('p', {class: 'suave'}, 'Você pode responder:'), h('p', {class: 'fala minha'}, 'Oi! Bom falar com você. Esses dias sem resposta me deixaram confusa. Da próxima, me avisa?'),
+  h('p', null, h('b', null, 'Dá para ser leve sem fingir que não houve nada.')),
+  h('p', {class: 'suave'}, '🔒 Na trilha: e se ele pedir desculpa, falar “vamos com calma”, responder seco ou te culpar.'));
+const RESUMO = [
+  ['O que dizer a ele', 'A mensagem para falar o que você precisa e o que responder em 5 situações.'],
+  ['Antes de mandar', 'O freio de 10 minutos e o seu critério: o que você aceita e o que não aceita.'],
+  ['7 passos e o seu relatório', 'Uns 5 minutos cada, no seu ritmo, com o que mudou registrado.']
+];
 // Tudo o que está listado existe na trilha (experiencia/); não anunciar o que ela não entrega.
 const ENTREGA = [
   ['7 passos guiados', 'Uns 5 minutos cada, no seu ritmo, para entender o que acontece entre vocês.'],
@@ -374,19 +420,6 @@ const ENTREGA = [
   ['O seu critério', 'O que você aceita e o que não aceita, escrito por você.'],
   ['Seu relatório', 'Seus registros, o gráfico da sua agitação e o que mudou.']
 ];
-// Contato opcional, depois do resultado. Não promete envio da leitura, que fica no aparelho.
-function recado() {
-  const mail = h('input', {type: 'email', required: true, autocomplete: 'email', placeholder: 'seu@email.com', 'aria-label': 'E-mail'});
-  const aviso = h('p', {class: 'suave', role: 'status'});
-  const form = h('form', {class: 'conselho', onsubmit: async e => {
-    e.preventDefault();
-    const r = await api({email: mail.value, entrada: 'cartas'});
-    if (!r && !LOCAL) { aviso.textContent = 'Não consegui registrar agora. Tente de novo em instantes.'; return; }
-    s.entrou = true; s.lead = r?.id || null; salvar(); evento('porta' + s.porta); evento('mapa'); evento('oferta'); levarParaTrilha();
-    form.replaceChildren(h('p', null, 'Anotado. Obrigada.'));
-  }}, h('h2', null, 'Ainda pensando?'), h('p', null, 'Se quiser receber avisos nossos, deixe seu e-mail. É opcional.'), mail, h('button', {class: 'opcao'}, 'Deixar meu e-mail'), aviso);
-  return form;
-}
 function oferta() {
   evento('oferta');
   levarParaTrilha();
@@ -396,16 +429,16 @@ function oferta() {
   const artes = ['lua', 'olho', 'no', 'sol', 'flor', 'lua'];
   const viradas = ENTREGA.map(([t, d], i) => h('div', {class: 'carta'}, face(artes[i], '🔒 falta virar', t, d)));
   let ativo = 0;
-  mostrar(TOTAL, h('h1', null, `${primeiroNome()}, você já tem o primeiro passo`),
-    h('p', null, 'A trilha acompanha os próximos, quando ele esfriar de novo.'),
+  mostrar(TOTAL, h('h1', null, `${primeiroNome()}, e quando ele voltar?`),
+    h('p', null, 'Você já sabe o seu padrão. A trilha é para a hora em que o celular apitar.'),
+    amostra(),
     h('div', {class: 'leque viradas', 'aria-hidden': 'true'}, viradas),
     conversa(),
     h('div', {class: 'conselho'}, h('h2', null, 'O que vem nas cartas'),
-      h('ul', {class: 'itens'}, ENTREGA.map(([t, d]) => h('li', null, h('b', null, t), h('span', null, d))))),
+      h('ul', {class: 'itens'}, RESUMO.map(([t, d]) => h('li', null, h('b', null, t), h('span', null, d))))),
     h('p', {class: 'preco'}, h('b', null, 'R$ 27,90'), 'pagamento único, sem mensalidade'),
     principal('Virar as cartas que faltam', () => { evento('checkout'); location.href = CHECKOUT; }),
     h('p', {class: 'suave'}, '7 dias para pedir reembolso. Para quem ainda tem contato com ele; não é terapia. Depois de pagar, entre com o e-mail usado na compra pelo link que você receber.'),
-    !s.entrou && recado(),
     h('div', {class: 'links'},
       link('Voltar ao meu conselho', agir),
       link('Já comprei', () => location.href = '../experiencia/?comprei'),

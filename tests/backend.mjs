@@ -47,3 +47,11 @@ test('trilha grava passo liberado e recusa semana futura; conteúdo novo exige a
   assert.equal((await fetch(base+'/api/materials?item=dados-base',{headers})).status,200);
   for(const item of ['dados-simbolos','dados-ano']) assert.equal((await fetch(base+'/api/materials?item='+item,{headers})).status,403);
 });
+test('carta do signo por e-mail: valida, registra e limita reenvio',async()=>{
+  const para=`carta-${run}@example.test`,pedir=corpo=>fetch(base+'/api/card',{method:'POST',headers:origin,body:JSON.stringify(corpo)});
+  assert.equal((await pedir({email:para,signo:12})).status,400);assert.equal((await pedir({email:'x',signo:1})).status,400);
+  let r=await pedir({email:para,signo:6,nome:'Carla'});assert.equal(r.status,200);const id=(await r.json()).id;assert.ok(id);
+  assert.equal((await (await pedir({email:para,signo:6})).json()).id,id);assert.equal((await pedir({email:para,signo:6})).status,429);
+  assert.equal((await fetch(base+'/cartas/signos/6.jpg')).headers.get('content-type'),'image/jpeg');
+  assert.equal((await fetch(base+'/functions/_email.js')).status,404);
+});
