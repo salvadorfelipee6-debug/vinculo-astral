@@ -62,6 +62,9 @@ function espalhar(cartas, ativo) {
   const n = cartas.length, meio = Math.floor(n / 2);
   cartas.forEach((el, i) => {
     const d = ((i - ativo + n + meio) % n) - meio, a = Math.abs(d);
+    // A carta que dá a volta troca de lado sem atravessar a frente das outras.
+    el.style.transition = el.dataset.d !== undefined && Math.abs(d - el.dataset.d) > 1 ? 'none' : '';
+    el.dataset.d = d;
     el.style.transform = `translateX(${d * 34}%) translateY(${a * a * 9}px) rotate(${d * 7}deg) scale(${1 - a * .11})`;
     el.style.zIndex = 5 - a;
     el.style.opacity = a === 0 ? 1 : a === 1 ? .75 : a === 2 ? .4 : 0;
