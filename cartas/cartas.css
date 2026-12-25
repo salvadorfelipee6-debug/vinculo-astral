@@ -107,6 +107,9 @@ button.asc{cursor:pointer}
 .links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin-top:14px}
 .link{font:inherit;font-size:13px;color:var(--nevoa);background:none;border:0;padding:6px 0;text-decoration:underline;cursor:pointer}
 
+.viradas .carta{cursor:default}
+.viradas .face em{font-size:13px;line-height:1.35}
+
 dialog{max-width:340px;border-radius:18px;border:1px solid var(--ouro);background:#221a40;color:var(--lua);padding:20px}
 dialog::backdrop{background:#000b}
 .entra{animation:entra .45s cubic-bezier(.2,.8,.2,1)}@keyframes entra{from{opacity:0;transform:translateX(70px) rotate(4deg)}}

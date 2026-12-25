@@ -58,6 +58,18 @@ function desenho(nome) {
 const face = (arte, cima, meio, baixo) => h('span', {class: 'face'}, h('small', null, cima), desenho(arte), h('b', null, meio), h('em', null, baixo));
 
 // ---------- 1. Leque ----------
+function espalhar(cartas, ativo) {
+  const n = cartas.length, meio = Math.floor(n / 2);
+  cartas.forEach((el, i) => {
+    const d = ((i - ativo + n + meio) % n) - meio, a = Math.abs(d);
+    el.style.transform = `translateX(${d * 34}%) translateY(${a * a * 9}px) rotate(${d * 7}deg) scale(${1 - a * .11})`;
+    el.style.zIndex = 5 - a;
+    el.style.opacity = a === 0 ? 1 : a === 1 ? .75 : a === 2 ? .4 : 0;
+    el.style.filter = a ? `blur(${a * 1.5}px)` : 'none';
+    el.classList.toggle('sel', !a);
+    el.tabIndex = a ? -1 : 0;
+  });
+}
 function leque() {
   const n = BARALHO.length, porta = new URLSearchParams(location.search).get('porta');
   let ativo = Math.max(0, BARALHO.findIndex(c => c.porta === porta));
@@ -65,15 +77,7 @@ function leque() {
   const cartas = BARALHO.map((c, i) => h('button', {type: 'button', class: 'carta', onclick: () => { if (arrastou) return; i === ativo ? escolher(i) : ir(i); }}, face(c.arte, c.rotulo, c.pergunta, 'toque para virar')));
   const pontos = BARALHO.map(() => h('i'));
   function posicionar() {
-    cartas.forEach((el, i) => {
-      const d = ((i - ativo + n + 2) % n) - 2, a = Math.abs(d);
-      el.style.transform = `translateX(${d * 34}%) translateY(${a * a * 9}px) rotate(${d * 7}deg) scale(${1 - a * .11})`;
-      el.style.zIndex = 5 - a;
-      el.style.opacity = a === 0 ? 1 : a === 1 ? .75 : .4;
-      el.style.filter = a ? `blur(${a * 1.5}px)` : 'none';
-      el.classList.toggle('sel', !a);
-      el.tabIndex = a ? -1 : 0;
-    });
+    espalhar(cartas, ativo);
     pontos.forEach((p, i) => p.className = i === ativo ? 'on' : '');
   }
   const ir = i => { ativo = (i + n) % n; posicionar(); girar(); };
@@ -266,8 +270,13 @@ function oferta() {
   levarParaTrilha();
   s.vista = 4; salvar();
   const link = (texto, fazer) => h('button', {type: 'button', class: 'link', onclick: fazer}, texto);
-  mostrar(TOTAL, h('h1', null, `${primeiroNome()}, faltam as cartas do que fazer`),
-    h('p', null, 'Você já viu o seu padrão. Agora é saber o que fazer na hora em que ele esfriar de novo.'),
+  // As cartas que faltam passam sozinhas, uma legível no centro e as outras borradas.
+  const artes = ['lua', 'olho', 'no', 'sol', 'flor', 'lua'];
+  const viradas = ENTREGA.map(([t, d], i) => h('div', {class: 'carta'}, face(artes[i], '🔒 ainda virada', t, d)));
+  let ativo = 0;
+  mostrar(TOTAL, h('h1', null, `${primeiroNome()}, você já tem o primeiro passo`),
+    h('p', null, 'A trilha acompanha os próximos, quando ele esfriar de novo.'),
+    h('div', {class: 'leque viradas', 'aria-hidden': 'true'}, viradas),
     h('div', {class: 'conselho'}, h('h2', null, 'O que vem nas cartas'),
       h('ul', {class: 'itens'}, ENTREGA.map(([t, d]) => h('li', null, h('b', null, t), h('span', null, d))))),
     h('p', {class: 'preco'}, h('b', null, 'R$ 27,90'), 'pagamento único, sem mensalidade'),
@@ -280,6 +289,8 @@ function oferta() {
         const t = JSON.parse(localStorage.getItem('va-experiencia')); t.pagoTeste = true;
         localStorage.setItem('va-experiencia', JSON.stringify(t)); location.href = '../experiencia/';
       })));
+  espalhar(viradas, ativo);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) relogio = setInterval(() => { if (!document.hidden && !modal.open) espalhar(viradas, ativo = (ativo + 1) % viradas.length); }, 2600);
 }
 
 document.getElementById('ajuda').onclick = () => {
