@@ -11,7 +11,7 @@ export async function onRequestPost({request, env}) {
     await env.DB.prepare('INSERT OR IGNORE INTO lead_events(lead_id,step,created_at) SELECT id,?,? FROM leads WHERE id=?').bind(body.step, now(), String(body.id || '')).run();
     return json({ok: true});
   }
-  const email = String(body?.email || '').trim().toLowerCase(), entrada = body?.entrada === 'direta' ? 'direta' : 'mapa';
+  const email = String(body?.email || '').trim().toLowerCase(), entrada = ['direta', 'dinheiro'].includes(body?.entrada) ? body.entrada : 'mapa';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json({error: 'Confira o e-mail.'}, 400);
   const id = crypto.randomUUID();
   await env.DB.prepare('INSERT OR IGNORE INTO leads(id,email,entrada,created_at) VALUES(?,?,?,?)').bind(id, email, entrada, now()).run();
