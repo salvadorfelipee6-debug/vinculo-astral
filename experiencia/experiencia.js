@@ -3,7 +3,6 @@
 import {natal, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
 import {CAPITAIS, SIGNOS, PERGUNTAS, LEITURAS} from './dados.js';
 import {acrescimo} from './leitura.js';
-import {RISCO, MENSAGENS, classificar, PASSOS_CRISE, CALMA_FE, CUIDADOS, PROXIMOS} from './apoio.js';
 
 const CHECKOUT = 'https://pay.kiwify.com.br/8oQROUY';
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
@@ -108,9 +107,6 @@ function inicio() {
   if (s.signos === undefined) {
     return mostrar(titulo('Quer os signos junto?', 'Sem eles, nada fica faltando.'), botao('Quero', () => { s.signos = true; salvar(); inicio(); }), botao('Prefiro sem', () => { s.signos = false; salvar(); inicio(); }));
   }
-  if (s.fe === undefined) {
-    return mostrar(titulo('Na hora difícil, quer uma palavra de fé junto?', 'Dá para usar sem.'), botao('Quero', () => { s.fe = true; salvar(); inicio(); }), botao('Prefiro sem', () => { s.fe = false; salvar(); inicio(); }));
-  }
   if (!s.apelido) {
     const nome = h('input', {required: true, maxlength: 30, placeholder: 'Apelido dele'});
     return mostrar(titulo('Como chamo ele aqui?'), h('form', {onsubmit: e => { e.preventDefault(); s.apelido = nome.value.trim() || 'ele'; salvar(); inicio(); }}, nome, h('button', {class: 'principal'}, 'Começar')));
@@ -124,11 +120,6 @@ function inicio() {
       h('p', {class: 'suave'}, 'Faltam 7 toques para a sua leitura completa.'), ouvir(), principal('Continuar', () => { s.previa = true; salvar(); inicio(); }));
   }
   if (i >= 0) return pergunta(i);
-  if (s.palavras === undefined) {
-    const campo = h('textarea', {maxlength: 600, 'aria-label': 'Sua história', placeholder: 'Do seu jeito. Ex.: a última conversa foi...'});
-    const segue = () => { s.palavras = campo.value.trim(); salvar(); RISCO.test(s.palavras) ? riscoNoTexto() : inicio(); };
-    return mostrar(titulo('Quer contar com suas palavras?', 'É opcional, fica só neste aparelho e aparece na sua leitura e no relatório.'), campo, principal('Ver minha leitura', segue));
-  }
   if (!s.feitos[1]) return devolutiva();
   return painel();
 }
@@ -168,8 +159,6 @@ function devolutiva() {
   mostrar(titulo('Sua leitura de hoje'), ouvir(),
     cartao(h('p', null, 'Pelo que você contou:'), h('p', null, a), h('p', null, b)),
     cartao(h('h2', null, l.nome), h('p', null, l.texto), l.desenho && h('p', {class: 'ciclo'}, l.desenho)),
-    s.palavras && cartao(h('h2', null, 'Nas suas palavras'), h('p', null, `“${s.palavras}”`), h('p', {class: 'suave'}, 'Releia daqui a alguns dias. Costuma ficar mais claro o que é fato e o que é medo.')),
-    cartao(h('h2', null, 'Por que cheguei nisso'), h('p', null, porque())),
     cartao(h('h2', null, 'O que talvez você não tenha notado'), h('p', null, x.porque), h('p', null, x.contraste)),
     cartao(h('h2', null, 'O que observar nos próximos 3 dias'), h('p', null, x.observar)),
     cartao(h('h2', null, 'Para hoje'), h('p', null, l.hoje), h('p', {class: 'ciclo'}, `Repita: "${x.agora}"`)),
@@ -205,44 +194,34 @@ function lembrete() {
 const botaoLembrete = () => botao('Me lembrar amanhã às 20h', e => { lembrete(); e.target.textContent = 'Lembrete criado: abra o arquivo para salvar no calendário'; });
 
 // ---------- Quando ele responde ou some de novo ----------
+const RESPOSTAS_DELE = [
+  ['Respondeu como se nada fosse', 'Dá para ser leve sem fingir que não houve nada.', 'Oi! Bom falar com você. Esses dias sem resposta me deixaram confusa. Da próxima, me avisa?'],
+  ['Pediu desculpa ou explicou', 'Receba a explicação e observe se a atitude muda.', 'Obrigada por explicar. Pra mim ajuda muito quando você avisa que vai sumir um pouco.'],
+  ['Falou "vamos com calma"', 'Não é sim nem não. Vale perguntar uma vez.', 'Tudo bem ir com calma. O que isso muda na prática pra você?'],
+  ['Respondeu seco', 'Não precisa puxar assunto para consertar o clima.', 'Tô percebendo você mais distante. Quando quiser conversar, me fala.'],
+  ['Foi grosso ou me culpou', 'Você não precisa responder agora, nem aceitar esse tom.', 'Assim não quero conversar. A gente fala com calma outra hora.']
+];
 function eleRespondeu() {
-  const colado = h('textarea', {'aria-label': 'Mensagem dele', placeholder: 'Cole aqui o que ele mandou. Fica só neste aparelho.'});
-  const aviso = h('p', {class: 'suave', role: 'alert'});
-  mostrar(titulo(`O que ${s.apelido} respondeu?`), colado, principal('Ver como responder', () => {
-    if (RISCO.test(colado.value)) return riscoNoTexto();
-    const i = classificar(colado.value);
-    i < 0 ? (aviso.textContent = 'Não reconheci essa. Escolha abaixo a que mais parece.') : sugestoes(i, colado.value.trim());
-  }), aviso, h('p', {class: 'suave'}, 'Ou escolha o que mais parece:'), MENSAGENS.map((m, i) => botao(m[0], () => sugestoes(i, colado.value.trim()))), botao('Voltar', painel));
+  mostrar(titulo(`O que ${s.apelido} respondeu?`), RESPOSTAS_DELE.map(([o, dica, msg]) => botao(o, () => {
+    anotar('resposta', o);
+    const campo = h('textarea', {'aria-label': 'Sua resposta'}); campo.value = msg;
+    mostrar(titulo(dica, 'Uma sugestão. Mude com as suas palavras, ou não responda.'), campo, botao('Copiar', e => navigator.clipboard.writeText(campo.value).then(() => e.target.textContent = 'Copiado')), principal('Voltar à trilha', painel));
+  })), botao('Voltar', painel));
 }
-function sugestoes(i, dele) {
-  const [nome, , dica, leve, firme] = MENSAGENS[i];
-  anotar('resposta', dele ? `${nome}: “${dele}”` : nome);
-  const campo = h('textarea', {'aria-label': 'Sua resposta'}); campo.value = leve;
-  mostrar(titulo(nome), cartao(h('p', null, dica)), botao('Versão leve', () => campo.value = leve), botao('Versão firme', () => campo.value = firme), campo,
-    botao('Copiar', e => navigator.clipboard.writeText(campo.value).then(() => e.target.textContent = 'Copiado')),
-    s.textos.quero && h('p', {class: 'suave'}, `Antes de enviar: isso te aproxima do que você quer (${s.textos.quero.toLowerCase()})?`), principal('Voltar à trilha', painel));
-}
-const ANTES_SUMICO = ['Momento bom', 'Falamos de futuro', 'Cobrei', 'Brigamos', 'Nada que eu veja'];
 function sumiuDeNovo() {
   const notas = PERGUNTAS.at(-1).o;
   mostrar(titulo('De novo. Sinto muito.', 'De 0 a 10, quanta agitação agora?'), notas.map(o => botao(o, () => {
     anotar('sumiu', o);
-    mostrar(titulo('O que veio antes, desta vez?'), ANTES_SUMICO.map(a => botao(a, () => { anotar('antes', a); resumoSumico(o); })));
-  })), botao('Voltar', painel));
-}
-function resumoSumico(o) {
     const t = s.textos, vezes = s.diario.filter(d => d.tipo === 'sumiu').length;
     mostrar(titulo(`Anotado. ${vezes === 1 ? 'É o primeiro registro' : `É o ${vezes}º registro`} por aqui.`),
       cartao(h('p', null, `Na primeira vez sua agitação estava em ${s.nota1}. Agora está em ${o}.`)),
       t.conversa && cartao(h('h2', null, 'Seu critério'), h('p', null, `Preciso de ${t.conversa}. Não aceito ${t.naoaceito}.`)),
       t.tentar && cartao(h('h2', null, 'O que você ia tentar'), h('p', null, t.tentar + '.')),
-      padrao() && cartao(h('h2', null, 'O que está se repetindo'), h('p', null, padrao())),
-      cartao(h('h2', null, 'Hoje à noite'), h('p', null, Number(o) >= 6 ? 'A agitação está alta. Antes de qualquer mensagem, faça os cinco passos.' : 'Você está mais firme. Cuide de uma coisa sua hoje: ' + CUIDADOS[vezes % CUIDADOS.length].toLowerCase())),
-      vezes >= 3 && cartao(h('p', null, 'Já são várias vezes. Não precisa decidir agora, mas vale perguntar: se for assim por mais três meses, como eu fico?')),
-      principal('Me guia agora', () => document.getElementById('esperar').click()), botao('Voltar à trilha', painel));
+      botao('Esperar 10 minutos', () => document.getElementById('esperar').click()), principal('Voltar à trilha', painel));
+  })), botao('Voltar', painel));
 }
 function meusRegistros() {
-  const nomes = {como: 'Como estava', antes: 'Antes do sumiço', crise: 'Depois da pausa, a vontade de mandar', observar: 'O que você observou', sumiu: 'Sumiu de novo, agitação', resposta: 'Ele respondeu', rascunho: 'Rascunho guardado'};
+  const nomes = {como: 'Como estava', sumiu: 'Sumiu de novo, agitação', resposta: 'Ele respondeu', rascunho: 'Rascunho guardado'};
   mostrar(titulo('Meus registros', 'Só neste aparelho.'), grafico(), s.diario.length ? [...s.diario].reverse().map(d => cartao(h('p', {class: 'suave'}, `${dia(d.quando)} · ${nomes[d.tipo]}`), h('p', null, d.texto))) : h('p', null, 'Nada ainda.'), principal('Voltar à trilha', painel));
 }
 
@@ -252,7 +231,6 @@ function painel() {
   const retorno = [9, 12, 15].find(d => dias >= d && !s.textos['retorno' + d]);
   mostrar(titulo(proximo ? `Passo ${proximo}: ${PASSOS[proximo]}` : 'Sua trilha está completa'),
     h('progress', {max: 7, value: Object.keys(s.feitos).length, 'aria-label': 'Passos feitos'}),
-    hojeCartao(),
     proximo && principal('Fazer agora, uns 5 minutos', () => comoEsta(proximo)),
     proximo && botaoLembrete(),
     botao(`${s.apelido} respondeu`, eleRespondeu), botao(`${s.apelido} sumiu de novo`, sumiuDeNovo),
@@ -296,7 +274,7 @@ function retornoPasso(n) {
       const depois = h('p', {role: 'status'});
       const texto = h('textarea', {'aria-label': 'Seu pedido', oninput: e => { t.pedido = e.target.value; salvar(); }}); texto.value = pedido();
       return [h('p', {class: 'suave'}, 'Mude o que quiser, até ficar com o seu jeito.'), texto, botao('Copiar', e => navigator.clipboard.writeText(pedido()).then(() => e.target.textContent = 'Copiado')),
-        h('h2', null, 'Se você mandar, o que veio?'), [['Respondeu bem', 'Que bom. Combinem uma coisa concreta e veja se acontece.'], ['"Vamos com calma"', 'Não é sim nem não. Se quiser, pergunte uma vez: "Com calma como? O que muda na prática?"'], ['Respondeu mal', 'Deve ter doído. Você não precisa convencer ninguém hoje.'], ['Não respondeu', `Silêncio depois de um pedido pesa. Você foi clara. Hoje: não mande outra. Amanhã: ocupe a noite com algo seu. Depois de amanhã: compare com o seu limite${t.silencio ? ' (' + t.silencio + ')' : ''}. Passou dele e nada veio? Isso já pode valer como resposta, se você quiser.`], ['Não mandei', 'Guardar também é escolha. Ele continua aqui.']].map(([o, x]) => botao(o, () => { t.resposta = o; salvar(); depois.textContent = x; })), depois];
+        h('h2', null, 'Se você mandar, o que veio?'), [['Respondeu bem', 'Que bom. Combinem uma coisa concreta e veja se acontece.'], ['"Vamos com calma"', 'Não é sim nem não. Se quiser, pergunte uma vez: "Com calma como? O que muda na prática?"'], ['Respondeu mal', 'Deve ter doído. Você não precisa convencer ninguém hoje.'], ['Não respondeu', 'Silêncio depois de um pedido pesa. Você foi clara.'], ['Não mandei', 'Guardar também é escolha. Ele continua aqui.']].map(([o, x]) => botao(o, () => { t.resposta = o; salvar(); depois.textContent = x; })), depois];
     },
     5: () => [cartao(h('p', {class: 'ciclo'}, `${s.apelido} esfria → eu ${t.eufaco} → na próxima, vou ${t.tentar}`), h('p', {class: 'suave'}, 'Essa parte é sua escolha, não sua culpa.'))],
     6: () => [cartao(h('p', null, 'Silêncio que aceito: ' + t.silencio), h('p', null, 'Preciso de: ' + t.conversa), h('p', null, 'Não aceito: ' + t.naoaceito))]
@@ -314,12 +292,8 @@ function relatorio() {
     t.quando && cartao(h('h2', null, 'Seu pedido'), h('p', null, pedido())),
     t.conversa && cartao(h('h2', null, 'Seu critério'), h('p', null, `${t.conversa}. Não aceito ${t.naoaceito}.`)),
     s.nota7 != null && cartao(h('h2', null, 'Agitação'), h('p', null, `No primeiro dia: ${s.nota1}. Hoje: ${s.nota7}.`), s.nota7 > s.nota1 && h('p', null, 'Algumas semanas são assim. Não é falha sua.')),
-    s.palavras && cartao(h('h2', null, 'Nas suas palavras'), h('p', null, `“${s.palavras}”`)),
-    padrao() && cartao(h('h2', null, 'O que está se repetindo'), h('p', null, padrao())),
-    conclusao(),
     contagem(),
     h('h2', null, 'Seu próximo passo'), ['Conversar', 'Observar mais', 'Me afastar', 'Ainda não sei'].map(o => h('button', {type: 'button', 'aria-pressed': String(t.proximo === o), onclick: () => { t.proximo = o; salvar(); relatorio(); }}, o)),
-    t.proximo && cartao(h('h2', null, `Como fazer: ${t.proximo.toLowerCase()}`), PROXIMOS[t.proximo].map(x => h('p', null, x))),
     botao('Salvar ou imprimir', () => print()), principal('Voltar à trilha', painel));
 }
 
@@ -342,68 +316,20 @@ function grafico() {
   return caixa;
 }
 
-function porque() {
-  const q = k => PERGUNTAS.find(p => p.k === k), disse = k => s.r[k].map(n => q(k).o[n].toLowerCase()).join(' e ');
-  return `Você marcou: já foi assim “${disse('vezes')}”, o que você faz é “${disse('faz')}”, quem puxa conversa é “${disse('semana')}” e, sobre o que quer, “${disse('disse')}”. Se alguma dessas mudar, a leitura muda junto.`;
-}
-function riscoNoTexto() {
-  mostrar(titulo('Quero parar um instante', 'O que você escreveu pode envolver perigo. Se for o caso, fale com alguém agora.'), cartao(contatos()), principal('Estou em segurança, continuar', inicio));
-}
-function hojeCartao() {
-  const hoje = new Date().toDateString();
-  const feito = s.diario.some(d => d.tipo === 'observar' && new Date(d.quando).toDateString() === hoje);
-  const dias = Math.floor((Date.now() - s.feitos[1]) / DIA);
-  if (dias < 1) return null;
-  const alvo = acrescimo(s.r).observar;
-  return cartao(h('h2', null, 'Hoje'),
-    feito ? h('p', null, 'Anotado. Amanhã tem outra pergunta.') : [h('p', null, 'Era para observar: ' + alvo), ['Aconteceu', 'Não aconteceu', 'Ainda não sei'].map(o => botao(o, () => {
-      anotar('observar', o);
-      mostrar(titulo(o === 'Aconteceu' ? 'Isso conta a favor de haver movimento da parte dele.' : o === 'Não aconteceu' ? 'Então, até aqui, a iniciativa não apareceu.' : 'Tudo bem não saber ainda.', 'Um dia sozinho não decide nada. O que vale é a sequência.'), principal('Voltar à trilha', painel));
-    }))],
-    h('p', {class: 'suave'}, 'Cuidado de hoje: ' + CUIDADOS[dias % CUIDADOS.length]));
-}
-function padrao() {
-  const antes = s.diario.filter(d => d.tipo === 'antes').map(d => d.texto);
-  if (antes.length < 2) return null;
-  const [mais, n] = Object.entries(antes.reduce((a, x) => (a[x] = (a[x] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1])[0];
-  return n > 1 ? `Em ${n} de ${antes.length} sumiços anotados, o que veio antes foi: ${mais.toLowerCase()}.` : `Os ${antes.length} sumiços anotados vieram depois de coisas diferentes. Até aqui, não dá para ligar a um gatilho.`;
-}
-function conclusao() {
-  const o = s.diario.filter(d => d.tipo === 'observar'), sim = o.filter(d => d.texto === 'Aconteceu').length, nao = o.filter(d => d.texto === 'Não aconteceu').length;
-  const sumiu = s.diario.filter(d => d.tipo === 'sumiu' || (d.tipo === 'como' && d.texto === 'Continua sumido')).length;
-  const quer = s.textos.quero;
-  if (!quer) return null;
-  const texto = sim + nao + sumiu < 2 ? `Você quer: ${quer.toLowerCase()}. Ainda há pouco registro para dizer se o que ele faz combina com isso. Anote mais alguns dias.`
-    : nao + sumiu > sim ? `Você quer: ${quer.toLowerCase()}. Nos seus registros, aparece mais ausência (${nao + sumiu}) do que iniciativa (${sim}). Hoje as duas coisas não estão batendo.`
-    : `Você quer: ${quer.toLowerCase()}. Nos seus registros, aparece iniciativa (${sim}) pelo menos tanto quanto ausência (${nao + sumiu}). Vale conferir se essa iniciativa vai na direção do que você quer.`;
-  return cartao(h('h2', null, 'O que você quer e o que apareceu'), h('p', null, texto), h('p', {class: 'suave'}, 'Vem só dos seus registros. Não diz o que ele sente.'));
-}
-
 // ---------- Botões fixos ----------
-function abrirModal(...nos) { modal.replaceChildren(...nos.flat(Infinity).filter(Boolean), botao('Fechar', () => modal.close())); if (!modal.open) modal.showModal(); }
+function abrirModal(...nos) { modal.replaceChildren(...nos, botao('Fechar', () => modal.close())); modal.showModal(); }
 const contatos = () => [h('p', null, 'Ligue 180: violência contra a mulher.'), h('p', null, 'Ligue 190: perigo agora.'), h('p', null, 'CVV 188: conversar, de graça, a qualquer hora.')];
 function ajudaTela() {
   mostrar(titulo('Obrigada por contar', 'O que você descreveu merece um cuidado que esta trilha não dá. Você pode pedir o reembolso.'), cartao(contatos()));
 }
-function guiar(i = 0, respostas = []) {
-  if (i < PASSOS_CRISE.length) {
-    const [t, d] = PASSOS_CRISE[i];
-    const campo = i > 0 && h('textarea', {'aria-label': t});
-    return abrirModal(h('p', {class: 'suave'}, `${i + 1} de ${PASSOS_CRISE.length}`), h('h2', null, t), h('p', null, d), i === 0 && s.fe && h('p', null, CALMA_FE), campo,
-      principal('Próximo', () => {
-        const v = campo ? campo.value.trim() : '';
-        if (RISCO.test(v)) { modal.close(); return riscoNoTexto(); }
-        if (i === PASSOS_CRISE.length - 1 && v) anotar('rascunho', v);
-        modal.close(); guiar(i + 1, [...respostas, v]);
-      }));
-  }
-  abrirModal(h('h2', null, 'E agora, a vontade de mandar?'), respostas[1] && h('p', null, 'O fato: ' + respostas[1]), respostas[3] && h('p', null, 'Outra explicação: ' + respostas[3]),
-    ['Diminuiu', 'Igual', 'Aumentou'].map(o => botao(o, () => {
-      anotar('crise', o); modal.close();
-      abrirModal(h('h2', null, o === 'Diminuiu' ? 'Você atravessou a onda.' : 'Tudo bem. Ainda dá para esperar.'), h('p', null, o === 'Diminuiu' ? 'O rascunho ficou guardado em Meus registros. Amanhã você decide se ele ainda faz sentido.' : CUIDADOS[new Date().getDay()] + ' Se a angústia não passar, o CVV atende no 188.'));
-    })));
-}
-document.getElementById('esperar').onclick = () => guiar();
+let relogio;
+document.getElementById('esperar').onclick = () => {
+  const restante = h('p', {class: 'ciclo'}, '10:00'), fim = Date.now() + 600000;
+  const rascunho = h('textarea', {'aria-label': 'Rascunho', placeholder: 'Escreva aqui. Nada é enviado.'});
+  abrirModal(h('h2', null, 'Antes de mandar'), h('p', null, 'O que você espera que aconteça? E se não vier resposta?'), rascunho, restante, botao('Guardar o rascunho', e => { if (rascunho.value.trim()) { anotar('rascunho', rascunho.value.trim()); e.target.textContent = 'Guardado em Meus registros'; } }));
+  clearInterval(relogio);
+  relogio = setInterval(() => { const x = Math.max(0, Math.ceil((fim - Date.now()) / 1000)); restante.textContent = x ? `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}` : 'Passaram 10 minutos. Releia antes de decidir.'; if (!x || !modal.open) clearInterval(relogio); }, 500);
+};
 document.getElementById('ajuda').onclick = () => abrirModal(h('h2', null, 'Ajuda'), ...contatos());
 document.getElementById('sair').onclick = () => location.replace('https://www.google.com/');
 
