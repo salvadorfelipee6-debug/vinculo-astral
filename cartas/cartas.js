@@ -244,7 +244,10 @@ function levarParaTrilha() {
   // A trilha continua daqui sem pedir os dados de novo; o que já estava lá é mantido.
   const t = JSON.parse(localStorage.getItem('va-experiencia') || '{}');
   const signo = s.dele != null ? {signos: true, signoDele: s.dele} : {};
-  localStorage.setItem('va-experiencia', JSON.stringify({data: s.data, hora: s.hora || '', cidade: s.cidade ?? SAO_PAULO, lead: s.lead, ...signo, ...t, entrou: true}));
+  // O que ela já respondeu nas cartas não é perguntado de novo: "o que você faz" e "o que passa pela cabeça".
+  const faz = [2, 0, 3][s.resp?.[0]], pensa = [1, 0, 2, 6][s.resp?.[1]];
+  const r = {...(faz != null && {faz: [faz]}), ...(pensa != null && {pensa: [pensa]}), ...t.r};
+  localStorage.setItem('va-experiencia', JSON.stringify({data: s.data, hora: s.hora || '', cidade: s.cidade ?? SAO_PAULO, lead: s.lead, ...signo, ...t, nome: primeiroNome(), r, entrou: true}));
 }
 // ---------- A cena na conversa ----------
 // Tela de mensageiro, no modelo que ela usa todo dia, sem nome nem logotipo de aplicativo.

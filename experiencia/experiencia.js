@@ -188,9 +188,9 @@ function inicio() {
     return mostrar(mesa(1, titulo(`Qual o signo de ${s.apelido}?`), h('div', {class: 'grade tres'}, [...SIGN_NAMES, 'Não sei'].map((o, i) => botao(o, () => { s.signoDele = i < 12 ? i : null; salvar(); inicio(); }, 'chip')))));
   }
   const i = PERGUNTAS.findIndex(p => !s.r[p.k]);
-  if (i === 5 && !s.previa) {
+  if (i >= 5 && !s.previa) {
     return mostrar(titulo('Já dá para ver uma coisa'), cartao(h('p', null, acrescimo({...s.r, sente: [], faz: [], falta: []}).porque)),
-      h('p', {class: 'suave'}, 'Faltam 7 toques para a sua leitura completa.'), ouvir(), principal('Continuar', () => { s.previa = true; salvar(); inicio(); }));
+      h('p', {class: 'suave'}, 'Faltam poucos toques para a sua leitura completa.'), ouvir(), principal('Continuar', () => { s.previa = true; salvar(); inicio(); }));
   }
   if (i >= 0) return pergunta(i);
   if (!s.feitos[1]) return devolutiva();
@@ -207,10 +207,11 @@ function pergunta(i) {
     seguir.disabled = !marcadas.size;
   }}, o));
   const nota = p.k === 'nota';
-  mostrar(mesa(1, h('p', {class: 'suave'}, `${i + 1} de ${PERGUNTAS.length}`), titulo(p.t, i === 0 ? 'Toque no que mais parece com você. Nenhuma resposta é feia.' : max > 1 ? 'Pode marcar até duas.' : null),
+  const feitas = PERGUNTAS.filter(q => s.r[q.k]).length;
+  mostrar(mesa(1, h('p', {class: 'suave'}, `${feitas + 1} de ${PERGUNTAS.length}`), titulo(p.t, i === 0 ? (feitas ? `${s.nome ? s.nome + ', já' : 'Já'} aproveitei o que você contou nas cartas. Nenhuma resposta é feia.` : 'Toque no que mais parece com você. Nenhuma resposta é feia.') : max > 1 ? 'Pode marcar até duas.' : null),
     nota ? h('div', {class: 'grade quatro'}, opcoes) : opcoes, max > 1 && seguir),
     i > 0 && botao('Voltar', () => { delete s.r[PERGUNTAS[i - 1].k]; salvar(); inicio(); }, 'link'));
-  barra(i / PERGUNTAS.length);
+  barra(feitas / PERGUNTAS.length);
 }
 const frase = k => s.r[k].map(n => PERGUNTAS.find(p => p.k === k).f[n]).join(' e ');
 export function leitura(r) {
@@ -232,7 +233,7 @@ function devolutiva() {
   const l = LEITURAS[leitura(s.r)], [a, b] = relato();
   const fim = resposta => { s.soou = resposta; s.feitos[1] = Date.now(); s.nota1 = s.r.nota[0]; salvar(); evento('passo1'); painel(); };
   const x = acrescimo(s.r);
-  mostrar(titulo('Sua leitura de hoje'), ouvir(),
+  mostrar(titulo(s.nome ? `${s.nome}, sua leitura de hoje` : 'Sua leitura de hoje'), ouvir(),
     cartao(h('p', null, 'Pelo que você contou:'), h('p', null, a), h('p', null, b)),
     cartao(h('h2', null, l.nome), h('p', null, l.texto), l.desenho && h('p', {class: 'ciclo'}, l.desenho)),
     cartao(h('h2', null, 'O que talvez você não tenha notado'), h('p', null, x.porque), h('p', null, x.contraste)),
