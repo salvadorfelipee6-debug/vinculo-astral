@@ -1,4 +1,4 @@
-// Cartas viradas: escolher → um card com os dados → perguntas → três revelações → como agir → oferta.
+// Cartas viradas: escolher → um dado por tela → perguntas → três revelações → como agir → oferta.
 // ?porta=voce ou ?porta=sumico escolhe a carta que abre no centro (um link por anúncio).
 import {natal, SIGN_NAMES} from '../membros/astro.js';
 import {CAPITAIS, SIGNOS} from '../experiencia/dados.js';
@@ -18,10 +18,16 @@ function h(tag, attrs, ...filhos) {
   el.append(...filhos.flat(Infinity).filter(f => f !== null && f !== undefined && f !== false).map(f => f.nodeType ? f : document.createTextNode(f)));
   return el;
 }
-let relogio;
+let relogio, espera;
+// Posições fixas no caminho: 6 dados, 5 perguntas, 3 cartas e o conselho.
+const TOTAL = 15;
+const cheio = h('i');
+barras.append(cheio);
 function mostrar(passo, ...nos) {
-  clearInterval(relogio);
-  barras.replaceChildren(...(passo ? [1, 2, 3, 4, 5, 6].map(n => h('i', {class: n <= passo ? 'on' : ''})) : []));
+  clearInterval(relogio); clearTimeout(espera);
+  barras.hidden = !passo;
+  const pct = Math.round(100 * Math.sqrt(Math.min(passo, TOTAL) / TOTAL));
+  requestAnimationFrame(() => cheio.style.width = pct + '%');
   tela.replaceChildren(h('div', {class: 'entra'}, ...nos));
   window.scrollTo(0, 0);
 }
@@ -94,46 +100,74 @@ function escolher(i) {
   dados();
 }
 
-// ---------- 2. Um card só com os dados ----------
+// ---------- 2. Um dado por tela ----------
 const primeiroNome = () => (s.nome || '').trim().split(/\s+/)[0];
-function dados() {
-  const nome = h('input', {required: true, maxlength: 80, autocomplete: 'name', value: s.nome, placeholder: 'Nome e sobrenome'});
-  const nasc = h('input', {type: 'date', required: true, value: s.data, min: '1920-01-01', max: new Date().toISOString().slice(0, 10)});
-  const hora = h('input', {type: 'time', value: s.hora});
-  const cidade = h('select', null, h('option', {value: ''}, 'Escolha a mais próxima'), CAPITAIS.map((c, i) => h('option', {value: i, selected: s.cidade === i}, c.name)));
-  const dele = h('select', null, h('option', {value: ''}, 'Não sei'), SIGN_NAMES.map((n, i) => h('option', {value: i, selected: s.dele === i}, n)));
-  const mail = !s.entrou && h('input', {type: 'email', required: true, autocomplete: 'email', placeholder: 'seu@email.com'});
-  const idade = !s.entrou && h('input', {type: 'checkbox', required: true});
-  const aviso = h('p', {class: 'suave', role: 'alert'});
-  mostrar(1, h('h1', null, 'Sua carta está separada'), h('p', {class: 'suave'}, `“${BARALHO[s.carta].pergunta}”`),
-    h('form', {class: 'ficha', onsubmit: async e => {
-      e.preventDefault();
-      if (hora.value && !cidade.value) { aviso.textContent = 'Com a hora, escolha também a cidade para calcular o ascendente.'; return; }
-      if (mail) {
-        const r = await api({email: mail.value, entrada: 'cartas'});
-        if (!r && !LOCAL) { aviso.textContent = 'Não consegui registrar agora. Tente de novo em instantes.'; return; }
-        s.entrou = true; s.lead = r?.id || null; evento('porta' + s.porta);
-      }
-      Object.assign(s, {nome: nome.value.trim(), data: nasc.value, hora: hora.value, cidade: cidade.value === '' ? null : Number(cidade.value), dele: dele.value === '' ? null : Number(dele.value), resp: [], vista: null});
-      delete s.eleResp; salvar(); evento('mapa'); pergunta(0);
-    }},
-      h('label', null, 'Seu nome completo', nome),
-      h('label', null, 'Data de nascimento', nasc),
-      h('label', null, 'Hora (para o ascendente, se souber)', hora),
-      h('label', null, 'Cidade onde nasceu', cidade),
-      h('label', null, 'Signo dele (opcional)', dele),
-      mail && [h('label', null, 'Seu e-mail', mail), h('label', null, idade, 'Tenho 18 anos ou mais')],
-      h('button', {class: 'principal'}, 'Continuar'), aviso,
-      h('p', {class: 'suave'}, 'Só o e-mail é guardado por nós. O resto fica neste aparelho.')));
+const hoje = () => new Date().toISOString().slice(0, 10);
+
+function tela1(i, titulo, porque, ...conteudo) {
+  mostrar(i + 1, h('h1', null, titulo), h('p', {class: 'porque'}, porque), ...conteudo,
+    h('button', {type: 'button', class: 'opcao volta', onclick: () => voltar(i)}, i ? 'Voltar' : 'Trocar de carta'));
 }
+// A cidade só importa para o ascendente, então é pulada quando ela não sabe a hora.
+const voltar = i => !i ? leque() : campo(i === 4 && !s.hora ? 2 : i - 1);
+
+// Campo de texto, data ou hora: avança no OK, no Enter ou sozinho quando fica completo.
+function escrever(i, titulo, porque, attrs, valido, guardar, extra) {
+  const entrada = h('input', attrs);
+  const ok = h('button', {class: 'principal'}, 'OK');
+  let feito = false;
+  const seguir = () => { if (feito || !valido(entrada.value)) return; feito = true; guardar(entrada.value); salvar(); campo(i + 1); };
+  const conferir = () => {
+    ok.disabled = !valido(entrada.value);
+    clearTimeout(espera);
+    if (attrs.type !== 'text' && !ok.disabled) espera = setTimeout(seguir, 1100);
+  };
+  entrada.addEventListener('input', conferir);
+  ok.disabled = !valido(entrada.value);
+  tela1(i, titulo, porque, h('form', {onsubmit: e => { e.preventDefault(); seguir(); }}, entrada, ok), extra);
+  entrada.focus({preventScroll: true});
+}
+const escolha = (classe, rotulo, fazer, marcado) => h('button', {type: 'button', class: classe, 'aria-pressed': String(!!marcado), onclick: fazer}, rotulo);
+
+function campo(i) {
+  if (i === 0) return escrever(0, 'Como é o seu nome completo?', 'Para a leitura falar com você pelo nome. Ele fica só neste aparelho.',
+    {type: 'text', maxlength: 80, autocomplete: 'name', enterkeyhint: 'next', 'aria-label': 'Nome completo', value: s.nome || '', placeholder: 'Nome e sobrenome'},
+    v => v.trim().length >= 2, v => s.nome = v.trim());
+  if (i === 1) return escrever(1, `${primeiroNome()}, quando você nasceu?`, 'A data mostra onde estavam o Sol, a Lua e Vênus: é daí que sai a sua leitura.',
+    {type: 'date', min: '1920-01-01', max: hoje(), 'aria-label': 'Data de nascimento', value: s.data || ''},
+    v => v >= '1920-01-01' && v <= hoje(), v => s.data = v);
+  if (i === 2) return escrever(2, 'Sabe a hora em que nasceu?', 'Só a hora permite calcular o ascendente, o jeito como você se mostra.',
+    {type: 'time', 'aria-label': 'Hora de nascimento', value: s.hora || ''}, v => !!v, v => s.hora = v,
+    escolha('opcao', 'Não sei a hora', () => { s.hora = ''; s.cidade = null; salvar(); campo(4); }));
+  if (i === 3) return tela1(3, 'Onde você nasceu?', 'O ascendente muda conforme o lugar. Escolha a capital mais próxima.',
+    h('div', {class: 'grade'}, CAPITAIS.map((c, k) => escolha('chip', c.name, () => { s.cidade = k; salvar(); campo(4); }, s.cidade === k))));
+  if (i === 4) return tela1(4, 'E o signo dele?', 'Se souber, as perguntas e os conselhos consideram o jeito desse signo. Não é obrigatório.',
+    h('div', {class: 'grade tres'}, SIGN_NAMES.map((n, k) => escolha('chip', n, () => { s.dele = k; salvar(); campo(5); }, s.dele === k))),
+    escolha('opcao', 'Não sei', () => { s.dele = null; salvar(); campo(5); }));
+  if (s.entrou) return comecar();
+  const mail = h('input', {type: 'email', required: true, autocomplete: 'email', placeholder: 'seu@email.com', 'aria-label': 'E-mail'});
+  const idade = h('input', {type: 'checkbox', required: true});
+  const aviso = h('p', {class: 'suave', role: 'alert'});
+  tela1(5, 'Para onde vai a sua leitura?', 'O e-mail identifica você se quiser continuar depois. É o único dado que guardamos.',
+    h('form', {onsubmit: async e => {
+      e.preventDefault();
+      const r = await api({email: mail.value, entrada: 'cartas'});
+      if (!r && !LOCAL) { aviso.textContent = 'Não consegui registrar agora. Tente de novo em instantes.'; return; }
+      s.entrou = true; s.lead = r?.id || null; evento('porta' + s.porta); comecar();
+    }}, mail, h('label', null, idade, 'Tenho 18 anos ou mais'), h('button', {class: 'principal'}, 'Ver minhas perguntas'), aviso));
+  mail.focus({preventScroll: true});
+}
+function comecar() { s.resp = []; s.vista = null; delete s.eleResp; salvar(); evento('mapa'); pergunta(0); }
+const dados = () => campo(0);
+
 function pergunta(i) {
   // Se ela sabe o signo dele, entra uma quinta pergunta sobre o jeito daquele signo.
   const total = PERGUNTAS.length + (s.dele != null ? 1 : 0);
   if (i >= total) return revelar(0);
   const sobreEle = i === PERGUNTAS.length, p = sobreEle ? {t: ELE[s.dele].t, o: ELE_OPCOES} : PERGUNTAS[i];
-  mostrar(2, h('p', {class: 'suave'}, `${i + 1} de ${total}`), h('h1', null, p.t), sobreEle && h('p', {class: 'suave'}, `É comum ouvir isso de ${SIGN_NAMES[s.dele]}. Confira se é o caso dele.`),
+  mostrar(7 + i, h('p', {class: 'suave'}, `${i + 1} de ${total}`), h('h1', null, p.t), sobreEle && h('p', {class: 'suave'}, `É comum ouvir isso de ${SIGN_NAMES[s.dele]}. Confira se é o caso dele.`),
     p.o.map((o, k) => h('button', {type: 'button', class: 'opcao', onclick: () => { sobreEle ? s.eleResp = k : s.resp[i] = k; salvar(); pergunta(i + 1); }}, o)),
-    h('button', {type: 'button', class: 'opcao volta', onclick: () => i ? pergunta(i - 1) : dados()}, 'Voltar'));
+    h('button', {type: 'button', class: 'opcao volta', onclick: () => i ? pergunta(i - 1) : campo(4)}, 'Voltar'));
 }
 
 // ---------- 3. Revelações ----------
@@ -159,7 +193,7 @@ function revelar(n) {
       face(BARALHO[s.carta].arte, `Carta ${n + 1} de 3`, carta.titulo, 'toque para revelar')),
     verso));
   verso.setAttribute('inert', '');
-  mostrar(n + 3, virar, seguir);
+  mostrar(12 + n, virar, seguir);
 }
 
 // ---------- 4. Como agir ----------
@@ -167,7 +201,7 @@ function agir() {
   s.vista = 3; salvar();
   const padrao = PADROES[s.resp[0]], ele = s.dele != null && ELE[s.dele];
   const bloco = (titulo, ...c) => h('div', {class: 'conselho'}, h('h2', null, titulo), ...c);
-  mostrar(6, h('h1', null, `${primeiroNome()}, como agir agora`),
+  mostrar(TOTAL, h('h1', null, `${primeiroNome()}, como agir agora`),
     bloco(`Seu padrão: ${padrao.nome.toLowerCase()}`, h('p', null, padrao.texto), h('p', null, AO_VOLTAR[s.resp[2]])),
     bloco('O que fazer', h('p', null, h('b', null, padrao.agir)), h('p', null, OBJETIVO[s.resp[3]])),
     ele && bloco(`Com ele, de ${SIGN_NAMES[s.dele]}`, h('p', null, s.eleResp === 2 ? 'Você disse que isso não parece ele. Então vá pelo que você vê, não pelo signo.' : ele.agir), h('p', {class: 'suave'}, 'Signo é uma tendência, não explica nem desculpa um sumiço.')),
@@ -187,7 +221,7 @@ function oferta() {
   levarParaTrilha();
   const fechada = (arte, titulo, texto) => h('div', {class: 'virar fosca'}, h('span', {class: 'face'}, h('small', null, '🔒 ainda virada'), h('b', null, titulo), h('em', null, texto)));
   s.vista = 4; salvar();
-  mostrar(6, h('h1', null, 'Você já tem o primeiro passo'), h('p', null, 'A trilha acompanha os próximos, quando ele esfriar de novo.'),
+  mostrar(TOTAL, h('h1', null, 'Você já tem o primeiro passo'), h('p', null, 'A trilha acompanha os próximos, quando ele esfriar de novo.'),
     fechada('olho', 'Antes da próxima mensagem', 'Separar o que ele fez do que você concluiu, e um pedido pronto para falar com ele.'),
     fechada('no', 'O seu critério', 'O que você aceita, o que não aceita e o seu relatório no 7º passo.'),
     h('p', null, h('b', null, 'R$ 27,90, uma vez só.'), ' 7 dias para pedir reembolso.'),

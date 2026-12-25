@@ -3,8 +3,9 @@
 html{overflow-x:hidden;background:var(--noite)}
 body{margin:0;min-height:100dvh;display:flex;flex-direction:column;color:var(--lua);font:16px/1.55 system-ui,sans-serif;overflow-x:hidden;
   background:radial-gradient(90% 55% at 50% 30%,#4a327c 0%,transparent 70%),radial-gradient(70% 40% at 85% 95%,#5d2f55 0%,transparent 70%),var(--noite);background-attachment:fixed}
-#barras{display:flex;gap:5px;padding:10px 14px 0;min-height:13px}
-#barras i{flex:1;height:3px;border-radius:3px;background:#ffffff26}#barras i.on{background:var(--ouro)}
+#barras{height:6px;margin:10px 16px 0;border-radius:9px;background:#ffffff1f;overflow:hidden}
+#barras[hidden]{display:block;visibility:hidden}
+#barras i{display:block;width:0;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--rosa),var(--ouro));transition:width .7s cubic-bezier(.2,.8,.2,1)}
 header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font:600 18px 'Cormorant Garamond',Georgia,serif;color:var(--ouro)}
 header button{font:13px system-ui,sans-serif;color:var(--nevoa);background:none;border:1px solid #ffffff2e;border-radius:99px;padding:6px 12px;cursor:pointer}
 main{flex:1;width:100%;max-width:440px;margin:0 auto;padding:4px 20px 20px;text-align:center}
@@ -22,8 +23,13 @@ input[type=checkbox]{width:auto;margin:0 8px 0 0}
 select option{color:#1d1a2b}
 .passos{display:flex;justify-content:center;gap:8px;list-style:none;counter-reset:p;padding:0;margin:8px 0 0;font-size:12px;color:var(--nevoa)}
 .passos li{flex:1;counter-increment:p}.passos li::before{content:counter(p);display:block;width:22px;height:22px;margin:0 auto 4px;border:1px solid var(--ouro);border-radius:50%;line-height:20px;color:var(--ouro)}
-.ficha{margin-top:12px;padding:4px 18px 16px;border:1px solid #ffffff2e;border-radius:22px;background:#ffffff0d}
-.ficha input,.ficha select{border-radius:14px;margin-top:4px;padding:11px 14px}.ficha input[type=checkbox]{width:auto}
+main input:not([type=checkbox]){text-align:center;font-size:19px}
+.porque{color:var(--nevoa);font-size:15px;margin-bottom:16px}
+.principal:disabled{opacity:.45;cursor:default;box-shadow:none}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.grade.tres{grid-template-columns:repeat(3,1fr)}
+.grade:not(.tres){max-height:46vh;overflow-y:auto;padding-right:2px}
+.chip{font:inherit;font-size:14px;padding:12px 4px;border-radius:14px;border:1px solid #ffffff30;color:var(--lua);background:#ffffff12;cursor:pointer}
+.chip:hover,.chip[aria-pressed=true]{border-color:var(--ouro);background:#dcb76e2e}
 .conselho{text-align:left;margin-top:12px;padding:16px 18px;border:1px solid #dcb76e66;border-radius:20px;background:#ffffff10}
 .volta{background:none;border:0;color:var(--nevoa);font-size:14px}
 
@@ -55,6 +61,6 @@ select option{color:#1d1a2b}
 
 dialog{max-width:340px;border-radius:18px;border:1px solid var(--ouro);background:#221a40;color:var(--lua);padding:20px}
 dialog::backdrop{background:#000b}
-.entra{animation:entra .5s ease-out}@keyframes entra{from{opacity:0;transform:translateY(12px)}}
+.entra{animation:entra .45s cubic-bezier(.2,.8,.2,1)}@keyframes entra{from{opacity:0;transform:translateX(56px)}}
 @media (max-height:800px){h1{font-size:28px}header{padding-block:6px}.leque{height:316px}.carta{height:282px}.face{padding:18px 16px}.face svg{width:76px;height:76px}.face b{font-size:21px}.passos{margin-top:4px}.virar{height:400px}.virar .face svg{width:110px;height:110px}.fosca{height:150px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
