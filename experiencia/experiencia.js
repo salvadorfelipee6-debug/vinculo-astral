@@ -2,6 +2,7 @@
 // As respostas ficam só neste aparelho; o servidor recebe apenas o e-mail e o passo alcançado.
 import {natal, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
 import {CAPITAIS, SIGNOS, PERGUNTAS, LEITURAS} from './dados.js';
+import {acrescimo} from './leitura.js';
 
 const CHECKOUT = 'https://pay.kiwify.com.br/8oQROUY';
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
@@ -20,10 +21,20 @@ function h(tag, attrs, ...filhos) {
   el.append(...filhos.flat(Infinity).filter(f => f !== null && f !== undefined && f !== false).map(f => f.nodeType ? f : document.createTextNode(f)));
   return el;
 }
-const mostrar = (...nos) => { tela.replaceChildren(...nos.flat(Infinity).filter(Boolean)); window.scrollTo(0, 0); };
+const mostrar = (...nos) => { window.speechSynthesis?.cancel(); tela.replaceChildren(...nos.flat(Infinity).filter(Boolean)); window.scrollTo(0, 0); };
 const botao = (texto, fazer, classe) => h('button', {type: 'button', class: classe, onclick: fazer}, texto);
 const principal = (texto, fazer) => botao(texto, fazer, 'principal');
 const cartao = (...c) => h('div', {class: 'cartao'}, ...c);
+function ouvir() {
+  if (!('speechSynthesis' in window)) return null;
+  return botao('🔊 Ouvir em vez de ler', e => {
+    if (speechSynthesis.speaking) { speechSynthesis.cancel(); e.target.textContent = '🔊 Ouvir em vez de ler'; return; }
+    const texto = [...tela.querySelectorAll('h1, h2, p')].map(n => n.textContent).join('. ');
+    const fala = new SpeechSynthesisUtterance(texto); fala.lang = 'pt-BR';
+    fala.onend = () => e.target.textContent = '🔊 Ouvir em vez de ler';
+    e.target.textContent = '⏸ Parar'; speechSynthesis.speak(fala);
+  });
+}
 const titulo = (t, sub) => [h('h1', null, t), sub && h('p', {class: 'suave'}, sub)];
 
 async function api(corpo) {
@@ -104,6 +115,10 @@ function inicio() {
     return mostrar(titulo(`Qual o signo de ${s.apelido}?`), [...SIGN_NAMES, 'Não sei'].map((o, i) => botao(o, () => { s.signoDele = i < 12 ? i : null; salvar(); inicio(); })));
   }
   const i = PERGUNTAS.findIndex(p => !s.r[p.k]);
+  if (i === 5 && !s.previa) {
+    return mostrar(titulo('Já dá para ver uma coisa'), cartao(h('p', null, acrescimo({...s.r, sente: [], faz: [], falta: []}).porque)),
+      h('p', {class: 'suave'}, 'Faltam 7 toques para a sua leitura completa.'), ouvir(), principal('Continuar', () => { s.previa = true; salvar(); inicio(); }));
+  }
   if (i >= 0) return pergunta(i);
   if (!s.feitos[1]) return devolutiva();
   return painel();
@@ -140,10 +155,13 @@ function relato() {
 function devolutiva() {
   const l = LEITURAS[leitura(s.r)], [a, b] = relato();
   const fim = resposta => { s.soou = resposta; s.feitos[1] = Date.now(); s.nota1 = s.r.nota[0]; salvar(); evento('passo1'); painel(); };
-  mostrar(titulo('Sua leitura de hoje'),
+  const x = acrescimo(s.r);
+  mostrar(titulo('Sua leitura de hoje'), ouvir(),
     cartao(h('p', null, 'Pelo que você contou:'), h('p', null, a), h('p', null, b)),
     cartao(h('h2', null, l.nome), h('p', null, l.texto), l.desenho && h('p', {class: 'ciclo'}, l.desenho)),
-    cartao(h('h2', null, 'Para hoje'), h('p', null, l.hoje)),
+    cartao(h('h2', null, 'O que talvez você não tenha notado'), h('p', null, x.porque), h('p', null, x.contraste)),
+    cartao(h('h2', null, 'O que observar nos próximos 3 dias'), h('p', null, x.observar)),
+    cartao(h('h2', null, 'Para hoje'), h('p', null, l.hoje), h('p', {class: 'ciclo'}, `Repita: "${x.agora}"`)),
     s.signos && s.signoDele != null && cartao(h('p', null, `Pelo signo, ${SIGN_NAMES[s.signoDele]} ${SIGNOS[s.signoDele][3]}.`), h('p', {class: 'suave'}, 'Signo não explica nem desculpa um sumiço.')),
     h('p', null, 'Isso soou como você?'), ['É isso', 'Em parte', 'Não é comigo'].map(o => botao(o, () => fim(o))));
 }
@@ -204,7 +222,7 @@ function sumiuDeNovo() {
 }
 function meusRegistros() {
   const nomes = {como: 'Como estava', sumiu: 'Sumiu de novo, agitação', resposta: 'Ele respondeu', rascunho: 'Rascunho guardado'};
-  mostrar(titulo('Meus registros', 'Só neste aparelho.'), s.diario.length ? [...s.diario].reverse().map(d => cartao(h('p', {class: 'suave'}, `${dia(d.quando)} · ${nomes[d.tipo]}`), h('p', null, d.texto))) : h('p', null, 'Nada ainda.'), principal('Voltar à trilha', painel));
+  mostrar(titulo('Meus registros', 'Só neste aparelho.'), grafico(), s.diario.length ? [...s.diario].reverse().map(d => cartao(h('p', {class: 'suave'}, `${dia(d.quando)} · ${nomes[d.tipo]}`), h('p', null, d.texto))) : h('p', null, 'Nada ainda.'), principal('Voltar à trilha', painel));
 }
 
 function painel() {
@@ -261,14 +279,14 @@ function retornoPasso(n) {
     5: () => [cartao(h('p', {class: 'ciclo'}, `${s.apelido} esfria → eu ${t.eufaco} → na próxima, vou ${t.tentar}`), h('p', {class: 'suave'}, 'Essa parte é sua escolha, não sua culpa.'))],
     6: () => [cartao(h('p', null, 'Silêncio que aceito: ' + t.silencio), h('p', null, 'Preciso de: ' + t.conversa), h('p', null, 'Não aceito: ' + t.naoaceito))]
   }[n]();
-  mostrar(titulo('Feito'), corpo, principal('Voltar à trilha', painel), botaoLembrete());
+  mostrar(titulo('Feito'), ouvir(), corpo, principal('Voltar à trilha', painel), botaoLembrete());
 }
 function passo7() {
   mostrar(titulo('Antes do relatório', 'De 0 a 10, quanta agitação agora?'), PERGUNTAS.at(-1).o.map(o => botao(o, () => { s.nota7 = Number(o); s.feitos[7] ||= Date.now(); salvar(); evento('passo7'); relatorio(); })));
 }
 function relatorio() {
   const t = s.textos, [a, b] = relato();
-  mostrar(titulo('Seu relatório'),
+  mostrar(titulo('Seu relatório'), ouvir(), grafico(),
     cartao(h('h2', null, 'O começo'), h('p', null, a), h('p', null, b)),
     t.quero && cartao(h('h2', null, 'O que você quer'), h('p', null, t.quero)),
     t.quando && cartao(h('h2', null, 'Seu pedido'), h('p', null, pedido())),
@@ -285,6 +303,17 @@ function contagem() {
   const perto = com('como').filter(d => ['Voltou', 'Ficamos e foi bom'].includes(d.texto)).length + com('resposta').length;
   if (sumico + perto < 2) return null;
   return cartao(h('h2', null, 'O que seus registros mostram'), h('p', null, `Desde ${dia(s.feitos[1])}: ${perto} vez(es) com ele por perto e ${sumico} em silêncio.`), h('p', {class: 'suave'}, 'É só a contagem do que você marcou. Compare com o seu critério.'));
+}
+
+function grafico() {
+  const pontos = [{quando: s.feitos[1], n: Number(s.nota1)}, ...s.diario.filter(d => d.tipo === 'sumiu').map(d => ({quando: d.quando, n: Number(d.texto)})), ...(s.nota7 != null ? [{quando: s.feitos[7], n: s.nota7}] : [])].sort((a, b) => a.quando - b.quando);
+  if (pontos.length < 2) return null;
+  const x = i => 20 + i * 280 / (pontos.length - 1), y = n => 110 - n * 9;
+  const linha = pontos.map((p, i) => `${x(i)},${y(p.n)}`).join(' ');
+  const marcas = pontos.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.n)}" r="4" fill="#e8c27a"/><text x="${x(i)}" y="${y(p.n) - 8}" text-anchor="middle" fill="#f6eedd" font-size="11">${p.n}</text><text x="${x(i)}" y="128" text-anchor="middle" fill="#bfbdd4" font-size="10">${dia(p.quando)}</text>`).join('');
+  const caixa = cartao(h('h2', null, 'Sua agitação ao longo dos dias'));
+  caixa.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 320 132" width="100%" role="img" aria-label="Agitação: ${pontos.map(p => p.n).join(', ')}"><polyline points="${linha}" fill="none" stroke="#f2a9b4" stroke-width="2"/>${marcas}</svg>`);
+  return caixa;
 }
 
 // ---------- Botões fixos ----------
