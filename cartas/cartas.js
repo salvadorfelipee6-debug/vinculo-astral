@@ -252,23 +252,34 @@ function levarParaTrilha() {
   const signo = s.dele != null ? {signos: true, signoDele: s.dele} : {};
   localStorage.setItem('va-experiencia', JSON.stringify({data: s.data, hora: s.hora || '', cidade: s.cidade ?? SAO_PAULO, lead: s.lead, ...signo, ...t, entrou: true}));
 }
+// Tudo o que está listado existe na trilha (experiencia/); não anunciar o que ela não entrega.
+const ENTREGA = [
+  ['7 passos guiados', 'Uns 5 minutos cada, no seu ritmo, para entender o que acontece entre vocês.'],
+  ['A mensagem para falar com ele', 'O que você precisa dizer, sem cobrança e com as suas palavras.'],
+  ['O que responder quando ele voltar', 'Sugestões para cinco situações, do "como se nada fosse" à resposta seca.'],
+  ['Freio antes de mandar', 'Dez minutos de espera e um rascunho que não é enviado.'],
+  ['O seu critério', 'O que você aceita e o que não aceita, escrito por você.'],
+  ['Seu relatório', 'Seus registros, o gráfico da sua agitação e o que mudou.']
+];
 function oferta() {
   evento('oferta');
   levarParaTrilha();
-  const fechada = (arte, titulo, texto) => h('div', {class: 'virar fosca brilha'}, h('span', {class: 'face'}, h('small', null, '🔒 ainda virada'), h('b', null, titulo), h('em', null, texto)));
   s.vista = 4; salvar();
-  mostrar(TOTAL, h('h1', null, 'Você já tem o primeiro passo'), h('p', null, 'A trilha acompanha os próximos, quando ele esfriar de novo.'),
-    fechada('olho', 'Antes da próxima mensagem', 'Separar o que ele fez do que você concluiu, e um pedido pronto para falar com ele.'),
-    fechada('no', 'O seu critério', 'O que você aceita, o que não aceita e o seu relatório no 7º passo.'),
-    h('p', null, h('b', null, 'R$ 27,90, uma vez só.'), ' 7 dias para pedir reembolso.'),
+  const link = (texto, fazer) => h('button', {type: 'button', class: 'link', onclick: fazer}, texto);
+  mostrar(TOTAL, h('h1', null, `${primeiroNome()}, faltam as cartas do que fazer`),
+    h('p', null, 'Você já viu o seu padrão. Agora é saber o que fazer na hora em que ele esfriar de novo.'),
+    h('div', {class: 'conselho'}, h('h2', null, 'O que vem nas cartas'),
+      h('ul', {class: 'itens'}, ENTREGA.map(([t, d]) => h('li', null, h('b', null, t), h('span', null, d))))),
+    h('p', {class: 'preco'}, h('b', null, 'R$ 27,90'), 'pagamento único, sem mensalidade'),
     principal('Virar as cartas que faltam', () => { evento('checkout'); location.href = CHECKOUT; }),
-    h('p', {class: 'suave'}, 'Para quem ainda tem contato com ele. Não é terapia. Depois de pagar, entre com o mesmo e-mail pelo link que você receber.'),
-    LOCAL && principal('[teste local] simular pagamento', () => {
-      const t = JSON.parse(localStorage.getItem('va-experiencia')); t.pagoTeste = true;
-      localStorage.setItem('va-experiencia', JSON.stringify(t)); location.href = '../experiencia/';
-    }),
-    h('button', {type: 'button', class: 'opcao', onclick: agir}, 'Voltar ao meu conselho'),
-    h('button', {type: 'button', class: 'opcao', onclick: () => { localStorage.removeItem(CHAVE); s = {}; leque(); }}, 'Apagar e tirar outra carta'));
+    h('p', {class: 'suave'}, '7 dias para pedir reembolso. Para quem ainda tem contato com ele; não é terapia. Depois de pagar, entre com o mesmo e-mail pelo link que você receber.'),
+    h('div', {class: 'links'},
+      link('Voltar ao meu conselho', agir),
+      link('Apagar e recomeçar', () => { localStorage.removeItem(CHAVE); s = {}; leque(); }),
+      LOCAL && link('[teste local] simular pagamento', () => {
+        const t = JSON.parse(localStorage.getItem('va-experiencia')); t.pagoTeste = true;
+        localStorage.setItem('va-experiencia', JSON.stringify(t)); location.href = '../experiencia/';
+      })));
 }
 
 document.getElementById('ajuda').onclick = () => {

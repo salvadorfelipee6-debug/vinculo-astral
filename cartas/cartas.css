@@ -59,7 +59,6 @@ main input:not([type=checkbox]){text-align:center;font-size:19px}
 .miolo>button{border:0;padding:0;background:none;color:inherit;font:inherit;cursor:pointer;width:100%;height:100%}
 .verso{transform:rotateY(180deg);overflow-y:auto;padding:24px 22px;border-radius:22px;border:1px solid var(--ouro);background:linear-gradient(170deg,#f6efff,#e8d9f4);color:#2a1d4e;text-align:left}
 .verso h2{color:#4a2f7d}.verso .gancho{margin-top:16px;padding-top:12px;border-top:1px solid #4a2f7d33;font:italic 500 19px/1.3 'Cormorant Garamond',Georgia,serif}
-.fosca{height:150px;margin-top:12px}.fosca .face{justify-content:center;gap:8px;filter:saturate(.7);background:linear-gradient(160deg,#ffffff1f,#ffffff0a)}
 
 /* A pergunta vem na mesma carta da chegada, com o leque dos lados. */
 .entra:has(.palco){animation:none}
@@ -97,13 +96,19 @@ button.asc{cursor:pointer}
 .mesa .face svg{width:70px;height:70px}
 .mesa .face:nth-child(2){animation-delay:.25s}.mesa .face:nth-child(3){animation-delay:.5s}
 @keyframes mistura{from{transform:translateY(8px) rotate(-9deg)}to{transform:translateY(-14px) rotate(9deg)}}
-.brilha .face::before{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff2e 50%,transparent 65%);transform:translateX(-100%);animation:brilho 3s ease-in-out infinite}
-@keyframes brilho{40%,100%{transform:translateX(100%)}}
 
 @media (max-height:800px){.palco{margin-top:2px;padding-bottom:14px}.passo{min-height:400px;padding:14px 16px 16px}.selo{width:64px;height:64px;margin-bottom:2px}.ceu .mini{padding:4px}.fantasma{bottom:20px}.passo .opcao{padding:10px;margin-top:8px}.passo h1{font-size:25px;margin-bottom:4px}.passo p{margin:4px 0}.ceu{margin-top:12px}.opcao.volta{margin-top:4px;padding:6px}}
+
+.itens{list-style:none;margin:0;padding:0}
+.itens li{position:relative;padding:8px 0 8px 24px;border-top:1px solid #ffffff1f}
+.itens li::before{content:'✦';position:absolute;left:0;top:8px;color:var(--ouro)}
+.itens b{display:block;line-height:1.3}.itens span{display:block;font-size:14px;color:var(--nevoa);line-height:1.4}
+.preco{margin:18px 0 0;font-size:14px;color:var(--nevoa)}.preco b{display:block;font:600 40px/1.1 'Cormorant Garamond',Georgia,serif;color:var(--ouro)}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin-top:14px}
+.link{font:inherit;font-size:13px;color:var(--nevoa);background:none;border:0;padding:6px 0;text-decoration:underline;cursor:pointer}
 
 dialog{max-width:340px;border-radius:18px;border:1px solid var(--ouro);background:#221a40;color:var(--lua);padding:20px}
 dialog::backdrop{background:#000b}
 .entra{animation:entra .45s cubic-bezier(.2,.8,.2,1)}@keyframes entra{from{opacity:0;transform:translateX(70px) rotate(4deg)}}
-@media (max-height:800px){h1{font-size:28px}header{padding-block:6px}.leque{height:316px}.carta{height:282px}.face{padding:18px 16px}.face svg{width:76px;height:76px}.face b{font-size:21px}.passos{margin-top:4px}.virar{height:400px}.virar .face svg{width:110px;height:110px}.fosca{height:150px}}
+@media (max-height:800px){h1{font-size:28px}header{padding-block:6px}.leque{height:316px}.carta{height:282px}.face{padding:18px 16px}.face svg{width:76px;height:76px}.face b{font-size:21px}.passos{margin-top:4px}.virar{height:400px}.virar .face svg{width:110px;height:110px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
