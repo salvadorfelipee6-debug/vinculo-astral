@@ -117,7 +117,15 @@ function ceu() {
     mini('Lua', s.data ? '🔒 na leitura' : '?', ''),
     mini('Ascendente', comAsc ? '🔒 pronto' : s.data ? 'falta a hora' : '?', 'pisca', !comAsc && s.data ? descobrirAsc : null));
 }
-const carta = (arte, ...c) => h('div', {class: 'passo'}, h('span', {class: 'selo'}, desenho(arte)), ...c);
+// A pergunta é a carta da frente do mesmo leque da chegada; as outras ficam foscas dos lados.
+function carta(arte, ...c) {
+  const inicio = BARALHO.findIndex(b => b.arte === arte);
+  const lados = [-2, -1, 1, 2].map(d => {
+    const b = BARALHO[(inicio + d + BARALHO.length) % BARALHO.length];
+    return h('div', {class: 'fantasma', 'data-d': d, 'aria-hidden': 'true'}, face(b.arte, b.rotulo, b.pergunta, ''));
+  });
+  return h('div', {class: 'palco'}, lados, h('div', {class: 'passo'}, h('span', {class: 'selo'}, desenho(arte)), ...c));
+}
 const primeiroNome = () => (s.nome || '').trim().split(/\s+/)[0];
 const hoje = () => new Date().toISOString().slice(0, 10);
 
