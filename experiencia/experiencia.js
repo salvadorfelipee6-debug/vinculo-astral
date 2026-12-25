@@ -10,7 +10,7 @@ const CHAVE = 'va-experiencia';
 const DIA = 86400000;
 
 let s = JSON.parse(localStorage.getItem(CHAVE) || '{}');
-s.r ||= {}; s.feitos ||= {}; s.textos ||= {};
+s.r ||= {}; s.feitos ||= {}; s.textos ||= {}; s.diario ||= [];
 const salvar = () => localStorage.setItem(CHAVE, JSON.stringify(s));
 
 const tela = document.getElementById('tela'), modal = document.getElementById('modal'), fixos = document.getElementById('fixos');
@@ -60,7 +60,7 @@ function nascimento() {
   const hora = h('input', {type: 'time', value: s.hora});
   const cidade = h('select', null, CAPITAIS.map((c, i) => h('option', {value: i, selected: i === (s.cidade ?? 24)}, c.name)));
   mostrar(titulo('Quando você nasceu?'), h('form', {onsubmit: e => { e.preventDefault(); Object.assign(s, {data: data.value, hora: hora.value, cidade: Number(cidade.value)}); salvar(); mapa(); }},
-    h('label', null, 'Data'), data, h('label', null, 'Hora, se souber'), hora, h('label', null, 'Capital mais próxima'), cidade, h('button', {class: 'principal'}, 'Calcular meu mapa')));
+    h('label', null, 'Data'), data, h('label', null, 'Hora, se souber'), hora, h('label', null, 'Capital mais próxima da sua cidade'), cidade, h('button', {class: 'principal'}, 'Calcular meu mapa')));
 }
 function mapa() {
   const n = natal(s.data, s.hora, CAPITAIS[s.cidade]);
@@ -156,33 +156,77 @@ const CAMPOS = {
   3: [['quero', 'O que você quer com ele?', ['Namorar', 'Exclusividade', 'Continuar ficando, com mais consideração', 'Ainda não sei'], 'Com suas palavras, se quiser']],
   4: [['quando', 'Quando...', ['você some depois que a gente fica', 'você responde seco', 'a gente marca e você desmarca'], 'Escreva do seu jeito'],
       ['fico', 'eu fico...', ['ansiosa', 'triste', 'sem saber onde piso', 'com raiva'], ''],
-      ['preciso', 'Eu preciso de...', ['um aviso', 'mais presença', 'saber o que a gente está vivendo', 'combinar e cumprir'], '']],
+      ['preciso', 'Eu queria...', ['um aviso', 'mais presença', 'clareza sobre o que a gente é', 'combinar e cumprir'], '']],
   5: [['eufaco', 'Quando ele esfria, eu...', ['mando várias mensagens', 'fico relendo a conversa', 'finjo que não ligo', 'sumo também'], ''],
       ['tentar', 'Na próxima, vou tentar...', ['esperar 10 minutos', 'dizer uma vez, com clareza', 'ocupar a próxima hora', 'falar com uma amiga'], '']],
   6: [['silencio', 'Quanto silêncio eu aceito', ['algumas horas', 'um dia', 'dois ou três dias', 'ainda não sei'], ''],
       ['conversa', 'Do que eu preciso numa conversa', ['respeito', 'clareza', 'carinho', 'tempo de verdade'], ''],
       ['naoaceito', 'O que eu não aceito', ['sumir sem avisar', 'ser tratada com frieza', 'só aparecer à noite', 'promessa sem atitude'], '']]
 };
-function liberado(n) {
-  const hoje = new Date().toDateString();
-  return Object.values(s.feitos).filter(t => new Date(t).toDateString() === hoje).length < 2 || n === 1;
+const anotar = (tipo, texto) => { s.diario.push({quando: Date.now(), tipo, texto}); salvar(); };
+const dia = t => new Date(t).toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'});
+// Lembrete no calendário do próprio aparelho: sem telefone, sem servidor e sem assunto no título.
+function lembrete() {
+  const d = new Date(Date.now() + DIA), z = x => String(x).padStart(2, '0');
+  const quando = `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}T200000`;
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Vinculo Astral//PT', 'BEGIN:VEVENT', `UID:${Date.now()}@vinculoastral`, `DTSTAMP:${quando}`, `DTSTART:${quando}`, 'DURATION:PT5M', 'SUMMARY:Um tempo para você', `URL:${location.origin}${location.pathname}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Um tempo para você', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = h('a', {href: URL.createObjectURL(new Blob([ics], {type: 'text/calendar'})), download: 'lembrete.ics'});
+  document.body.append(a); a.click(); a.remove();
 }
+const botaoLembrete = () => botao('Me lembrar amanhã às 20h', e => { lembrete(); e.target.textContent = 'Lembrete criado: abra o arquivo para salvar no calendário'; });
+
+// ---------- Quando ele responde ou some de novo ----------
+const RESPOSTAS_DELE = [
+  ['Respondeu como se nada fosse', 'Dá para ser leve sem fingir que não houve nada.', 'Oi! Bom falar com você. Esses dias sem resposta me deixaram confusa. Da próxima, me avisa?'],
+  ['Pediu desculpa ou explicou', 'Receba a explicação e observe se a atitude muda.', 'Obrigada por explicar. Pra mim ajuda muito quando você avisa que vai sumir um pouco.'],
+  ['Falou "vamos com calma"', 'Não é sim nem não. Vale perguntar uma vez.', 'Tudo bem ir com calma. O que isso muda na prática pra você?'],
+  ['Respondeu seco', 'Não precisa puxar assunto para consertar o clima.', 'Tô percebendo você mais distante. Quando quiser conversar, me fala.'],
+  ['Foi grosso ou me culpou', 'Você não precisa responder agora, nem aceitar esse tom.', 'Assim não quero conversar. A gente fala com calma outra hora.']
+];
+function eleRespondeu() {
+  mostrar(titulo(`O que ${s.apelido} respondeu?`), RESPOSTAS_DELE.map(([o, dica, msg]) => botao(o, () => {
+    anotar('resposta', o);
+    const campo = h('textarea', {'aria-label': 'Sua resposta'}); campo.value = msg;
+    mostrar(titulo(dica, 'Uma sugestão. Mude com as suas palavras, ou não responda.'), campo, botao('Copiar', e => navigator.clipboard.writeText(campo.value).then(() => e.target.textContent = 'Copiado')), principal('Voltar à trilha', painel));
+  })), botao('Voltar', painel));
+}
+function sumiuDeNovo() {
+  const notas = PERGUNTAS.at(-1).o;
+  mostrar(titulo('De novo. Sinto muito.', 'De 0 a 10, quanta agitação agora?'), notas.map(o => botao(o, () => {
+    anotar('sumiu', o);
+    const t = s.textos, vezes = s.diario.filter(d => d.tipo === 'sumiu').length;
+    mostrar(titulo(`Anotado. ${vezes === 1 ? 'É o primeiro registro' : `É o ${vezes}º registro`} por aqui.`),
+      cartao(h('p', null, `Na primeira vez sua agitação estava em ${s.nota1}. Agora está em ${o}.`)),
+      t.conversa && cartao(h('h2', null, 'Seu critério'), h('p', null, `Preciso de ${t.conversa}. Não aceito ${t.naoaceito}.`)),
+      t.tentar && cartao(h('h2', null, 'O que você ia tentar'), h('p', null, t.tentar + '.')),
+      botao('Esperar 10 minutos', () => document.getElementById('esperar').click()), principal('Voltar à trilha', painel));
+  })), botao('Voltar', painel));
+}
+function meusRegistros() {
+  const nomes = {como: 'Como estava', sumiu: 'Sumiu de novo, agitação', resposta: 'Ele respondeu', rascunho: 'Rascunho guardado'};
+  mostrar(titulo('Meus registros', 'Só neste aparelho.'), s.diario.length ? [...s.diario].reverse().map(d => cartao(h('p', {class: 'suave'}, `${dia(d.quando)} · ${nomes[d.tipo]}`), h('p', null, d.texto))) : h('p', null, 'Nada ainda.'), principal('Voltar à trilha', painel));
+}
+
 function painel() {
   const proximo = [2, 3, 4, 5, 6, 7].find(n => !s.feitos[n]);
   const dias = Math.floor((Date.now() - s.feitos[1]) / DIA) + 1;
   const retorno = [9, 12, 15].find(d => dias >= d && !s.textos['retorno' + d]);
   mostrar(titulo(proximo ? `Passo ${proximo}: ${PASSOS[proximo]}` : 'Sua trilha está completa'),
     h('progress', {max: 7, value: Object.keys(s.feitos).length, 'aria-label': 'Passos feitos'}),
-    proximo && (liberado(proximo) ? principal('Fazer agora, uns 5 minutos', () => comoEsta(proximo)) : h('p', null, 'Você já fez dois passos hoje. O próximo espera por você amanhã.')),
+    proximo && principal('Fazer agora, uns 5 minutos', () => comoEsta(proximo)),
+    proximo && botaoLembrete(),
+    botao(`${s.apelido} respondeu`, eleRespondeu), botao(`${s.apelido} sumiu de novo`, sumiuDeNovo),
+    s.diario.length > 0 && botao('Meus registros', meusRegistros),
     retorno && cartao(h('h2', null, `Como está agora? (dia ${retorno})`), botao('Responder', () => comoEsta(null, retorno))),
     s.feitos[4] && botao('Ver meu pedido', () => passo(4)),
-    s.feitos[7] && botao('Ver meu relatório', relatorio),
+    s.feitos[4] && botao(s.feitos[7] ? 'Ver meu relatório' : 'Ver meu resumo até aqui', relatorio),
     LOCAL && botao('[teste local] avançar um dia', () => { for (const n in s.feitos) s.feitos[n] -= DIA; salvar(); painel(); }),
     botao('Apagar tudo deste aparelho', () => { if (confirm('Apagar suas respostas deste aparelho?')) { localStorage.removeItem(CHAVE); location.reload(); } }));
 }
 function comoEsta(n, retorno) {
   const RESPOSTAS = [['Voltou', 'Que bom. É com ele por perto que dá para conversar de verdade.'], ['Continua sumido', 'Ainda sem resposta. Sinto que esteja assim.'], ['Ficamos e foi bom', 'Que bom que foi leve. Vale guardar para comparar.'], ['Brigamos', 'Briga cansa. Anote o fato antes que a memória misture.'], ['Mandei e me arrependi', 'Acontece. Mandar não apaga o que você já percebeu.'], ['Nada novo', 'Tudo bem.']];
   mostrar(titulo(`Como está com ${s.apelido}?`), RESPOSTAS.map(([o, texto]) => botao(o, () => {
+    anotar('como', o);
     const seguir = () => retorno ? (s.textos['retorno' + retorno] = o, salvar(), evento('retorno' + retorno), painel()) : passo(n);
     mostrar(titulo(texto), retorno && s.textos.conversa && cartao(h('p', null, 'Seu critério:'), h('p', null, `${s.textos.conversa}; não aceito ${s.textos.naoaceito}.`)), principal('Continuar', seguir));
   })));
@@ -198,10 +242,11 @@ function passo(n) {
   mostrar(titulo(PASSOS[n], n === 4 ? 'Mandar é opcional. Se mandar, escolha um momento calmo.' : null), campos.map(c => c.no), aviso, principal('Concluir', () => {
     if (campos.some(c => !c.campo.value.trim())) { aviso.textContent = 'Toque em uma opção ou escreva em cada parte.'; return; }
     campos.forEach(c => s.textos[c.k] = c.campo.value.trim());
+    if (n === 4) delete s.textos.pedido;
     s.feitos[n] ||= Date.now(); salvar(); evento('passo' + n); retornoPasso(n);
   }), botao('Voltar', painel));
 }
-const pedido = () => `Quando ${s.textos.quando}, eu fico ${s.textos.fico}. Eu preciso de ${s.textos.preciso}. Dá para ser assim?`;
+const pedido = () => s.textos.pedido || `Quando ${s.textos.quando}, eu fico ${s.textos.fico}. Eu queria ${s.textos.preciso}. Pode ser assim?`;
 function retornoPasso(n) {
   const t = s.textos;
   const corpo = {
@@ -209,13 +254,14 @@ function retornoPasso(n) {
     3: () => [cartao(h('p', null, `Você quer: ${t.quero}.`), h('p', null, 'Guarde isso. É com esta frase que você vai comparar o que recebe.'))],
     4: () => {
       const depois = h('p', {role: 'status'});
-      return [cartao(h('p', null, pedido())), botao('Copiar', e => navigator.clipboard.writeText(pedido()).then(() => e.target.textContent = 'Copiado')),
+      const texto = h('textarea', {'aria-label': 'Seu pedido', oninput: e => { t.pedido = e.target.value; salvar(); }}); texto.value = pedido();
+      return [h('p', {class: 'suave'}, 'Mude o que quiser, até ficar com o seu jeito.'), texto, botao('Copiar', e => navigator.clipboard.writeText(pedido()).then(() => e.target.textContent = 'Copiado')),
         h('h2', null, 'Se você mandar, o que veio?'), [['Respondeu bem', 'Que bom. Combinem uma coisa concreta e veja se acontece.'], ['"Vamos com calma"', 'Não é sim nem não. Se quiser, pergunte uma vez: "Com calma como? O que muda na prática?"'], ['Respondeu mal', 'Deve ter doído. Você não precisa convencer ninguém hoje.'], ['Não respondeu', 'Silêncio depois de um pedido pesa. Você foi clara.'], ['Não mandei', 'Guardar também é escolha. Ele continua aqui.']].map(([o, x]) => botao(o, () => { t.resposta = o; salvar(); depois.textContent = x; })), depois];
     },
-    5: () => [cartao(h('p', {class: 'ciclo'}, `${s.apelido} esfria → você ${t.eufaco} → na próxima: ${t.tentar}`), h('p', {class: 'suave'}, 'Essa parte é sua escolha, não sua culpa.'))],
+    5: () => [cartao(h('p', {class: 'ciclo'}, `${s.apelido} esfria → eu ${t.eufaco} → na próxima, vou ${t.tentar}`), h('p', {class: 'suave'}, 'Essa parte é sua escolha, não sua culpa.'))],
     6: () => [cartao(h('p', null, 'Silêncio que aceito: ' + t.silencio), h('p', null, 'Preciso de: ' + t.conversa), h('p', null, 'Não aceito: ' + t.naoaceito))]
   }[n]();
-  mostrar(titulo('Feito por hoje'), corpo, principal('Voltar à trilha', painel));
+  mostrar(titulo('Feito'), corpo, principal('Voltar à trilha', painel), botaoLembrete());
 }
 function passo7() {
   mostrar(titulo('Antes do relatório', 'De 0 a 10, quanta agitação agora?'), PERGUNTAS.at(-1).o.map(o => botao(o, () => { s.nota7 = Number(o); s.feitos[7] ||= Date.now(); salvar(); evento('passo7'); relatorio(); })));
@@ -227,9 +273,18 @@ function relatorio() {
     t.quero && cartao(h('h2', null, 'O que você quer'), h('p', null, t.quero)),
     t.quando && cartao(h('h2', null, 'Seu pedido'), h('p', null, pedido())),
     t.conversa && cartao(h('h2', null, 'Seu critério'), h('p', null, `${t.conversa}. Não aceito ${t.naoaceito}.`)),
-    cartao(h('h2', null, 'Agitação'), h('p', null, `No primeiro dia: ${s.nota1}. Hoje: ${s.nota7}.`), s.nota7 > s.nota1 && h('p', null, 'Algumas semanas são assim. Não é falha sua.')),
+    s.nota7 != null && cartao(h('h2', null, 'Agitação'), h('p', null, `No primeiro dia: ${s.nota1}. Hoje: ${s.nota7}.`), s.nota7 > s.nota1 && h('p', null, 'Algumas semanas são assim. Não é falha sua.')),
+    contagem(),
     h('h2', null, 'Seu próximo passo'), ['Conversar', 'Observar mais', 'Me afastar', 'Ainda não sei'].map(o => h('button', {type: 'button', 'aria-pressed': String(t.proximo === o), onclick: () => { t.proximo = o; salvar(); relatorio(); }}, o)),
     botao('Salvar ou imprimir', () => print()), principal('Voltar à trilha', painel));
+}
+
+function contagem() {
+  const com = tipo => s.diario.filter(d => d.tipo === tipo);
+  const sumico = com('como').filter(d => d.texto === 'Continua sumido').length + com('sumiu').length;
+  const perto = com('como').filter(d => ['Voltou', 'Ficamos e foi bom'].includes(d.texto)).length + com('resposta').length;
+  if (sumico + perto < 2) return null;
+  return cartao(h('h2', null, 'O que seus registros mostram'), h('p', null, `Desde ${dia(s.feitos[1])}: ${perto} vez(es) com ele por perto e ${sumico} em silêncio.`), h('p', {class: 'suave'}, 'É só a contagem do que você marcou. Compare com o seu critério.'));
 }
 
 // ---------- Botões fixos ----------
@@ -241,7 +296,8 @@ function ajudaTela() {
 let relogio;
 document.getElementById('esperar').onclick = () => {
   const restante = h('p', {class: 'ciclo'}, '10:00'), fim = Date.now() + 600000;
-  abrirModal(h('h2', null, 'Antes de mandar'), h('p', null, 'O que você espera que aconteça? E se não vier resposta?'), h('textarea', {'aria-label': 'Rascunho', placeholder: 'Escreva aqui. Nada é enviado.'}), restante);
+  const rascunho = h('textarea', {'aria-label': 'Rascunho', placeholder: 'Escreva aqui. Nada é enviado.'});
+  abrirModal(h('h2', null, 'Antes de mandar'), h('p', null, 'O que você espera que aconteça? E se não vier resposta?'), rascunho, restante, botao('Guardar o rascunho', e => { if (rascunho.value.trim()) { anotar('rascunho', rascunho.value.trim()); e.target.textContent = 'Guardado em Meus registros'; } }));
   clearInterval(relogio);
   relogio = setInterval(() => { const x = Math.max(0, Math.ceil((fim - Date.now()) / 1000)); restante.textContent = x ? `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}` : 'Passaram 10 minutos. Releia antes de decidir.'; if (!x || !modal.open) clearInterval(relogio); }, 500);
 };
