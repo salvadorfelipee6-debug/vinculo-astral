@@ -7,9 +7,11 @@
 <body>
 <section id="login" hidden>
   <div class="login-sky"><a href="/" class="brand">vínculo <em>astral</em></a></div>
-  <div class="login-card"><h1>Entre na sua conta</h1><p>Enviamos um link para o e-mail usado na compra. Sem senha para decorar.</p>
-  <form id="login-form"><label for="email">E-mail da compra</label><input type="email" id="email" required autocomplete="email"><button class="primary" type="submit">Enviar link de acesso</button></form>
-  <p id="login-message" role="status"></p><p><a href="./amostra.html">Conheça a amostra grátis</a></p></div>
+  <div class="login-card">
+  <div id="login-ask"><h1>Sua jornada começa aqui</h1><p>Digite o e-mail que você usou na compra. Mandamos um link de entrada, sem senha para decorar.</p>
+  <form id="login-form"><label for="email">E-mail da compra</label><input type="email" id="email" required autocomplete="email"><button class="primary wide" type="submit">Receber meu link</button></form></div>
+  <div id="login-sent" hidden><h1>Confira o seu e-mail</h1><p>Se houver uma compra em <strong id="sent-to"></strong>, o link chega em instantes. Ele vale por 10 minutos e só funciona uma vez.</p><p class="muted">Não apareceu? Olhe no spam e em Promoções.</p><button type="button" id="login-again">Usar outro e-mail</button></div>
+  <p id="login-message" role="status"></p><p><a href="./amostra.html">Ainda não comprei: ver a amostra grátis</a></p></div>
 </section>
 <main id="app" hidden><div id="view" tabindex="-1"></div></main>
 <nav id="menu" aria-label="Área de membros" hidden>

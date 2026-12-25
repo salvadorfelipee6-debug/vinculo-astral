@@ -72,6 +72,23 @@ async function viewToday() {
   ];
 }
 
+// ---------- boas-vindas: a primeira tela depois da compra ----------
+async function viewWelcome() {
+  const first = (member.name || '').split(' ')[0];
+  const stages = STAGES.filter(s => s.week === 1), date = unlockDate(access);
+  const seen = () => localStorage.setItem('va_bemvindo', '1');
+  return [h('section', {className: 'welcome step-body'},
+    h('p', {className: 'brand'}, 'vínculo ', h('em', null, 'astral')),
+    h('p', {className: 'tag'}, access.plan === 'entrada' ? 'Compra confirmada · Coleção completa' : 'Compra confirmada · Clube anual'),
+    h('h1', null, first ? `Que bom ter você aqui, ${first[0].toUpperCase() + first.slice(1)}.` : 'Que bom ter você aqui.'),
+    h('p', null, 'Você não precisa ver tudo hoje. A jornada anda uma etapa por vez, e em cada uma você responde, descobre algo e segue.'),
+    h('h2', null, 'Sua primeira semana'),
+    h('ol', {className: 'plan'}, stages.map(s => h('li', null, h('strong', null, s.title), h('small', null, `${s.why} ${s.minutes} min.`)))),
+    h('p', {className: 'muted'}, date ? `A semana 2 abre ${date}. O que você escrever é só seu e pode ser apagado em Eu.` : 'O que você escrever é só seu e pode ser apagado em Eu.'),
+    h('a', {href: '#/etapa/s1-1', className: 'button primary wide', onclick: seen}, 'Começar a primeira etapa'),
+    h('button', {className: 'link', onclick: () => { seen(); if (location.hash === '#/boasvindas') location.hash = '#/hoje'; else route(); }}, 'Antes quero olhar o app'))];
+}
+
 // ---------- Jornada ----------
 async function viewJourney() {
   const done = new Set((await api('progress')).items), next = nextStage(access, done), weeks = weeksOf(access);
@@ -368,12 +385,12 @@ async function viewMe() {
     reminder,
     h('h2', null, 'Pessoas'), list,
     card('Adicionar pessoa', h('form', {onsubmit: guard(async e => { await api('profiles', 'POST', {name: person.value, relationship: rel.value, birth_date: date.value, birth_time: time.value, birth_city: city.value}); e.target.reset(); await load(); toast('Pessoa salva.'); })}, field('Nome', person), field('Vínculo', rel), field('Nascimento (opcional)', date), field('Hora (opcional)', time), field('Cidade (opcional)', city), h('button', {className: 'primary'}, 'Salvar pessoa'))),
-    h('div', {className: 'row'}, h('button', {onclick: guard(async () => { await api('session', 'DELETE'); clearDraft(); localStorage.removeItem('va_outro_signo'); location.href = '/membros/'; })}, 'Sair'),
-      h('button', {className: 'danger', onclick: guard(async () => { if (prompt('Digite EXCLUIR para apagar sua conta e todos os dados.') !== 'EXCLUIR') return; await api('member', 'DELETE', {confirm: 'EXCLUIR'}); clearDraft(); localStorage.removeItem('va_outro_signo'); location.href = '/membros/'; })}, 'Excluir conta e dados'))];
+    h('div', {className: 'row'}, h('button', {onclick: guard(async () => { await api('session', 'DELETE'); clearDraft(); localStorage.removeItem('va_outro_signo'); localStorage.removeItem('va_bemvindo'); location.href = '/membros/'; })}, 'Sair'),
+      h('button', {className: 'danger', onclick: guard(async () => { if (prompt('Digite EXCLUIR para apagar sua conta e todos os dados.') !== 'EXCLUIR') return; await api('member', 'DELETE', {confirm: 'EXCLUIR'}); clearDraft(); localStorage.removeItem('va_outro_signo'); localStorage.removeItem('va_bemvindo'); location.href = '/membros/'; })}, 'Excluir conta e dados'))];
 }
 
 // ---------- rotas ----------
-const ROUTES = {hoje: [viewToday, 1], jornada: [viewJourney, 1], mapa: [viewMap, 1], sinastria: [viewSynastry, 1], quiz: [viewQuiz, 1], explorar: [viewExplore, 1], acordo: [viewAgreement, 1], biblioteca: [viewLibrary, 1], termino: [viewBreakup, 2], diario: [viewDiary, 2], taro: [viewTarot, 3], sonhos: [viewDreams, 3], sons: [viewSounds, 3], lua: [viewMoon, 3], almanaque: [viewAlmanac, 4], consultor: [viewAdvisor, 1], eu: [viewMe, 0]};
+const ROUTES = {boasvindas: [viewWelcome, 1], hoje: [viewToday, 1], jornada: [viewJourney, 1], mapa: [viewMap, 1], sinastria: [viewSynastry, 1], quiz: [viewQuiz, 1], explorar: [viewExplore, 1], acordo: [viewAgreement, 1], biblioteca: [viewLibrary, 1], termino: [viewBreakup, 2], diario: [viewDiary, 2], taro: [viewTarot, 3], sonhos: [viewDreams, 3], sons: [viewSounds, 3], lua: [viewMoon, 3], almanaque: [viewAlmanac, 4], consultor: [viewAdvisor, 1], eu: [viewMe, 0]};
 const TAB = {hoje: 'hoje', jornada: 'jornada', mapa: 'mapa', sinastria: 'mapa', eu: 'eu'};
 const trail = makeTrail({api, material, saved, save, h, toast, today, club: CLUB_URL, member: () => member, access: () => access});
 // Quem usa uma ferramenta por fora da trilha também avança nela.
@@ -387,12 +404,19 @@ async function route() {
   if (!member) return;
   const [path, arg] = location.hash.replace('#/', '').split('/');
   const step = path === 'etapa' ? STAGES.find(s => s.id === arg) : null;
-  const name = step ? 'etapa' : ROUTES[path] ? path : 'hoje', [view, week] = step ? [null, step.week] : ROUTES[name], mine = ++turn;
+  let name = step ? 'etapa' : ROUTES[path] ? path : 'hoje';
+  const mine = ++turn;
+  if (name === 'hoje' && access.level > 0 && !draft() && !localStorage.getItem('va_bemvindo')) {
+    const done = await api('progress').then(r => r.items).catch(() => null);
+    if (done && !done.length) name = 'boasvindas';
+    if (mine !== turn) return;
+  }
+  const [view, week] = step ? [null, step.week] : ROUTES[name], alone = !!step || name === 'boasvindas';
   stopAudio();
-  document.body.classList.toggle('focus', !!step);
-  $('#menu').hidden = !!step;
+  document.body.classList.toggle('focus', alone);
+  $('#menu').hidden = alone;
   for (const a of document.querySelectorAll('#menu a')) a.toggleAttribute('aria-current', false);
-  if (!step) $(`#menu a[href="#/${TAB[name] || 'explorar'}"]`).setAttribute('aria-current', 'page');
+  if (!alone) $(`#menu a[href="#/${TAB[name] || 'explorar'}"]`).setAttribute('aria-current', 'page');
   const wait = setTimeout(() => { if (mine === turn) $('#view').replaceChildren(h('div', {className: 'loading', role: 'status'}, 'Abrindo…')); }, 150);
   let nodes;
   try {
@@ -403,7 +427,7 @@ async function route() {
       nodes = [await trail.run(step.id, done)];
     } else {
       nodes = await view();
-      if (!['hoje', 'jornada', 'eu', 'explorar'].includes(name)) nodes = [nodes, await nextCard()];
+      if (!['boasvindas', 'hoje', 'jornada', 'eu', 'explorar'].includes(name)) nodes = [nodes, await nextCard()];
     }
   } catch (error) {
     if (error.status === 401) { clearTimeout(wait); return showLogin('Sua sessão terminou. Peça um novo link.'); }
@@ -419,9 +443,12 @@ function showLogin(message = '') { member = null; cache.clear(); $('#login').hid
 
 $('#login-form').addEventListener('submit', async e => {
   e.preventDefault();
-  try { $('#login-message').textContent = (await api('member-login', 'POST', {email: $('#email').value})).message; }
+  const button = e.target.querySelector('button'); button.disabled = true;
+  try { await api('member-login', 'POST', {email: $('#email').value}); $('#sent-to').textContent = $('#email').value; $('#login-ask').hidden = true; $('#login-sent').hidden = false; $('#login-message').textContent = ''; }
   catch (error) { $('#login-message').textContent = error.message; }
+  finally { button.disabled = false; }
 });
+$('#login-again').addEventListener('click', () => { $('#login-sent').hidden = true; $('#login-ask').hidden = false; });
 window.addEventListener('hashchange', route);
 
 let notice = '';

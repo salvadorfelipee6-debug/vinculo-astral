@@ -107,6 +107,15 @@ form .wide{justify-self:stretch}
 .step-done p{margin-inline:auto}
 .step-done .wide+.wide{margin-top:10px}
 .done-mark{width:76px;height:76px;margin:0 auto 18px;border-radius:50%;background:var(--mint);color:var(--mint-ink);font:800 2.2rem/76px Nunito,sans-serif}
+.welcome{text-align:left}
+.welcome .brand{margin-bottom:28px}
+.welcome h2{margin-top:26px}
+.welcome button.link{display:block;margin:6px auto 0}
+.plan{list-style:none;margin:0 0 18px;padding:0;counter-reset:n}
+.plan li{counter-increment:n;position:relative;padding:10px 0 10px 44px;border-top:1px solid var(--line)}
+.plan li::before{content:counter(n);position:absolute;left:0;top:12px;width:28px;height:28px;border-radius:50%;border:1px solid var(--mint);color:var(--mint);font:800 .85rem/27px Nunito,sans-serif;text-align:center}
+.plan strong{display:block}
+.plan small{color:var(--soft);display:block}
 .moon-big svg{display:block;margin:0 auto 18px}
 .pre{white-space:pre-wrap}
 .loading{padding:90px 0;text-align:center;color:var(--soft)}
