@@ -436,7 +436,7 @@ function oferta() {
     conversa(),
     h('div', {class: 'conselho'}, h('h2', null, 'O que vem nas cartas'),
       h('ul', {class: 'itens'}, RESUMO.map(([t, d]) => h('li', null, h('b', null, t), h('span', null, d))))),
-    h('p', {class: 'preco'}, h('b', null, 'R$ 27,90'), 'pagamento único, sem mensalidade'),
+    h('p', {class: 'preco'}, h('b', null, 'R$ 27,90'), 'pagamento único, sem mensalidade · Pix, boleto ou cartão'),
     principal('Virar as cartas que faltam', () => { evento('checkout'); location.href = CHECKOUT; }),
     h('p', {class: 'suave'}, '7 dias para pedir reembolso. Para quem ainda tem contato com ele; não é terapia. Depois de pagar, entre com o e-mail usado na compra pelo link que você receber.'),
     h('div', {class: 'links'},
