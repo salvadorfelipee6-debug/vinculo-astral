@@ -1,0 +1,252 @@
+// Entrada por e-mail → mapa grátis → oferta → 7 passos. ?entrada=direta pula o mapa grátis.
+// As respostas ficam só neste aparelho; o servidor recebe apenas o e-mail e o passo alcançado.
+import {natal, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
+import {CAPITAIS, SIGNOS, PERGUNTAS, LEITURAS} from './dados.js';
+
+const CHECKOUT = 'https://pay.kiwify.com.br/8oQROUY';
+const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const DIRETA = new URLSearchParams(location.search).get('entrada') === 'direta';
+const CHAVE = 'va-experiencia';
+const DIA = 86400000;
+
+let s = JSON.parse(localStorage.getItem(CHAVE) || '{}');
+s.r ||= {}; s.feitos ||= {}; s.textos ||= {};
+const salvar = () => localStorage.setItem(CHAVE, JSON.stringify(s));
+
+const tela = document.getElementById('tela'), modal = document.getElementById('modal'), fixos = document.getElementById('fixos');
+function h(tag, attrs, ...filhos) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) k.startsWith('on') ? el.addEventListener(k.slice(2), v) : k === 'class' ? el.className = v : v === false || v == null ? 0 : el.setAttribute(k, v === true ? '' : v);
+  el.append(...filhos.flat(Infinity).filter(f => f !== null && f !== undefined && f !== false).map(f => f.nodeType ? f : document.createTextNode(f)));
+  return el;
+}
+const mostrar = (...nos) => { tela.replaceChildren(...nos.flat(Infinity).filter(Boolean)); window.scrollTo(0, 0); };
+const botao = (texto, fazer, classe) => h('button', {type: 'button', class: classe, onclick: fazer}, texto);
+const principal = (texto, fazer) => botao(texto, fazer, 'principal');
+const cartao = (...c) => h('div', {class: 'cartao'}, ...c);
+const titulo = (t, sub) => [h('h1', null, t), sub && h('p', {class: 'suave'}, sub)];
+
+async function api(corpo) {
+  try {
+    const r = await fetch('/api/lead', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corpo)});
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+const evento = step => { if (s.lead) api({id: s.lead, step}); };
+async function comprou() {
+  if (LOCAL && s.pagoTeste) return true;
+  try { const r = await fetch('/api/session'); return r.ok && (await r.json()).access?.level >= 1; } catch { return false; }
+}
+
+// ---------- Entrada ----------
+function entrada() {
+  const email = h('input', {type: 'email', required: true, autocomplete: 'email', placeholder: 'seu@email.com'});
+  const idade = h('input', {type: 'checkbox', required: true, style: 'width:auto;margin-right:8px'});
+  const aviso = h('p', {class: 'suave', role: 'alert'});
+  mostrar(titulo(DIRETA ? 'Ele sumiu depois de um dia bom?' : 'Seu mapa astral, na hora', DIRETA ? 'Antes de mandar a próxima mensagem, entre com seu e-mail.' : 'Só o seu e-mail. Sem senha e sem cadastro.'),
+    h('form', {onsubmit: async e => {
+      e.preventDefault();
+      const r = await api({email: email.value, entrada: DIRETA ? 'direta' : 'mapa'});
+      if (!r && !LOCAL) { aviso.textContent = 'Não consegui registrar agora. Tente de novo em instantes.'; return; }
+      s.entrou = true; s.lead = r?.id || null; salvar(); DIRETA ? oferta() : nascimento();
+    }},
+      h('label', null, 'E-mail'), email,
+      h('label', null, idade, 'Tenho 18 anos ou mais'),
+      h('p', {class: 'suave'}, 'Guardamos seu e-mail para falar sobre o Vínculo Astral. Sua data de nascimento e suas respostas ficam só neste aparelho.'),
+      aviso, h('button', {class: 'principal'}, DIRETA ? 'Continuar' : 'Ver meu mapa')));
+}
+function nascimento() {
+  const data = h('input', {type: 'date', required: true, value: s.data, max: new Date().toISOString().slice(0, 10)});
+  const hora = h('input', {type: 'time', value: s.hora});
+  const cidade = h('select', null, CAPITAIS.map((c, i) => h('option', {value: i, selected: i === (s.cidade ?? 24)}, c.name)));
+  mostrar(titulo('Quando você nasceu?'), h('form', {onsubmit: e => { e.preventDefault(); Object.assign(s, {data: data.value, hora: hora.value, cidade: Number(cidade.value)}); salvar(); mapa(); }},
+    h('label', null, 'Data'), data, h('label', null, 'Hora, se souber'), hora, h('label', null, 'Capital mais próxima'), cidade, h('button', {class: 'principal'}, 'Calcular meu mapa')));
+}
+function mapa() {
+  const n = natal(s.data, s.hora, CAPITAIS[s.cidade]);
+  const item = (rotulo, p, i) => cartao(h('b', null, `${SIGN_GLYPHS[p.idx]} ${rotulo} em ${SIGN_NAMES[p.idx]}`), h('p', null, SIGNOS[p.idx][i] + '.'));
+  evento('mapa');
+  mostrar(titulo('Seu mapa', 'Leitura astrológica, para refletir. Não prevê o que vai acontecer.'),
+    item('Sol', n.sun, 0), item('Lua', n.moon, 1), item('Vênus', n.venus, 2),
+    n.asc ? item('Ascendente', n.asc, 0) : h('p', {class: 'suave'}, 'Com a hora de nascimento, aparece também o ascendente.'),
+    cartao(h('h2', null, 'E quando ele esfria?'), h('p', null, 'O mapa fala de você. Para entender esse vai e volta, preciso saber o que acontece entre vocês.'),
+      principal('Quero entender o que acontece', oferta)),
+    botao('Corrigir meus dados', nascimento));
+}
+async function oferta() {
+  if (await comprou()) return inicio();
+  evento('oferta');
+  mostrar(titulo('Antes de mandar a próxima mensagem', 'Para quem ainda tem contato com ele. Não é terapia.'),
+    cartao(h('p', null, 'Hoje: a leitura do que vocês estão vivendo.'), h('p', null, 'Depois: um pedido pronto para falar com ele.'), h('p', null, 'No 7º passo: seu relatório.'),
+      h('p', null, h('b', null, 'R$ 27,90, uma vez só.'), ' 7 dias para pedir reembolso.')),
+    principal('Liberar minha trilha', () => { evento('checkout'); location.href = CHECKOUT; }),
+    h('p', {class: 'suave'}, 'Depois de pagar, entre com o mesmo e-mail pelo link que você receber.'),
+    LOCAL && botao('[teste local] simular pagamento', () => { s.pagoTeste = true; salvar(); inicio(); }),
+    !DIRETA && botao('Voltar ao meu mapa', mapa));
+}
+
+// ---------- Passo 1 ----------
+function inicio() {
+  fixos.hidden = false;
+  if (s.risco) return ajudaTela();
+  if (!s.seguranca) {
+    return mostrar(titulo('Antes de tudo', 'Com ele acontece alguma destas?'), h('p', null, 'Medo da reação, controle do celular ou das amizades, humilhação, ameaça, agressão, sexo sob pressão.'),
+      ['Não', 'Sim', 'Prefiro não dizer'].map(o => botao(o, () => { s.seguranca = o; s.risco = o === 'Sim'; salvar(); inicio(); })));
+  }
+  if (s.signos === undefined) {
+    return mostrar(titulo('Quer os signos junto?', 'Sem eles, nada fica faltando.'), botao('Quero', () => { s.signos = true; salvar(); inicio(); }), botao('Prefiro sem', () => { s.signos = false; salvar(); inicio(); }));
+  }
+  if (!s.apelido) {
+    const nome = h('input', {required: true, maxlength: 30, placeholder: 'Apelido dele'});
+    return mostrar(titulo('Como chamo ele aqui?'), h('form', {onsubmit: e => { e.preventDefault(); s.apelido = nome.value.trim() || 'ele'; salvar(); inicio(); }}, nome, h('button', {class: 'principal'}, 'Começar')));
+  }
+  if (s.signos && s.signoDele === undefined) {
+    return mostrar(titulo(`Qual o signo de ${s.apelido}?`), [...SIGN_NAMES, 'Não sei'].map((o, i) => botao(o, () => { s.signoDele = i < 12 ? i : null; salvar(); inicio(); })));
+  }
+  const i = PERGUNTAS.findIndex(p => !s.r[p.k]);
+  if (i >= 0) return pergunta(i);
+  if (!s.feitos[1]) return devolutiva();
+  return painel();
+}
+function pergunta(i) {
+  const p = PERGUNTAS[i], max = p.max || 1, marcadas = new Set();
+  const seguir = principal('Continuar', () => { s.r[p.k] = [...marcadas]; salvar(); inicio(); });
+  seguir.disabled = true;
+  const opcoes = p.o.map((o, n) => h('button', {type: 'button', 'aria-pressed': 'false', onclick: e => {
+    if (max === 1) { s.r[p.k] = [n]; salvar(); return inicio(); }
+    if (marcadas.has(n)) marcadas.delete(n); else if (marcadas.size < max) marcadas.add(n);
+    opcoes.forEach((b, k) => b.setAttribute('aria-pressed', String(marcadas.has(k))));
+    seguir.disabled = !marcadas.size;
+  }}, o));
+  mostrar(h('progress', {max: PERGUNTAS.length, value: i, 'aria-label': `Pergunta ${i + 1} de ${PERGUNTAS.length}`}), titulo(p.t, i === 0 ? 'Toque no que mais parece com você. Nenhuma resposta é feia.' : null), opcoes,
+    max > 1 && seguir, i > 0 && botao('Voltar', () => { delete s.r[PERGUNTAS[i - 1].k]; salvar(); inicio(); }));
+}
+const frase = k => s.r[k].map(n => PERGUNTAS.find(p => p.k === k).f[n]).join(' e ');
+export function leitura(r) {
+  const tem = (k, ...v) => r[k].some(n => v.includes(n));
+  if (tem('tempo', 0) && tem('vezes', 0)) return 'cedo';
+  if (tem('disse', 3)) return 'querer';
+  if (!tem('vezes', 0) && tem('faz', 0, 1, 2)) return 'ciclo';
+  if (tem('semana', 2)) return 'pouco';
+  if (tem('disse', 1, 2)) return 'naodito';
+  return 'nenhuma';
+}
+function relato() {
+  const r = s.r, pensa = frase('pensa');
+  const sente = r.sente.map(n => PERGUNTAS.find(p => p.k === 'sente').o[n].toLowerCase()).join(' e ');
+  return [`${frase('antes')}, ${s.apelido} ${frase('como')}. ${frase('fim')} ${frase('vezes')}`,
+    `${pensa ? `Você começa a achar ${pensa}.` : 'Você fica sem saber o que pensar.'} Vem ${sente}, e você ${frase('faz')}. O que parece fazer falta é ${frase('falta')}.`];
+}
+function devolutiva() {
+  const l = LEITURAS[leitura(s.r)], [a, b] = relato();
+  const fim = resposta => { s.soou = resposta; s.feitos[1] = Date.now(); s.nota1 = s.r.nota[0]; salvar(); evento('passo1'); painel(); };
+  mostrar(titulo('Sua leitura de hoje'),
+    cartao(h('p', null, 'Pelo que você contou:'), h('p', null, a), h('p', null, b)),
+    cartao(h('h2', null, l.nome), h('p', null, l.texto), l.desenho && h('p', {class: 'ciclo'}, l.desenho)),
+    cartao(h('h2', null, 'Para hoje'), h('p', null, l.hoje)),
+    s.signos && s.signoDele != null && cartao(h('p', null, `Pelo signo, ${SIGN_NAMES[s.signoDele]} ${SIGNOS[s.signoDele][3]}.`), h('p', {class: 'suave'}, 'Signo não explica nem desculpa um sumiço.')),
+    h('p', null, 'Isso soou como você?'), ['É isso', 'Em parte', 'Não é comigo'].map(o => botao(o, () => fim(o))));
+}
+
+// ---------- Passos 2 a 7 ----------
+const PASSOS = [null, 'Sua leitura', 'O fato e o que você imaginou', 'O que você quer', 'Seu pedido', 'Seu vai e volta', 'Seu critério', 'Seu relatório'];
+const CAMPOS = {
+  2: [['fato', 'O que ele fez? Só o que dava para ver ou ouvir.', ['Demorou a responder', 'Respondeu curto', 'Desmarcou', 'Não respondeu'], 'Ex.: respondeu "ok" depois de um dia'],
+      ['conclui', 'O que você concluiu?', ['Não quer mais', 'Fiz algo errado', 'Tem outra pessoa', 'Não sei'], 'Ex.: ele não quer mais']],
+  3: [['quero', 'O que você quer com ele?', ['Namorar', 'Exclusividade', 'Continuar ficando, com mais consideração', 'Ainda não sei'], 'Com suas palavras, se quiser']],
+  4: [['quando', 'Quando...', ['você some depois que a gente fica', 'você responde seco', 'a gente marca e você desmarca'], 'Escreva do seu jeito'],
+      ['fico', 'eu fico...', ['ansiosa', 'triste', 'sem saber onde piso', 'com raiva'], ''],
+      ['preciso', 'Eu preciso de...', ['um aviso', 'mais presença', 'saber o que a gente está vivendo', 'combinar e cumprir'], '']],
+  5: [['eufaco', 'Quando ele esfria, eu...', ['mando várias mensagens', 'fico relendo a conversa', 'finjo que não ligo', 'sumo também'], ''],
+      ['tentar', 'Na próxima, vou tentar...', ['esperar 10 minutos', 'dizer uma vez, com clareza', 'ocupar a próxima hora', 'falar com uma amiga'], '']],
+  6: [['silencio', 'Quanto silêncio eu aceito', ['algumas horas', 'um dia', 'dois ou três dias', 'ainda não sei'], ''],
+      ['conversa', 'Do que eu preciso numa conversa', ['respeito', 'clareza', 'carinho', 'tempo de verdade'], ''],
+      ['naoaceito', 'O que eu não aceito', ['sumir sem avisar', 'ser tratada com frieza', 'só aparecer à noite', 'promessa sem atitude'], '']]
+};
+function liberado(n) {
+  const hoje = new Date().toDateString();
+  return Object.values(s.feitos).filter(t => new Date(t).toDateString() === hoje).length < 2 || n === 1;
+}
+function painel() {
+  const proximo = [2, 3, 4, 5, 6, 7].find(n => !s.feitos[n]);
+  const dias = Math.floor((Date.now() - s.feitos[1]) / DIA) + 1;
+  const retorno = [9, 12, 15].find(d => dias >= d && !s.textos['retorno' + d]);
+  mostrar(titulo(proximo ? `Passo ${proximo}: ${PASSOS[proximo]}` : 'Sua trilha está completa'),
+    h('progress', {max: 7, value: Object.keys(s.feitos).length, 'aria-label': 'Passos feitos'}),
+    proximo && (liberado(proximo) ? principal('Fazer agora, uns 5 minutos', () => comoEsta(proximo)) : h('p', null, 'Você já fez dois passos hoje. O próximo espera por você amanhã.')),
+    retorno && cartao(h('h2', null, `Como está agora? (dia ${retorno})`), botao('Responder', () => comoEsta(null, retorno))),
+    s.feitos[4] && botao('Ver meu pedido', () => passo(4)),
+    s.feitos[7] && botao('Ver meu relatório', relatorio),
+    LOCAL && botao('[teste local] avançar um dia', () => { for (const n in s.feitos) s.feitos[n] -= DIA; salvar(); painel(); }),
+    botao('Apagar tudo deste aparelho', () => { if (confirm('Apagar suas respostas deste aparelho?')) { localStorage.removeItem(CHAVE); location.reload(); } }));
+}
+function comoEsta(n, retorno) {
+  const RESPOSTAS = [['Voltou', 'Que bom. É com ele por perto que dá para conversar de verdade.'], ['Continua sumido', 'Ainda sem resposta. Sinto que esteja assim.'], ['Ficamos e foi bom', 'Que bom que foi leve. Vale guardar para comparar.'], ['Brigamos', 'Briga cansa. Anote o fato antes que a memória misture.'], ['Mandei e me arrependi', 'Acontece. Mandar não apaga o que você já percebeu.'], ['Nada novo', 'Tudo bem.']];
+  mostrar(titulo(`Como está com ${s.apelido}?`), RESPOSTAS.map(([o, texto]) => botao(o, () => {
+    const seguir = () => retorno ? (s.textos['retorno' + retorno] = o, salvar(), evento('retorno' + retorno), painel()) : passo(n);
+    mostrar(titulo(texto), retorno && s.textos.conversa && cartao(h('p', null, 'Seu critério:'), h('p', null, `${s.textos.conversa}; não aceito ${s.textos.naoaceito}.`)), principal('Continuar', seguir));
+  })));
+}
+function passo(n) {
+  if (n === 7) return passo7();
+  const campos = CAMPOS[n].map(([k, rotulo, sugestoes, exemplo]) => {
+    const campo = h('input', {value: s.textos[k], placeholder: exemplo, maxlength: 160, 'aria-label': rotulo});
+    const toques = sugestoes.map(o => botao(o, () => { campo.value = o; toques.forEach(b => b.setAttribute('aria-pressed', String(b.textContent === o))); }));
+    return {k, campo, no: cartao(h('h2', null, rotulo), toques, campo)};
+  });
+  const aviso = h('p', {role: 'alert', class: 'suave'});
+  mostrar(titulo(PASSOS[n], n === 4 ? 'Mandar é opcional. Se mandar, escolha um momento calmo.' : null), campos.map(c => c.no), aviso, principal('Concluir', () => {
+    if (campos.some(c => !c.campo.value.trim())) { aviso.textContent = 'Toque em uma opção ou escreva em cada parte.'; return; }
+    campos.forEach(c => s.textos[c.k] = c.campo.value.trim());
+    s.feitos[n] ||= Date.now(); salvar(); evento('passo' + n); retornoPasso(n);
+  }), botao('Voltar', painel));
+}
+const pedido = () => `Quando ${s.textos.quando}, eu fico ${s.textos.fico}. Eu preciso de ${s.textos.preciso}. Dá para ser assim?`;
+function retornoPasso(n) {
+  const t = s.textos;
+  const corpo = {
+    2: () => [cartao(h('p', null, 'O fato: ' + t.fato), h('p', null, 'O que você concluiu: ' + t.conclui), h('p', {class: 'suave'}, 'A segunda parte ainda é pergunta. Isso não apaga o que você sentiu.'))],
+    3: () => [cartao(h('p', null, `Você quer: ${t.quero}.`), h('p', null, 'Guarde isso. É com esta frase que você vai comparar o que recebe.'))],
+    4: () => {
+      const depois = h('p', {role: 'status'});
+      return [cartao(h('p', null, pedido())), botao('Copiar', e => navigator.clipboard.writeText(pedido()).then(() => e.target.textContent = 'Copiado')),
+        h('h2', null, 'Se você mandar, o que veio?'), [['Respondeu bem', 'Que bom. Combinem uma coisa concreta e veja se acontece.'], ['"Vamos com calma"', 'Não é sim nem não. Se quiser, pergunte uma vez: "Com calma como? O que muda na prática?"'], ['Respondeu mal', 'Deve ter doído. Você não precisa convencer ninguém hoje.'], ['Não respondeu', 'Silêncio depois de um pedido pesa. Você foi clara.'], ['Não mandei', 'Guardar também é escolha. Ele continua aqui.']].map(([o, x]) => botao(o, () => { t.resposta = o; salvar(); depois.textContent = x; })), depois];
+    },
+    5: () => [cartao(h('p', {class: 'ciclo'}, `${s.apelido} esfria → você ${t.eufaco} → na próxima: ${t.tentar}`), h('p', {class: 'suave'}, 'Essa parte é sua escolha, não sua culpa.'))],
+    6: () => [cartao(h('p', null, 'Silêncio que aceito: ' + t.silencio), h('p', null, 'Preciso de: ' + t.conversa), h('p', null, 'Não aceito: ' + t.naoaceito))]
+  }[n]();
+  mostrar(titulo('Feito por hoje'), corpo, principal('Voltar à trilha', painel));
+}
+function passo7() {
+  mostrar(titulo('Antes do relatório', 'De 0 a 10, quanta agitação agora?'), PERGUNTAS.at(-1).o.map(o => botao(o, () => { s.nota7 = Number(o); s.feitos[7] ||= Date.now(); salvar(); evento('passo7'); relatorio(); })));
+}
+function relatorio() {
+  const t = s.textos, [a, b] = relato();
+  mostrar(titulo('Seu relatório'),
+    cartao(h('h2', null, 'O começo'), h('p', null, a), h('p', null, b)),
+    t.quero && cartao(h('h2', null, 'O que você quer'), h('p', null, t.quero)),
+    t.quando && cartao(h('h2', null, 'Seu pedido'), h('p', null, pedido())),
+    t.conversa && cartao(h('h2', null, 'Seu critério'), h('p', null, `${t.conversa}. Não aceito ${t.naoaceito}.`)),
+    cartao(h('h2', null, 'Agitação'), h('p', null, `No primeiro dia: ${s.nota1}. Hoje: ${s.nota7}.`), s.nota7 > s.nota1 && h('p', null, 'Algumas semanas são assim. Não é falha sua.')),
+    h('h2', null, 'Seu próximo passo'), ['Conversar', 'Observar mais', 'Me afastar', 'Ainda não sei'].map(o => h('button', {type: 'button', 'aria-pressed': String(t.proximo === o), onclick: () => { t.proximo = o; salvar(); relatorio(); }}, o)),
+    botao('Salvar ou imprimir', () => print()), principal('Voltar à trilha', painel));
+}
+
+// ---------- Botões fixos ----------
+function abrirModal(...nos) { modal.replaceChildren(...nos, botao('Fechar', () => modal.close())); modal.showModal(); }
+const contatos = () => [h('p', null, 'Ligue 180: violência contra a mulher.'), h('p', null, 'Ligue 190: perigo agora.'), h('p', null, 'CVV 188: conversar, de graça, a qualquer hora.')];
+function ajudaTela() {
+  mostrar(titulo('Obrigada por contar', 'O que você descreveu merece um cuidado que esta trilha não dá. Você pode pedir o reembolso.'), cartao(contatos()));
+}
+let relogio;
+document.getElementById('esperar').onclick = () => {
+  const restante = h('p', {class: 'ciclo'}, '10:00'), fim = Date.now() + 600000;
+  abrirModal(h('h2', null, 'Antes de mandar'), h('p', null, 'O que você espera que aconteça? E se não vier resposta?'), h('textarea', {'aria-label': 'Rascunho', placeholder: 'Escreva aqui. Nada é enviado.'}), restante);
+  clearInterval(relogio);
+  relogio = setInterval(() => { const x = Math.max(0, Math.ceil((fim - Date.now()) / 1000)); restante.textContent = x ? `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}` : 'Passaram 10 minutos. Releia antes de decidir.'; if (!x || !modal.open) clearInterval(relogio); }, 500);
+};
+document.getElementById('ajuda').onclick = () => abrirModal(h('h2', null, 'Ajuda'), ...contatos());
+document.getElementById('sair').onclick = () => location.replace('https://www.google.com/');
+
+if (!s.entrou) entrada();
+else comprou().then(pago => pago ? inicio() : DIRETA ? oferta() : s.data ? mapa() : nascimento());

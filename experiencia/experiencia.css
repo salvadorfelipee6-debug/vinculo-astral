@@ -1,0 +1,27 @@
+:root{--noite:#171a33;--painel:#232748;--linha:#3b4070;--texto:#f6eedd;--suave:#bfbdd4;--ouro:#e8c27a;--rosa:#f2a9b4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--noite);color:var(--texto);font:17px/1.55 system-ui,sans-serif;padding-bottom:96px}
+header,main{max-width:520px;margin:0 auto;padding:16px 20px}
+header{display:flex;justify-content:space-between;align-items:center}
+header b{font:600 18px Georgia,serif;color:var(--ouro)}
+h1{font:600 27px/1.25 Georgia,serif;margin:8px 0 12px;text-wrap:balance}
+h2{font:600 19px Georgia,serif;margin:20px 0 8px}
+p{margin:8px 0}.suave{color:var(--suave);font-size:15px}
+.cartao{background:var(--painel);border:1px solid var(--linha);border-radius:14px;padding:14px 16px;margin:12px 0}
+button,input,select,textarea{font:inherit;color:var(--texto);background:var(--painel);border:1px solid var(--linha);border-radius:12px;padding:13px 14px;width:100%}
+button{cursor:pointer;text-align:left;margin:5px 0}
+button:hover,button[aria-pressed=true]{border-color:var(--ouro)}
+button[aria-pressed=true]{background:#3a3157}
+button.principal{background:var(--ouro);color:#1d1a2b;border-color:var(--ouro);font-weight:700;text-align:center;margin-top:14px}
+button.principal:disabled{opacity:.45;cursor:default}
+header button{width:auto;padding:6px 12px;font-size:14px}
+label{display:block;margin:12px 0 4px;color:var(--suave);font-size:15px}
+textarea{min-height:90px}
+:focus-visible{outline:2px solid var(--rosa);outline-offset:2px}
+progress{width:100%;height:6px;accent-color:var(--ouro)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--noite);border-top:1px solid var(--linha);padding:8px 20px;display:flex;gap:10px;justify-content:center}
+nav[hidden]{display:none}
+nav button{max-width:260px;text-align:center;margin:0;font-size:15px}
+dialog{background:var(--painel);color:var(--texto);border:1px solid var(--ouro);border-radius:14px;max-width:440px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(5,6,16,.75)}
+.ciclo{color:var(--ouro);font-weight:600;text-align:center}
