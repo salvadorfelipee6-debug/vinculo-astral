@@ -1,27 +1,36 @@
-:root{--noite:#171a33;--painel:#232748;--linha:#3b4070;--texto:#f6eedd;--suave:#bfbdd4;--ouro:#e8c27a;--rosa:#f2a9b4}
-*{box-sizing:border-box}
-body{margin:0;background:var(--noite);color:var(--texto);font:17px/1.55 system-ui,sans-serif;padding-bottom:96px}
-header,main{max-width:520px;margin:0 auto;padding:16px 20px}
-header{display:flex;justify-content:space-between;align-items:center}
-header b{font:600 18px Georgia,serif;color:var(--ouro)}
-h1{font:600 27px/1.25 Georgia,serif;margin:8px 0 12px;text-wrap:balance}
-h2{font:600 19px Georgia,serif;margin:20px 0 8px}
-p{margin:8px 0}.suave{color:var(--suave);font-size:15px}
-.cartao{background:var(--painel);border:1px solid var(--linha);border-radius:14px;padding:14px 16px;margin:12px 0}
-button,input,select,textarea{font:inherit;color:var(--texto);background:var(--painel);border:1px solid var(--linha);border-radius:12px;padding:13px 14px;width:100%}
-button{cursor:pointer;text-align:left;margin:5px 0}
-button:hover,button[aria-pressed=true]{border-color:var(--ouro)}
-button[aria-pressed=true]{background:#3a3157}
-button.principal{background:var(--ouro);color:#1d1a2b;border-color:var(--ouro);font-weight:700;text-align:center;margin-top:14px}
-button.principal:disabled{opacity:.45;cursor:default}
-header button{width:auto;padding:6px 12px;font-size:14px}
-label{display:block;margin:12px 0 4px;color:var(--suave);font-size:15px}
-textarea{min-height:90px}
-:focus-visible{outline:2px solid var(--rosa);outline-offset:2px}
-progress{width:100%;height:6px;accent-color:var(--ouro)}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--noite);border-top:1px solid var(--linha);padding:8px 20px;display:flex;gap:10px;justify-content:center}
-nav[hidden]{display:none}
-nav button{max-width:260px;text-align:center;margin:0;font-size:15px}
-dialog{background:var(--painel);color:var(--texto);border:1px solid var(--ouro);border-radius:14px;max-width:440px;width:calc(100% - 32px)}
-dialog::backdrop{background:rgba(5,6,16,.75)}
+/* A trilha usa o mesmo baralho da entrada (../cartas/cartas.css); aqui só o que é dela. */
+body{padding-bottom:84px}
+header b{font:600 19px 'Cormorant Garamond',Georgia,serif}
+h2{font-size:22px;margin:4px 0 8px}
+main button:not([class]),main textarea{font:inherit;width:100%;margin-top:10px;padding:13px 18px;border-radius:99px;border:1px solid #ffffff30;color:var(--lua);background:#ffffff12;cursor:pointer;text-align:center}
+main textarea{border-radius:18px;min-height:96px;cursor:text;text-align:left}
+main button:not([class]):hover,main button[aria-pressed=true]{border-color:var(--ouro);background:#dcb76e2e}
+main input{font:inherit;width:100%;margin-top:6px;padding:12px 16px;border-radius:16px;border:1px solid #ffffff30;color:var(--lua);background:#ffffff12}
+main form label{text-align:left}
+main a{color:var(--nevoa);font-size:13px}
+.cartao{position:relative;text-align:left;margin-top:14px;padding:20px 22px;border-radius:22px;border:1px solid var(--ouro);background:linear-gradient(160deg,#6b52a8b0,#2a1d4ee6 55%,#4b2a58e6);box-shadow:0 0 28px #dcb76e2e}
+.cartao::after{content:'';position:absolute;inset:8px;border:1px solid #dcb76e44;border-radius:15px;pointer-events:none}
+.cartao>*{position:relative;z-index:1}
 .ciclo{color:var(--ouro);font-weight:600;text-align:center}
+.grade button{margin:0}.grade.quatro{grid-template-columns:repeat(4,1fr)}
+.grade.quatro,.grade.tres{max-height:none}
+.chip[aria-pressed=true]{background:#dcb76e2e}
+.constelacao svg{width:100%;overflow:visible}
+.constelacao line{stroke:#ffffff26;stroke-width:1;stroke-dasharray:2 4}
+.constelacao line.acesa{stroke:var(--ouro);stroke-dasharray:none}
+.constelacao circle{fill:#6f6597}.constelacao .halo{fill:none}
+.constelacao text{fill:var(--nevoa);font:10px system-ui,sans-serif;text-anchor:middle}
+.constelacao .acesa circle{fill:var(--ouro)}.constelacao .acesa .halo{fill:#dcb76e33}
+.constelacao .vez circle{fill:var(--lua);animation:estrela 1.3s ease-in-out infinite}.constelacao .vez .halo{fill:#f1ebff33}
+@keyframes estrela{50%{opacity:.25}}
+.leque{margin-top:4px}
+.fone.curto{height:auto;margin:14px auto;max-width:340px;text-align:left}
+.fone.curto .msgs{min-height:120px;overflow:visible}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:10px;justify-content:center;padding:10px 16px;background:#130f26f2;border-top:1px solid #dcb76e44}
+nav[hidden]{display:none}
+nav button{font:inherit;font-size:14px;flex:1;max-width:240px;padding:11px;border-radius:99px;border:1px solid #ffffff30;color:var(--lua);background:#ffffff12;cursor:pointer}
+dialog textarea{font:inherit;width:100%;min-height:90px;padding:12px;border-radius:14px;border:1px solid #ffffff30;color:var(--lua);background:#ffffff12}
+dialog button{font:inherit;width:100%;margin-top:8px;padding:11px;border-radius:99px;border:1px solid #ffffff30;color:var(--lua);background:#ffffff12;cursor:pointer}
+@media print{body{background:#fff;color:#000}.cartao{border-color:#999;background:none;box-shadow:none}#barras,header,nav,footer{display:none}}
+main .grade button{margin:0;padding:12px 4px}
+.passo button:not([class]){margin-top:8px}

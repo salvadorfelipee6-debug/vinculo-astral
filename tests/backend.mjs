@@ -21,7 +21,7 @@ test('link de acesso é de uso único; link vencido é recusado',async()=>{
   const dir='.wrangler/state/v3/d1/miniflare-D1DatabaseObject';const file=readdirSync(dir).find(x=>x.endsWith('.sqlite')&&x!=='metadata.sqlite');const db=new DatabaseSync(`${dir}/${file}`);
   db.prepare('INSERT INTO login_links(token_hash,member_id,expires_at,created_at) SELECT ?,id,unixepoch()+600,unixepoch() FROM members WHERE email=?').run(hash(good),email);
   db.prepare('INSERT INTO login_links(token_hash,member_id,expires_at,created_at) SELECT ?,id,unixepoch()-1,unixepoch()-20 FROM members WHERE email=?').run(hash(expired),email);db.close();
-  let r=await fetch(base+'/api/session',{method:'POST',headers:origin,body:JSON.stringify({token:good})});assert.equal(r.status,200);const cookie=r.headers.get('set-cookie');assert.match(cookie,/HttpOnly/);assert.match(cookie,/Secure/);assert.match(cookie,/SameSite=Strict/);session=cookie.split(';')[0];
+  let r=await fetch(base+'/api/session',{method:'POST',headers:origin,body:JSON.stringify({token:good})});assert.equal(r.status,200);const cookie=r.headers.get('set-cookie');assert.match(cookie,/HttpOnly/);assert.match(cookie,/Secure/);assert.match(cookie,/SameSite=Strict/);assert.match(cookie,/Max-Age=2592000/);session=cookie.split(';')[0];
   r=await fetch(base+'/api/session',{method:'POST',headers:origin,body:JSON.stringify({token:good})});assert.equal(r.status,401);
   r=await fetch(base+'/api/session',{method:'POST',headers:origin,body:JSON.stringify({token:expired})});assert.equal(r.status,401);
 });
