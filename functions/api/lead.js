@@ -1,7 +1,7 @@
 // Entrada por e-mail: guarda o contato e devolve um id anônimo. Não cria conta nem sessão,
 // para que saber o e-mail de alguém nunca dê acesso ao que essa pessoa escreveu.
 import {json, now, sameOrigin, allow} from '../_shared.js';
-const STEPS = /^(mapa|oferta|checkout|passo[1-7]|retorno(9|12|15))$/;
+const STEPS = /^(mapa|oferta|checkout|porta(sumico|voce)|passo[1-7]|retorno(9|12|15))$/;
 export async function onRequestPost({request, env}) {
   if (!env.DB || !sameOrigin(request)) return json({error: 'Serviço indisponível.'}, 403);
   const body = await request.json().catch(() => null);
@@ -11,7 +11,7 @@ export async function onRequestPost({request, env}) {
     await env.DB.prepare('INSERT OR IGNORE INTO lead_events(lead_id,step,created_at) SELECT id,?,? FROM leads WHERE id=?').bind(body.step, now(), String(body.id || '')).run();
     return json({ok: true});
   }
-  const email = String(body?.email || '').trim().toLowerCase(), entrada = ['direta', 'dinheiro'].includes(body?.entrada) ? body.entrada : 'mapa';
+  const email = String(body?.email || '').trim().toLowerCase(), entrada = ['direta', 'dinheiro', 'cartas'].includes(body?.entrada) ? body.entrada : 'mapa';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json({error: 'Confira o e-mail.'}, 400);
   const id = crypto.randomUUID();
   await env.DB.prepare('INSERT OR IGNORE INTO leads(id,email,entrada,created_at) VALUES(?,?,?,?)').bind(id, email, entrada, now()).run();
