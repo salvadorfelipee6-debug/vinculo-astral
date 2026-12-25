@@ -27,7 +27,7 @@ main input:not([type=checkbox]){text-align:center;font-size:19px}
 .porque{color:var(--nevoa);font-size:15px;margin-bottom:16px}
 .principal:disabled{opacity:.45;cursor:default;box-shadow:none}
 .grade{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.grade.tres{grid-template-columns:repeat(3,1fr)}
-.grade:not(.tres){max-height:46vh;overflow-y:auto;padding-right:2px}
+.grade:not(.tres){max-height:30vh;overflow-y:auto;padding-right:2px}
 .chip{font:inherit;font-size:14px;padding:12px 4px;border-radius:14px;border:1px solid #ffffff30;color:var(--lua);background:#ffffff12;cursor:pointer}
 .chip:hover,.chip[aria-pressed=true]{border-color:var(--ouro);background:#dcb76e2e}
 .conselho{text-align:left;margin-top:12px;padding:16px 18px;border:1px solid #dcb76e66;border-radius:20px;background:#ffffff10}
@@ -50,7 +50,7 @@ main input:not([type=checkbox]){text-align:center;font-size:19px}
 .pontos i{width:7px;height:7px;border-radius:9px;background:#ffffff33}.pontos i.on{background:var(--ouro);width:20px}
 
 /* Virar */
-.virar{display:block;width:100%;max-width:310px;height:430px;margin:12px auto;perspective:1100px}
+.virar{transition:height .6s ease;display:block;width:100%;max-width:310px;height:430px;margin:12px auto;perspective:1100px}
 .miolo{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.8,.25,1)}
 .virar.aberta .miolo{transform:rotateY(180deg)}
 .miolo>*{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -59,8 +59,36 @@ main input:not([type=checkbox]){text-align:center;font-size:19px}
 .verso h2{color:#4a2f7d}.verso .gancho{margin-top:16px;padding-top:12px;border-top:1px solid #4a2f7d33;font:italic 500 19px/1.3 'Cormorant Garamond',Georgia,serif}
 .fosca{height:150px;margin-top:12px}.fosca .face{justify-content:center;gap:8px;filter:saturate(.7);background:linear-gradient(160deg,#ffffff1f,#ffffff0a)}
 
+/* Cada pergunta vem numa carta, com o baralho aparecendo atrás. */
+.passo{position:relative;margin:26px 0 0;padding:34px 18px 18px;border-radius:24px;border:1px solid var(--ouro);background:linear-gradient(165deg,#5a439a,#2a1d4e 55%,#452753);box-shadow:0 0 34px #dcb76e40,0 18px 40px #0008;isolation:isolate}
+.passo::before,.passo::after{content:'';position:absolute;inset:8px 6px;border-radius:24px;border:1px solid #dcb76e55;background:#2a1d4e;z-index:-1;transform:rotate(-3.5deg)}
+.passo::after{transform:rotate(3.5deg)}
+.passo h1{font-size:27px}.passo .porque{margin-bottom:10px}
+.selo{position:absolute;left:50%;top:-30px;width:60px;height:60px;margin-left:-30px;border-radius:50%;background:#2a1d4e;border:1px solid var(--ouro)}
+.selo svg{width:100%;height:100%}.selo .gira{animation:gira 14s linear infinite;transform-origin:60px 60px}
+.retorno{font:italic 500 18px 'Cormorant Garamond',Georgia,serif;color:var(--rosa);margin:0}
+.ceu{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-top:20px}
+.mini{font:inherit;color:var(--nevoa);padding:8px 4px;border-radius:12px;border:1px solid #ffffff2b;background:#ffffff0d}
+.mini small{display:block;font-size:10px}.mini b{font-size:13px;font-weight:600}
+button.mini{cursor:pointer}
+.mini.aberta{border-color:var(--ouro);color:var(--lua);animation:entra .6s}
+.mini.pisca{border-color:var(--ouro);color:var(--ouro);animation:pisca 1.2s ease-in-out infinite}
+.asc{display:block;width:100%;font:600 15px system-ui,sans-serif;text-align:center;border-radius:14px;padding:10px 12px;border:2px solid #b8872b;background:#fff3d6;color:#5a3d07}
+button.asc{cursor:pointer}
+.asc.pisca{animation:pisca 1.2s ease-in-out infinite}
+@keyframes pisca{0%,100%{box-shadow:0 0 0 0 #dcb76e00}50%{box-shadow:0 0 18px 5px #dcb76ecc}}
+.mesa{display:flex;justify-content:center;margin:34px 0}
+.mesa .face{position:static;width:96px;height:146px;justify-content:center;padding:8px;margin:0 -8px;animation:mistura 1.1s ease-in-out infinite alternate}
+.mesa .face svg{width:70px;height:70px}
+.mesa .face:nth-child(2){animation-delay:.25s}.mesa .face:nth-child(3){animation-delay:.5s}
+@keyframes mistura{from{transform:translateY(8px) rotate(-9deg)}to{transform:translateY(-14px) rotate(9deg)}}
+.brilha .face::before{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff2e 50%,transparent 65%);transform:translateX(-100%);animation:brilho 3s ease-in-out infinite}
+@keyframes brilho{40%,100%{transform:translateX(100%)}}
+
+@media (max-height:800px){.passo{margin-top:22px;padding:30px 16px 12px}.passo .opcao{padding:10px;margin-top:8px}.passo h1{font-size:25px;margin-bottom:4px}.passo p{margin:4px 0}.ceu{margin-top:12px}.opcao.volta{margin-top:4px;padding:6px}}
+
 dialog{max-width:340px;border-radius:18px;border:1px solid var(--ouro);background:#221a40;color:var(--lua);padding:20px}
 dialog::backdrop{background:#000b}
-.entra{animation:entra .45s cubic-bezier(.2,.8,.2,1)}@keyframes entra{from{opacity:0;transform:translateX(56px)}}
+.entra{animation:entra .45s cubic-bezier(.2,.8,.2,1)}@keyframes entra{from{opacity:0;transform:translateX(70px) rotate(4deg)}}
 @media (max-height:800px){h1{font-size:28px}header{padding-block:6px}.leque{height:316px}.carta{height:282px}.face{padding:18px 16px}.face svg{width:76px;height:76px}.face b{font-size:21px}.passos{margin-top:4px}.virar{height:400px}.virar .face svg{width:110px;height:110px}.fosca{height:150px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

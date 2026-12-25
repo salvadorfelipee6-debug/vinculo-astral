@@ -101,15 +101,32 @@ function escolher(i) {
 }
 
 // ---------- 2. Um dado por tela ----------
+let voltaAsc = false; // ela saiu da leitura só para completar o ascendente
+const descobrirAsc = () => { voltaAsc = true; campo(2); };
+// Três cartinhas do céu: o Sol abre com a data, a Lua fica para a leitura e o ascendente pisca.
+function ceu() {
+  let sol = '?';
+  if (s.data) {
+    const de = natal(s.data, '00:01', CAPITAIS[SAO_PAULO]).sun.idx, ate = natal(s.data, '23:59', CAPITAIS[SAO_PAULO]).sun.idx;
+    sol = de === ate ? SIGN_NAMES[de] : 'na leitura';
+  }
+  const comAsc = s.hora && s.cidade != null;
+  const mini = (nome, valor, classe, fazer) => h(fazer ? 'button' : 'div', {class: 'mini ' + classe, type: fazer && 'button', onclick: fazer}, h('small', null, nome), h('b', null, valor));
+  return h('div', {class: 'ceu'},
+    mini('Sol', sol, s.data ? 'aberta' : ''),
+    mini('Lua', s.data ? '🔒 na leitura' : '?', ''),
+    mini('Ascendente', comAsc ? '🔒 pronto' : s.data ? 'falta a hora' : '?', 'pisca', !comAsc && s.data ? descobrirAsc : null));
+}
+const carta = (arte, ...c) => h('div', {class: 'passo'}, h('span', {class: 'selo'}, desenho(arte)), ...c);
 const primeiroNome = () => (s.nome || '').trim().split(/\s+/)[0];
 const hoje = () => new Date().toISOString().slice(0, 10);
 
 function tela1(i, titulo, porque, ...conteudo) {
-  mostrar(i + 1, h('h1', null, titulo), h('p', {class: 'porque'}, porque), ...conteudo,
-    h('button', {type: 'button', class: 'opcao volta', onclick: () => voltar(i)}, i ? 'Voltar' : 'Trocar de carta'));
+  mostrar(i + 1, carta(['flor', 'sol', 'lua', 'no', 'olho', 'flor'][i], h('h1', null, titulo), h('p', {class: 'porque'}, porque), ...conteudo),
+    ceu(), h('button', {type: 'button', class: 'opcao volta', onclick: () => voltar(i)}, i ? 'Voltar' : 'Trocar de carta'));
 }
 // A cidade só importa para o ascendente, então é pulada quando ela não sabe a hora.
-const voltar = i => !i ? leque() : campo(i === 4 && !s.hora ? 2 : i - 1);
+const voltar = i => voltaAsc && i === 2 ? (voltaAsc = false, revelar(s.vista || 0)) : !i ? leque() : campo(i === 4 && !s.hora ? 2 : i - 1);
 
 // Campo de texto, data ou hora: avança no OK, no Enter ou sozinho quando fica completo.
 function escrever(i, titulo, porque, attrs, valido, guardar, extra) {
@@ -130,6 +147,7 @@ function escrever(i, titulo, porque, attrs, valido, guardar, extra) {
 const escolha = (classe, rotulo, fazer, marcado) => h('button', {type: 'button', class: classe, 'aria-pressed': String(!!marcado), onclick: fazer}, rotulo);
 
 function campo(i) {
+  if (i === 4 && voltaAsc) { voltaAsc = false; return revelar(s.vista || 0); }
   if (i === 0) return escrever(0, 'Como é o seu nome completo?', 'Para a leitura falar com você pelo nome. Ele fica só neste aparelho.',
     {type: 'text', maxlength: 80, autocomplete: 'name', enterkeyhint: 'next', 'aria-label': 'Nome completo', value: s.nome || '', placeholder: 'Nome e sobrenome'},
     v => v.trim().length >= 2, v => s.nome = v.trim());
@@ -163,11 +181,19 @@ const dados = () => campo(0);
 function pergunta(i) {
   // Se ela sabe o signo dele, entra uma quinta pergunta sobre o jeito daquele signo.
   const total = PERGUNTAS.length + (s.dele != null ? 1 : 0);
-  if (i >= total) return revelar(0);
+  if (i >= total) return embaralhar();
   const sobreEle = i === PERGUNTAS.length, p = sobreEle ? {t: ELE[s.dele].t, o: ELE_OPCOES} : PERGUNTAS[i];
-  mostrar(7 + i, h('p', {class: 'suave'}, `${i + 1} de ${total}`), h('h1', null, p.t), sobreEle && h('p', {class: 'suave'}, `É comum ouvir isso de ${SIGN_NAMES[s.dele]}. Confira se é o caso dele.`),
-    p.o.map((o, k) => h('button', {type: 'button', class: 'opcao', onclick: () => { sobreEle ? s.eleResp = k : s.resp[i] = k; salvar(); pergunta(i + 1); }}, o)),
-    h('button', {type: 'button', class: 'opcao volta', onclick: () => i ? pergunta(i - 1) : campo(4)}, 'Voltar'));
+  const retorno = ['', 'Anotado. Isso já mostra um começo.', 'Seu padrão está aparecendo.', 'Falta pouco para abrir a primeira carta.', 'Suas cartas estão quase prontas.', 'Última, e é sobre ele.'][sobreEle ? 5 : i];
+  mostrar(7 + i, carta(['olho', 'lua', 'no', 'flor', 'sol'][i],
+      h('p', {class: 'suave'}, `${i + 1} de ${total}`), retorno && h('p', {class: 'retorno'}, retorno), h('h1', null, p.t), sobreEle && h('p', {class: 'porque'}, `É comum ouvir isso de ${SIGN_NAMES[s.dele]}. Confira se é o caso dele.`),
+      p.o.map((o, k) => h('button', {type: 'button', class: 'opcao', onclick: () => { sobreEle ? s.eleResp = k : s.resp[i] = k; salvar(); pergunta(i + 1); }}, o))),
+    ceu(), h('button', {type: 'button', class: 'opcao volta', onclick: () => i ? pergunta(i - 1) : campo(4)}, 'Voltar'));
+}
+// Um respiro antes da primeira revelação.
+function embaralhar() {
+  mostrar(11, h('h1', null, `${primeiroNome()}, abrindo o seu céu`), h('div', {class: 'mesa', 'aria-hidden': 'true'}, ['lua', 'sol', 'olho'].map(a => h('span', {class: 'face'}, desenho(a)))),
+    h('p', {class: 'porque'}, 'Juntando a data do seu nascimento com o que você respondeu.'));
+  espera = setTimeout(() => revelar(0), 2200);
 }
 
 // ---------- 3. Revelações ----------
@@ -183,13 +209,15 @@ function revelar(n) {
   seguir.hidden = true;
   const verso = h('div', {class: 'verso', tabindex: -1},
     h('h2', null, carta.titulo),
-    n === 0 && h('p', null, `${primeiroNome()}, seu mapa: Sol em ${SIGN_NAMES[mapa.sun.idx]}, Lua em ${SIGN_NAMES[mapa.moon.idx]}${mapa.asc ? `, ascendente em ${SIGN_NAMES[mapa.asc.idx]}` : ''}.`),
+    n === 0 && h('p', null, `${primeiroNome()}, seu mapa: Sol em ${SIGN_NAMES[mapa.sun.idx]}, Lua em ${SIGN_NAMES[mapa.moon.idx]}.`),
+    n === 0 && (mapa.asc ? h('p', {class: 'asc pisca'}, `Ascendente em ${SIGN_NAMES[mapa.asc.idx]}: você se mostra ${SIGNOS[mapa.asc.idx][0]}.`)
+      : h('button', {type: 'button', class: 'asc pisca', onclick: descobrirAsc}, 'Seu ascendente ainda está escondido. Toque para descobrir.')),
     h('p', null, h('b', null, carta.elemento[idx % 4])),
     h('p', null, `${carta.inicio} ${SIGNOS[idx][carta.signo]}. É o que diz ${carta.abre} em ${SIGN_NAMES[idx]}.`),
     incerta && h('p', {class: 'suave', style: 'color:#5d4a86'}, 'Neste dia a Lua mudou de signo. Sem a hora, leia como aproximação.'),
     h('p', {class: 'gancho'}, gancho));
   const virar = h('div', {class: 'virar'}, h('div', {class: 'miolo'},
-    h('button', {type: 'button', onclick: e => { virar.classList.add('aberta'); e.currentTarget.tabIndex = -1; e.currentTarget.setAttribute('aria-hidden', 'true'); verso.removeAttribute('inert'); verso.focus({preventScroll: true}); seguir.hidden = false; }},
+    h('button', {type: 'button', onclick: e => { virar.classList.add('aberta'); e.currentTarget.tabIndex = -1; e.currentTarget.setAttribute('aria-hidden', 'true'); verso.removeAttribute('inert'); virar.style.height = Math.max(virar.offsetHeight, verso.scrollHeight + 2) + 'px'; verso.focus({preventScroll: true}); seguir.hidden = false; }},
       face(BARALHO[s.carta].arte, `Carta ${n + 1} de 3`, carta.titulo, 'toque para revelar')),
     verso));
   verso.setAttribute('inert', '');
@@ -219,7 +247,7 @@ function levarParaTrilha() {
 function oferta() {
   evento('oferta');
   levarParaTrilha();
-  const fechada = (arte, titulo, texto) => h('div', {class: 'virar fosca'}, h('span', {class: 'face'}, h('small', null, '🔒 ainda virada'), h('b', null, titulo), h('em', null, texto)));
+  const fechada = (arte, titulo, texto) => h('div', {class: 'virar fosca brilha'}, h('span', {class: 'face'}, h('small', null, '🔒 ainda virada'), h('b', null, titulo), h('em', null, texto)));
   s.vista = 4; salvar();
   mostrar(TOTAL, h('h1', null, 'Você já tem o primeiro passo'), h('p', null, 'A trilha acompanha os próximos, quando ele esfriar de novo.'),
     fechada('olho', 'Antes da próxima mensagem', 'Separar o que ele fez do que você concluiu, e um pedido pronto para falar com ele.'),
