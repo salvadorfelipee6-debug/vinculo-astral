@@ -61,7 +61,7 @@ main input:not([type=checkbox]){text-align:center;font-size:19px}
 .verso h2{color:#4a2f7d}.verso .gancho{margin-top:16px;padding-top:12px;border-top:1px solid #4a2f7d33;font:italic 500 19px/1.3 'Cormorant Garamond',Georgia,serif}
 
 /* A pergunta vem na mesma carta da chegada, com o leque dos lados. */
-.entra:has(.palco){animation:none}
+.entra:has(.palco),.entra:has(.chat){animation:none}
 .palco{position:relative;margin-top:8px;padding-bottom:22px}
 .passo{position:relative;z-index:5;max-width:330px;min-height:440px;margin:0 auto;padding:22px 22px 24px;display:flex;flex-direction:column;justify-content:center;border-radius:22px;border:1px solid var(--ouro);
   background:linear-gradient(160deg,#6b52a8,#2a1d4e 55%,#4b2a58);box-shadow:0 0 0 1px var(--ouro),0 0 46px #dcb76e66,0 20px 44px #000a;animation:vem .65s cubic-bezier(.2,.9,.25,1.1);transform-origin:50% 120%}
@@ -109,6 +109,32 @@ button.asc{cursor:pointer}
 
 .viradas .carta{cursor:default}
 .viradas .face em{font-size:13px;line-height:1.35}
+
+.viradas .face small{font:700 13px system-ui,sans-serif;color:#2a1d4e;background:var(--ouro);border-radius:99px;padding:6px 14px;animation:pisca 1.6s ease-in-out infinite}
+.viradas .carta{transition-duration:1.3s,1s,1s}
+
+/* Conversa simulada: ao lado em tela larga, no meio da página no celular. */
+.chat{margin:14px auto 4px;max-width:340px;padding:12px;border-radius:22px;border:1px solid #ffffff33;background:#1b1533e6;box-shadow:0 18px 40px #0008;text-align:left}
+.topo{display:flex;align-items:center;gap:8px;padding-bottom:8px;border-bottom:1px solid #ffffff1f}
+.topo small{margin-left:auto;font-size:11px;color:var(--nevoa);border:1px solid #ffffff30;border-radius:99px;padding:1px 8px}
+.foto{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8f7ac9,#3b2a66)}
+.msgs{height:270px;overflow:hidden;display:flex;flex-direction:column;gap:6px;padding:10px 0;scroll-behavior:smooth}
+.msgs>:first-child{margin-top:auto}
+.balao{margin:0;max-width:84%;padding:8px 12px;border-radius:16px;font-size:14px;line-height:1.35;flex:none;animation:sobe .3s ease-out}
+.balao.dele{align-self:flex-start;background:#ffffff17;border-bottom-left-radius:5px}
+.balao.minha{align-self:flex-end;background:linear-gradient(135deg,#8a63c9,#b1618f);border-bottom-right-radius:5px}
+.dia{margin:4px 0;align-self:center;font-size:11px;color:var(--nevoa);flex:none}
+.pontos3{display:flex;gap:4px;padding:12px}.pontos3 i{width:6px;height:6px;border-radius:50%;background:var(--nevoa);animation:ponto 1s infinite}
+.pontos3 i:nth-child(2){animation-delay:.15s}.pontos3 i:nth-child(3){animation-delay:.3s}
+.campo{display:flex;align-items:center;gap:8px;color:var(--ouro)}
+.rascunho{flex:1;min-height:40px;margin:0;padding:9px 14px;border-radius:20px;background:#ffffff12;color:#8d84ad;font-size:14px;line-height:1.35}
+.rascunho.ativo{color:var(--lua)}.rascunho.ativo::after{content:'|';color:var(--ouro)}
+.nota{min-height:38px;margin:8px 0 0;text-align:center;font:italic 500 17px/1.2 'Cormorant Garamond',Georgia,serif;color:var(--rosa)}
+.chat .link:not([hidden]){display:block;margin:0 auto}
+@keyframes sobe{from{opacity:0;transform:translateY(8px)}}
+@keyframes ponto{50%{opacity:.3;transform:translateY(-3px)}}
+@media (min-width:1100px){.chat{position:fixed;left:16px;top:50%;transform:translateY(-50%);width:270px;margin:0;z-index:6}}
+@media (min-width:1400px){.chat{left:5vw;width:320px}}
 
 dialog{max-width:340px;border-radius:18px;border:1px solid var(--ouro);background:#221a40;color:var(--lua);padding:20px}
 dialog::backdrop{background:#000b}

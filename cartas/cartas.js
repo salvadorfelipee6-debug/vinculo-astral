@@ -2,7 +2,7 @@
 // ?porta=voce ou ?porta=sumico escolhe a carta que abre no centro (um link por anúncio).
 import {natal, SIGN_NAMES} from '../membros/astro.js';
 import {CAPITAIS, SIGNOS} from '../experiencia/dados.js';
-import {BARALHO, PERGUNTAS, PADROES, AO_VOLTAR, OBJETIVO, ELE, ELE_OPCOES, CARTAS, ORDEM, GANCHO_FINAL} from './textos.js';
+import {BARALHO, PERGUNTAS, PADROES, AO_VOLTAR, OBJETIVO, ELE, ELE_OPCOES, CARTAS, ORDEM, GANCHO_FINAL, IMPULSO, COM_CALMA} from './textos.js';
 
 const CHECKOUT = 'https://pay.kiwify.com.br/8oQROUY';
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
@@ -256,6 +256,52 @@ function levarParaTrilha() {
   const signo = s.dele != null ? {signos: true, signoDele: s.dele} : {};
   localStorage.setItem('va-experiencia', JSON.stringify({data: s.data, hora: s.hora || '', cidade: s.cidade ?? SAO_PAULO, lead: s.lead, ...signo, ...t, entrou: true}));
 }
+// ---------- A cena na conversa ----------
+const pausa = ms => new Promise(r => setTimeout(r, ms));
+function conversa() {
+  const mensagens = h('div', {class: 'msgs'}), rascunho = h('p', {class: 'rascunho'}, 'Mensagem'), nota = h('p', {class: 'nota'});
+  const deNovo = h('button', {type: 'button', class: 'link', onclick: () => rodar()}, 'Ver de novo');
+  const caixa = h('aside', {class: 'chat', 'aria-label': 'Exemplo de conversa'},
+    h('div', {class: 'topo'}, h('span', {class: 'foto'}), h('b', null, s.dele != null ? `Ele · ${SIGN_NAMES[s.dele]}` : 'Ele'), h('small', null, 'simulação')),
+    mensagens, h('div', {class: 'campo'}, rascunho, h('span', {'aria-hidden': 'true'}, '➤')), nota, deNovo);
+  const balao = (quem, texto) => { mensagens.append(h('p', {class: 'balao ' + quem}, texto)); mensagens.scrollTop = 1e6; };
+  const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let vez = 0;
+  async function rodar() {
+    const minha = ++vez, segue = () => minha === vez && caixa.isConnected;
+    const espera = async ms => { await pausa(parado ? 0 : ms); return segue(); };
+    const digitar = async texto => {
+      rascunho.classList.add('ativo');
+      for (let i = 1; i <= texto.length; i++) { rascunho.textContent = texto.slice(0, i); if (!await espera(42)) return false; }
+      return true;
+    };
+    const limpar = () => { rascunho.textContent = 'Mensagem'; rascunho.classList.remove('ativo'); };
+    const ele = async texto => {
+      const pontos = h('p', {class: 'balao dele pontos3'}, h('i'), h('i'), h('i'));
+      mensagens.append(pontos); mensagens.scrollTop = 1e6;
+      if (!await espera(1500)) return false;
+      pontos.remove(); balao('dele', texto); return true;
+    };
+    mensagens.replaceChildren(); nota.textContent = ''; deNovo.hidden = true; limpar();
+    balao('dele', 'ontem foi muito bom'); if (!await espera(1100)) return;
+    balao('minha', 'também achei 🙂'); if (!await espera(1300)) return;
+    mensagens.append(h('p', {class: 'dia'}, '3 dias depois')); if (!await espera(1200)) return;
+    if (!await ele('oi, foi mal. correria aqui')) return;
+    if (!await espera(1200) || !await digitar(IMPULSO[s.resp[0]]) || !await espera(1400)) return;
+    nota.textContent = 'Você respira. E apaga.';
+    for (let t = IMPULSO[s.resp[0]]; t; t = t.slice(0, -2)) { rascunho.textContent = t; if (!await espera(28)) return; }
+    limpar(); if (!await espera(900) || !await digitar(COM_CALMA[s.resp[2]]) || !await espera(900)) return;
+    limpar(); balao('minha', COM_CALMA[s.resp[2]]); nota.textContent = ''; if (!await espera(1500)) return;
+    mensagens.append(h('p', {class: 'balao dele pontos3'}, h('i'), h('i'), h('i'))); mensagens.scrollTop = 1e6;
+    nota.textContent = 'O que ele vai responder, ninguém sabe. O que você faz agora, dá para escolher.';
+    deNovo.hidden = false;
+  }
+  // Só começa quando aparece na tela, para ela não perder o começo no celular.
+  const olho = new IntersectionObserver(([e]) => { if (e.isIntersecting) { olho.disconnect(); rodar(); } }, {threshold: .4});
+  olho.observe(caixa);
+  return caixa;
+}
+
 // Tudo o que está listado existe na trilha (experiencia/); não anunciar o que ela não entrega.
 const ENTREGA = [
   ['7 passos guiados', 'Uns 5 minutos cada, no seu ritmo, para entender o que acontece entre vocês.'],
@@ -272,11 +318,12 @@ function oferta() {
   const link = (texto, fazer) => h('button', {type: 'button', class: 'link', onclick: fazer}, texto);
   // As cartas que faltam passam sozinhas, uma legível no centro e as outras borradas.
   const artes = ['lua', 'olho', 'no', 'sol', 'flor', 'lua'];
-  const viradas = ENTREGA.map(([t, d], i) => h('div', {class: 'carta'}, face(artes[i], '🔒 ainda virada', t, d)));
+  const viradas = ENTREGA.map(([t, d], i) => h('div', {class: 'carta'}, face(artes[i], '🔒 falta virar', t, d)));
   let ativo = 0;
   mostrar(TOTAL, h('h1', null, `${primeiroNome()}, você já tem o primeiro passo`),
     h('p', null, 'A trilha acompanha os próximos, quando ele esfriar de novo.'),
     h('div', {class: 'leque viradas', 'aria-hidden': 'true'}, viradas),
+    conversa(),
     h('div', {class: 'conselho'}, h('h2', null, 'O que vem nas cartas'),
       h('ul', {class: 'itens'}, ENTREGA.map(([t, d]) => h('li', null, h('b', null, t), h('span', null, d))))),
     h('p', {class: 'preco'}, h('b', null, 'R$ 27,90'), 'pagamento único, sem mensalidade'),
@@ -290,7 +337,7 @@ function oferta() {
         localStorage.setItem('va-experiencia', JSON.stringify(t)); location.href = '../experiencia/';
       })));
   espalhar(viradas, ativo);
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) relogio = setInterval(() => { if (!document.hidden && !modal.open) espalhar(viradas, ativo = (ativo + 1) % viradas.length); }, 2600);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) relogio = setInterval(() => { if (!document.hidden && !modal.open) espalhar(viradas, ativo = (ativo + 1) % viradas.length); }, 5500);
 }
 
 document.getElementById('ajuda').onclick = () => {

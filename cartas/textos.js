@@ -100,3 +100,19 @@ export const CARTAS = {
 export const ORDEM = {sumico: ['acorda', 'aceita', 'inteiro'], voce: ['inteiro', 'acorda', 'aceita']};
 // A terceira carta, qualquer que seja, aponta para o que vem depois.
 export const GANCHO_FINAL = 'Agora a pergunta prática: o que fazer quando o celular ficar quieto de novo?';
+
+// Conversa simulada na oferta. O impulso segue o que ela faz quando ele demora (1ª pergunta)
+// e a mensagem enviada segue o que ela faz quando ele volta (3ª). A resposta dele nunca aparece.
+export const IMPULSO = [
+  'fiz alguma coisa errada? fiquei relendo aqui e não entendi',
+  'oi?? você viu o que eu mandei?',
+  'ah, tudo bem. também tô super ocupada',
+  'nem tô conseguindo fazer nada hoje'
+];
+export const COM_CALMA = [
+  'oi! bom falar com você. esses dias sem notícia me deixaram meio perdida. da próxima me avisa?',
+  'quase te respondi seca, mas a verdade é que senti sua falta',
+  'não quero te cobrar. só queria um aviso quando você precisar sumir um pouco',
+  'senti você mais distante esses dias. tá tudo bem aí?'
+];
+
