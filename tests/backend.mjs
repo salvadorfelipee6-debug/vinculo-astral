@@ -61,4 +61,5 @@ test('leitura de mensagem: exige acesso, aceite e respeita quando a IA está des
   const Cookie=await signIn(mail),pedir=corpo=>fetch(base+'/api/conversa',{method:'POST',headers:{...origin,Cookie},body:JSON.stringify(corpo)});
   assert.equal((await pedir({texto:'oi'})).status,400);assert.equal((await pedir({texto:'',consentimento:true})).status,400);
   assert.equal((await (await fetch(base+'/api/conversa',{headers:{Cookie}})).json()).disponivel,false);assert.equal((await pedir({texto:'oi',consentimento:true})).status,503);
+  assert.equal((await pedir({imagem:'nao-e-imagem',consentimento:true})).status,400);assert.equal((await pedir({imagem:'/9j/AAAA',consentimento:true})).status,503);
 });

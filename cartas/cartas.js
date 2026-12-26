@@ -418,7 +418,7 @@ const ENTREGA = [
   ['Aconteceu isso', 'Dez situações com o que fazer e o que dizer.'],
   ['Seu céu', 'Dia, semana, mês, ano e as viradas da lua.'],
   ['7 passos guiados', 'Para entender o que acontece entre vocês.'],
-  ['Seu percurso', 'Sumiços e voltas com data, o seu critério e o relatório.']
+  ['Perfis e histórico', 'Quem você acompanha, com linha do tempo, stories dos signos e caminhos.']
 ];
 function oferta() {
   evento('oferta');

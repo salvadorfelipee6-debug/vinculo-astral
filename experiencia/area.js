@@ -2,16 +2,18 @@
 // a única saída é a leitura por inteligência artificial, que só acontece se ela pedir e aceitar.
 import {natal, moonSvg, SIGN_NAMES} from '../membros/astro.js';
 import * as ceu from './ceu.js';
+import {criarPessoas} from './pessoas.js';
 import {SITUACOES, porId, lerMensagem, revisar, ATIVIDADES} from './guia.js';
 
 const NIVEIS = [[0, 'Lua nova'], [5, 'Lua crescente'], [12, 'Quarto crescente'], [25, 'Lua cheia']];
 const fmt = (d, o = {day: '2-digit', month: '2-digit'}) => new Date(d).toLocaleDateString('pt-BR', o);
 
-export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anotar, celular, painel, lembrete}) {
+export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anotar, celular, painel, lembrete, ouvir, percurso, travar}) {
   s.feitas ||= {};
   const hojeIso = () => ceu.iso(new Date());
   const rotulo = t => h('p', {class: 'rotulo'}, t);
   const chips = (lista, atual, ir) => h('div', {class: 'abas'}, lista.map(([k, t]) => h('button', {type: 'button', 'aria-pressed': String(k === atual), onclick: () => ir(k)}, t)));
+  const gente = criarPessoas({h, botao, principal, cartao, mostrar, s, salvar, ouvir, signo: () => signo(), percurso});
   const copiar = texto => botao('Copiar', e => navigator.clipboard.writeText(texto).then(() => e.target.textContent = 'Copiado'), 'volta');
 
   function signo() {
@@ -42,29 +44,22 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
     const g = signo(), agora = new Date(), proximo = [2, 3, 4, 5, 6, 7].find(n => !s.feitos[n]);
     const atividade = ATIVIDADES[Math.floor(agora.getTime() / 86400000) % ATIVIDADES.length], fez = s.feitas[hojeIso()];
     const d = g != null && s.signos !== false ? ceu.dia(agora, g) : null;
-    mostrar(h('p', {class: 'rotulo'}, fmt(agora, {weekday: 'long', day: 'numeric', month: 'long'})),
-      h('h1', null, s.nome ? `Oi, ${s.nome}` : 'Oi'), nivel(),
-      cartao(h('h2', null, `Chegou mensagem de ${s.apelido}?`), h('p', {class: 'suave'}, 'Veja o que dá para entender e como responder.'), principal('Ler a mensagem', () => conversa('dele'))),
+    const p = gente.principal();
+    const posts = gente.recentes();
+    mostrar(h('div', {class: 'topo-feed'}, h('div', null, h('p', {class: 'rotulo'}, fmt(agora, {weekday: 'long', day: 'numeric', month: 'long'})), h('h1', null, s.nome ? `Oi, ${s.nome}` : 'Oi')),
+        h('button', {type: 'button', class: 'eu', 'aria-label': 'Meu perfil', onclick: percurso}, h('span', {class: 'avatar anel'}, (s.nome || 'Eu')[0].toUpperCase()))),
+      gente.fileira(), nivel(),
+      cartao(h('h2', null, p ? `Chegou mensagem de ${p.nome}?` : 'Chegou mensagem?'), h('p', {class: 'suave'}, 'Veja o que dá para entender e como responder.'), principal('Ler a mensagem', () => conversa('dele'))),
       h('div', {class: 'grade dois'}, botao('Revisar o que vou mandar', () => conversa('minha'), 'atalho'), botao('Aconteceu isso', () => conversa('guia'), 'atalho'),
-        botao('Esperar 10 minutos', () => document.getElementById('esperar').click(), 'atalho'), botao('Sumiu ou voltou', registrar, 'atalho')),
+        botao('Esperar 10 minutos', () => document.getElementById('esperar').click(), 'atalho'), botao('Anotar o que aconteceu', () => p ? gente.perfil(p.id) : gente.editar(), 'atalho')),
       cartaoCheckin(),
       d && cartao(h('p', {class: 'selo-dia ' + d.tipo}, ceu.ROTULO[d.tipo]), h('h2', null, d.titulo), h('p', null, d.texto), botao('Ver semana, mês e ano', () => ceuTela('semana'), 'link')),
       proximo && cartao(h('h2', null, `Passo ${proximo} de 7`), h('p', {class: 'suave'}, 'Sua trilha continua daqui. Uns 5 minutos.'), principal('Continuar a trilha', painel)),
       cartao(h('h2', null, 'Três minutos para você'), h('p', null, atividade),
         fez ? h('p', {class: 'conquista'}, '✦ Feita hoje') : botao('Fiz', () => { s.feitas[hojeIso()] = true; salvar(); hoje(); })),
-      botao('Me lembrar amanhã às 20h', e => { lembrete(); e.target.textContent = 'Abra o arquivo para salvar no calendário'; }));
-  }
-  function registrar() {
-    mostrar(h('h1', null, 'O que aconteceu?'), h('p', {class: 'suave'}, 'Fica marcado com a data, para você enxergar o padrão.'),
-      botao(`${s.apelido} sumiu`, () => { anotar('fato', 'sumiu'); padrao(); }), botao(`${s.apelido} voltou`, () => { anotar('fato', 'voltou'); padrao(); }), botao('Voltar', hoje, 'link'));
-  }
-  function padrao() {
-    const mes = s.diario.filter(d => d.tipo === 'fato' && Date.now() - d.quando < 30 * 86400000);
-    const sumiu = mes.filter(d => d.texto === 'sumiu').length, voltou = mes.length - sumiu;
-    mostrar(h('h1', null, 'Anotado'), cartao(h('p', {class: 'suave'}, 'Nos últimos 30 dias'), h('p', {class: 'grande'}, `${sumiu} sumiço(s) e ${voltou} volta(s).`)),
-      s.textos.naoaceito && cartao(h('h2', null, 'O que você disse que não aceita'), h('p', null, s.textos.naoaceito)),
-      sumiu >= 3 && cartao(h('h2', null, 'Três ou mais no mesmo mês'), h('p', null, 'Isso já é um padrão, não um dia ruim. Vale parar de puxar assunto e ver se ele procura com clareza. Você não precisa decidir tudo hoje.')),
-      principal('Voltar ao início', hoje), sumiu > 0 && botao('Ver o que fazer agora', () => resultado(porId('sumiu'))));
+      posts.length > 0 && [h('h2', null, 'Sua história'), posts],
+      botao('Me lembrar amanhã às 20h', e => { lembrete(); e.target.textContent = 'Abra o arquivo para salvar no calendário'; }),
+      botao(s.pin ? 'Trocar ou tirar a senha' : 'Colocar senha nesta área', travar, 'link'));
   }
 
   // ---------- Conversa ----------
@@ -76,15 +71,22 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
       sit.falar.map(f => h('div', {class: 'opcao-resposta'}, h('p', null, f), copiar(f))),
       h('div', {class: 'opcao-resposta'}, h('p', null, 'Não responder agora. Também é uma resposta.'), botao('Esperar 10 min', () => document.getElementById('esperar').click(), 'volta')),
       cartao(h('h2', null, 'O que evitar'), h('p', null, sit.evitar)),
-      principal('Outra mensagem', () => conversa('dele')), botao('Escolher a situação', () => conversa('guia'), 'link'));
+      ouvir(), principal('Outra mensagem', () => conversa('dele')), botao('Escolher a situação', () => conversa('guia'), 'link'));
   }
-  async function comIA(texto, modo, alvo) {
+  async function comIA(corpo, alvo) {
     alvo.textContent = 'Lendo…';
     try {
-      const r = await fetch('/api/conversa', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({texto, modo, consentimento: true})});
+      const r = await fetch('/api/conversa', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...corpo, consentimento: true})});
       const j = await r.json();
       alvo.textContent = r.ok ? j.resposta : j.error;
     } catch { alvo.textContent = 'Sem conexão. A leitura do aparelho continua funcionando.'; }
+  }
+  // Reduz o print antes de enviar.
+  async function reduzir(arquivo) {
+    const img = await createImageBitmap(arquivo), k = Math.min(1, 1280 / Math.max(img.width, img.height));
+    const tela = h('canvas', {width: Math.round(img.width * k), height: Math.round(img.height * k)});
+    tela.getContext('2d').drawImage(img, 0, 0, tela.width, tela.height);
+    return tela.toDataURL('image/jpeg', .8).split(',')[1];
   }
   // Só aparece se o servidor tiver a inteligência artificial ligada.
   function blocoIA(campo, modo) {
@@ -92,10 +94,18 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
     fetch('/api/conversa').then(r => r.ok ? r.json() : null).then(j => {
       if (!j?.disponivel) return;
       const aceito = h('input', {type: 'checkbox'});
+      const print = modo === 'dele' ? h('input', {type: 'file', accept: 'image/*', 'aria-label': 'Print da conversa'}) : null;
       caixa.append(cartao(h('h2', null, 'Leitura mais detalhada'),
-        h('p', {class: 'suave'}, 'O texto vai para um serviço de inteligência artificial e não é guardado por nós. Tire nomes e telefones antes.'),
-        h('label', {class: 'aceite'}, aceito, ' Aceito enviar este texto'),
-        botao('Ler com inteligência artificial', () => { if (!campo.value.trim()) saida.textContent = 'Cole a mensagem primeiro.'; else if (!aceito.checked) saida.textContent = 'Marque o aceite para enviar.'; else comIA(campo.value.trim(), modo, saida); }), saida));
+        h('p', {class: 'suave'}, 'O texto ou o print vai para um serviço de inteligência artificial e não é guardado por nós. Cubra nomes, fotos e telefones antes.'),
+        print && h('label', {class: 'campo'}, 'Ou envie um print da conversa', print),
+        h('label', {class: 'aceite'}, aceito, ' Aceito enviar'),
+        botao('Ler com inteligência artificial', async () => {
+          const texto = campo.value.trim(), arquivo = print?.files[0];
+          if (!texto && !arquivo) return saida.textContent = 'Cole a mensagem ou escolha o print.';
+          if (!aceito.checked) return saida.textContent = 'Marque o aceite para enviar.';
+          try { comIA(arquivo ? {modo, imagem: await reduzir(arquivo)} : {modo, texto}, saida); }
+          catch { saida.textContent = 'Não consegui abrir essa imagem.'; }
+        }), saida));
     }).catch(() => {});
     return caixa;
   }
@@ -160,5 +170,5 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
       botao('Usar sem astrologia', () => { s.signos = false; salvar(); hoje(); }, 'link'));
   }
 
-  return {hoje, conversa, ceuTela, nivel};
+  return {hoje, conversa, ceuTela, nivel, pessoas: gente.pessoas, exportar: gente.exportar, fechar: gente.fechar};
 }

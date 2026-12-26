@@ -25,18 +25,21 @@ export const SITUACOES = [
 export const porId = id => SITUACOES.find(s => s.id === id);
 
 const PADROES = [
-  ['grosso', /\b(chata|louca|surtad|saco|dram[aá]|cobra demais|enche|culpa sua|me deixa)/i],
-  ['desculpa', /\b(desculpa|perd[aã]o|foi mal|sumi porque|semana (foi )?(pesada|corrida|punk)|tava (corrido|enrolado|sem cabe[cç]a))/i],
-  ['calma', /\b(com calma|ir devagar|sem pressa|n[aã]o quero (nada s[eé]rio|compromisso|r[oó]tulo)|preciso de (um )?(tempo|espa[cç]o))/i],
-  ['conversar', /\b(precis(a|amos) (conversar|falar)|podemos (conversar|falar)|quero (conversar|falar) com (voc[eê]|vc))/i],
-  ['ultima', /\b(t[aá] acordada|vem aqui|to (a[ií]|perto)|agora\?|hoje [aà] noite\?|passa aqui)/i],
-  ['carinho', /(saudade|te adoro|gosto (muito )?de (voc[eê]|vc)|penso em (voc[eê]|vc)|linda|❤|😍|🥰)/i],
-  ['voltou', /^\s*(o+i+|e a[ií]|opa|ol[aá]|sumida|bom dia|boa noite|tudo bem)/i],
-  ['seco', /^\s*(ok|blz|beleza|sim|n[aã]o|hum|k+|aham|pode ser|sla|sei l[aá]|t[aá])[\s.!]*$/i]
+  ['grosso', /\b(chata|louca|surtad|que saco|dramatic|drama|cobra demais|cobranca|enche|encheu|culpa (e )?(sua|tua)|me deixa em paz|para de)/],
+  ['calma', /\b(com calma|ir (mais )?devagar|sem pressa|nao (quero|to pronto|estou pronto)( pra| para)?( um| nada)? ?(serio|compromisso|rotulo|namoro|relacionamento)|preciso (de )?(um )?(tempo|espaco)|nao e voce)/],
+  ['desculpa', /\b(desculpa|desculpe|perdao|foi mal|mals|sumi porque|semana (foi |ta |esta )?(pesada|corrida|punk|dificil)|(tava|estava|ando|to) (muito )?(corrido|enrolado|ocupado|atolado|sem cabeca|sem tempo)|nao (vou|vai) (conseguir|dar|poder)|desmarcar|remarcar)/],
+  ['conversar', /\b(precis(a|amos|o) (muito )?(conversar|falar)|podemos (conversar|falar)|quero (conversar|falar) com|temos que (conversar|falar))/],
+  ['ultima', /\b((ta|esta|tu ta) (acordada|em casa|por ai)|vem (aqui|pra ca|ca)|to (ai|perto|na area)|agora\?|hoje (a noite)?\?|passa aqui|posso ir ai|bora hoje)/],
+  ['carinho', /(saudade|sdds|te adoro|te amo|amo voce|gosto (muito )?de (voce|vc|ti)|penso em (voce|vc|ti)|pensei em (voce|vc|ti)|linda|gata|❤|😍|🥰|😘)/],
+  ['voltou', /^\s*(oi+|oie|e ai|eae|opa|ola|sumida|bom dia|boa (noite|tarde)|tudo (bem|bom|certo)|como (voce |vc )?(ta|esta|vai))\b/],
+  ['seco', /^\s*(ok|blz|beleza|sim|s|nao|n|hum+|k+|aham|uhum|pode ser|sla|sei la|ta|tmj|show|top|entendi|👍)[\s.!]*$/]
 ];
+
 export function lerMensagem(texto) {
-  const t = texto.trim();
-  if (!t) return null;
+  const cru = texto.trim();
+  if (!cru) return null;
+  // Sem acento e sem letra repetida ("oiii", "saudadeee"), para pegar o jeito que se escreve no celular.
+  const t = cru.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/([a-z])\1{2,}/g, '$1');
   return porId(PADROES.find(([, re]) => re.test(t))?.[0] || (t.length < 12 ? 'seco' : null));
 }
 

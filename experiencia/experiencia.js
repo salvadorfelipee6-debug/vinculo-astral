@@ -5,6 +5,7 @@ import {CAPITAIS, SIGNOS, PERGUNTAS, LEITURAS} from './dados.js';
 import {acrescimo} from './leitura.js';
 import {desenho} from '../cartas/arte.js';
 import {criarArea} from './area.js';
+import {EVENTOS} from './pessoas.js';
 
 const CHECKOUT = 'https://pay.kiwify.com.br/8oQROUY';
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
@@ -37,7 +38,7 @@ function marcarAba(nome) {
   document.body.classList.toggle('com-abas', !abas.hidden);
 }
 const mostrar = (...nos) => {
-  window.speechSynthesis?.cancel(); clearInterval(relogioLeque);
+  window.speechSynthesis?.cancel(); clearInterval(relogioLeque); document.querySelector('.story-full')?.remove(); document.body.style.overflow = '';
   barra(s.seguranca && (!s.feitos[1] || abas.dataset.atual === 'trilha') ? Object.keys(s.feitos).length : null);
   marcarAba(abas.dataset.atual);
   tela.replaceChildren(h('div', {class: 'entra'}, ...nos)); window.scrollTo(0, 0);
@@ -365,12 +366,33 @@ function painel() {
       botao('Apagar tudo deste aparelho', () => { if (confirm('Apagar suas respostas deste aparelho?')) { localStorage.removeItem(CHAVE); location.reload(); } }, 'link')));
 }
 // ---------- A área ----------
-const area = criarArea({h, botao, principal, cartao, mostrar, s, salvar, anotar, celular, painel: () => ir('trilha'), lembrete});
+const area = criarArea({h, botao, principal, cartao, mostrar, s, salvar, anotar, celular, painel: () => ir('trilha'), lembrete, ouvir, percurso: () => ir('eu'), travar});
 function ir(nome) {
   abas.dataset.atual = nome;
-  ({hoje: area.hoje, conversa: () => area.conversa(), ceu: () => area.ceuTela(), trilha: painel, eu: () => percurso()})[nome]();
+  ({hoje: area.hoje, pessoas: area.pessoas, conversa: () => area.conversa(), ceu: () => area.ceuTela(), trilha: painel, eu: () => percurso()})[nome]();
 }
 for (const b of abas.children) b.onclick = () => ir(b.dataset.aba);
+// Senha da área: esconde a tela de quem pega o celular. Não criptografa o que está guardado.
+const resumo = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('va:' + t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+function campoSenha(rotulo, usar) {
+  const c = h('input', {type: 'password', inputmode: 'numeric', pattern: '[0-9]{4,8}', minlength: 4, maxlength: 8, required: '', autocomplete: 'off', 'aria-label': rotulo});
+  return h('form', {onsubmit: e => { e.preventDefault(); usar(c.value); }}, c, h('button', {class: 'principal'}, rotulo));
+}
+const apagarTudo = () => { if (confirm('Apagar tudo deste aparelho? Não dá para desfazer.')) { localStorage.removeItem(CHAVE); location.reload(); } };
+function travar() {
+  mostrar(h('h1', null, s.pin ? 'Trocar a senha' : 'Criar senha'), h('p', {class: 'suave'}, 'De 4 a 8 números. Se esquecer, só apagando tudo deste aparelho.'),
+    campoSenha('Guardar senha', async v => { s.pin = await resumo(v); salvar(); ir('hoje'); }),
+    s.pin && botao('Tirar a senha', () => { delete s.pin; salvar(); ir('hoje'); }), botao('Voltar', () => ir('hoje'), 'link'));
+}
+function trancada(depois) {
+  const aviso = h('p', {role: 'status', class: 'suave'});
+  abas.hidden = fixos.hidden = barras.hidden = true; document.body.classList.remove('com-abas'); document.querySelector('.story-full')?.remove();
+  tela.replaceChildren(h('div', {class: 'entra'}, h('h1', null, 'Digite a senha'),
+    campoSenha('Entrar', async v => { if (await resumo(v) !== s.pin) { aviso.textContent = 'Senha errada.'; return; } fixos.hidden = false; depois(); }),
+    aviso, botao('Esqueci: apagar tudo', apagarTudo, 'link')));
+}
+let saiu = 0;
+document.addEventListener('visibilitychange', () => { if (document.hidden) saiu = Date.now(); else if (s.pin && saiu && Date.now() - saiu > 60000) trancada(() => ir(abas.dataset.atual || 'hoje')); });
 function comoEsta(n, retorno) {
   const RESPOSTAS = [['Voltou', 'Que bom. É com ele por perto que dá para conversar de verdade.'], ['Continua sumido', 'Ainda sem resposta. Sinto que esteja assim.'], ['Ficamos e foi bom', 'Que bom que foi leve. Vale guardar para comparar.'], ['Brigamos', 'Briga cansa. Anote o fato antes que a memória misture.'], ['Mandei e me arrependi', 'Acontece. Mandar não apaga o que você já percebeu.'], ['Nada novo', 'Tudo bem.']];
   mostrar(mesa(n || 7, titulo(`Como está com ${s.apelido}?`), RESPOSTAS.map(([o, texto]) => botao(o, () => {
@@ -444,7 +466,7 @@ function percurso(aba = 'conquistas') {
   const outroDia = new Set([...Object.values(s.feitos), ...s.diario.map(d => d.quando)].map(dia)).size > 1;
   const nomes = {dia: 'Agitação', fato: 'Ele', nota: 'Diário', como: 'Como estava', sumiu: 'Ele sumiu de novo. Agitação', resposta: 'Ele respondeu', rascunho: 'Rascunho guardado'};
   const linha = [...[1, 2, 3, 4, 5, 6, 7].filter(n => s.feitos[n]).map(n => ({quando: s.feitos[n], texto: CONQUISTAS[n]})),
-    ...s.diario.map(d => ({quando: d.quando, texto: `${nomes[d.tipo]}: ${d.texto}`}))].sort((x, y) => y.quando - x.quando);
+    ...s.diario.map(d => ({quando: d.quando, texto: `${nomes[d.tipo]}: ${d.tipo === 'fato' ? EVENTOS[d.texto] || d.texto : d.texto}`}))].sort((x, y) => y.quando - x.quando);
   const textos = [['O que eu quero', t.quero], ['Meu pedido', t.quando && pedido()], ['Preciso de', t.conversa], ['Não aceito', t.naoaceito], ['Na próxima, vou', t.tentar], ['Meu próximo passo', t.proximo]].filter(x => x[1]);
   const mes = s.diario.filter(d => Date.now() - d.quando < 30 * DIA);
   const calado = mes.filter(d => d.texto === 'sumiu' || d.tipo === 'sumiu' || d.texto === 'Continua sumido').length;
@@ -482,7 +504,7 @@ document.getElementById('sair').onclick = () => location.replace('https://www.go
 
 function comecar() {
   if (!s.entrou) return comprou().then(pago => pago ? (s.entrou = true, salvar(), inicio()) : entrada());
-  comprou().then(pago => pago ? inicio() : DIRETA ? oferta() : s.data ? mapa() : nascimento());
+  comprou().then(pago => pago ? (s.pin ? trancada(inicio) : inicio()) : DIRETA ? oferta() : s.data ? mapa() : nascimento());
 }
 const token = new URLSearchParams(location.hash.slice(1)).get('acesso');
 if (token) {
