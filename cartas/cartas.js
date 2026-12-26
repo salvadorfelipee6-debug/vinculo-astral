@@ -407,18 +407,18 @@ const amostra = () => h('div', {class: 'conselho amostra'}, h('h2', null, 'Uma a
   h('p', null, h('b', null, 'Dá para ser leve sem fingir que não houve nada.')),
   h('p', {class: 'suave'}, '🔒 Na trilha: e se ele pedir desculpa, falar “vamos com calma”, responder seco ou te culpar.'));
 const RESUMO = [
-  ['O que dizer a ele', 'A mensagem para falar o que você precisa e o que responder em 5 situações.'],
-  ['Antes de mandar', 'O freio de 10 minutos e o seu critério: o que você aceita e o que não aceita.'],
-  ['7 passos e o seu relatório', 'Uns 5 minutos cada, no seu ritmo, com o que mudou registrado.']
+  ['Ele mandou mensagem?', 'Cole, veja o que dá para entender e escolha uma resposta. Também revisa o que você vai mandar.'],
+  ['Todo dia', 'O seu céu do dia, semana, mês e ano, como você está e uma atividade de 3 minutos.'],
+  ['7 passos e o seu relatório', 'Uns 5 minutos cada, no seu ritmo, com o seu percurso guardado.']
 ];
 // Tudo o que está listado existe na trilha (experiencia/); não anunciar o que ela não entrega.
 const ENTREGA = [
-  ['7 passos guiados', 'Uns 5 minutos cada, no seu ritmo, para entender o que acontece entre vocês.'],
-  ['A mensagem para falar com ele', 'O que você precisa dizer, sem cobrança e com as suas palavras.'],
-  ['O que responder quando ele voltar', 'Sugestões para cinco situações, do "como se nada fosse" à resposta seca.'],
-  ['Freio antes de mandar', 'Dez minutos de espera e um rascunho que não é enviado.'],
-  ['O seu critério', 'O que você aceita e o que não aceita, escrito por você.'],
-  ['Seu relatório', 'Seus registros, o gráfico da sua agitação e o que mudou.']
+  ['Ler a mensagem dele', 'O que dá para saber, o que falar e o que evitar.'],
+  ['Antes de enviar', 'Revisa o seu texto e segura por dez minutos.'],
+  ['Aconteceu isso', 'Dez situações com o que fazer e o que dizer.'],
+  ['Seu céu', 'Dia, semana, mês, ano e as viradas da lua.'],
+  ['7 passos guiados', 'Para entender o que acontece entre vocês.'],
+  ['Seu percurso', 'Sumiços e voltas com data, o seu critério e o relatório.']
 ];
 function oferta() {
   evento('oferta');

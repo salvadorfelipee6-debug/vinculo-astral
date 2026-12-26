@@ -4,6 +4,7 @@ import {natal, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
 import {CAPITAIS, SIGNOS, PERGUNTAS, LEITURAS} from './dados.js';
 import {acrescimo} from './leitura.js';
 import {desenho} from '../cartas/arte.js';
+import {criarArea} from './area.js';
 
 const CHECKOUT = 'https://pay.kiwify.com.br/8oQROUY';
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
@@ -29,9 +30,16 @@ function barra(passos) {
   barras.hidden = passos == null;
   if (passos != null) requestAnimationFrame(() => cheio.style.width = Math.round(100 * Math.sqrt(Math.min(passos, 7) / 7)) + '%');
 }
+const abas = document.getElementById('abas');
+function marcarAba(nome) {
+  abas.hidden = !s.feitos[1] || s.risco;
+  for (const b of abas.children) b.toggleAttribute('aria-current', b.dataset.aba === nome);
+  document.body.classList.toggle('com-abas', !abas.hidden);
+}
 const mostrar = (...nos) => {
   window.speechSynthesis?.cancel(); clearInterval(relogioLeque);
-  barra(s.seguranca ? Object.keys(s.feitos).length : null);
+  barra(s.seguranca && (!s.feitos[1] || abas.dataset.atual === 'trilha') ? Object.keys(s.feitos).length : null);
+  marcarAba(abas.dataset.atual);
   tela.replaceChildren(h('div', {class: 'entra'}, ...nos)); window.scrollTo(0, 0);
 };
 const botao = (texto, fazer, classe) => h('button', {type: 'button', class: classe, onclick: fazer}, texto);
@@ -227,7 +235,7 @@ function inicio() {
   }
   if (i >= 0) return pergunta(i);
   if (!s.feitos[1]) return devolutiva();
-  return painel();
+  return ir('hoje');
 }
 function pergunta(i) {
   const p = PERGUNTAS[i], max = p.max || 1, marcadas = new Set();
@@ -264,7 +272,7 @@ function relato() {
 }
 function devolutiva() {
   const l = LEITURAS[leitura(s.r)], [a, b] = relato();
-  const fim = resposta => { s.soou = resposta; s.feitos[1] = Date.now(); s.nota1 = s.r.nota[0]; salvar(); evento('passo1'); painel(); };
+  const fim = resposta => { s.soou = resposta; s.feitos[1] = Date.now(); s.nota1 = s.r.nota[0]; salvar(); evento('passo1'); ir('hoje'); };
   const x = acrescimo(s.r);
   const bloco = (rotulo, ...c) => [h('p', {class: 'rotulo'}, rotulo), ...c];
   mostrar(historia([
@@ -356,6 +364,13 @@ function painel() {
     h('p', null, LOCAL && botao('[teste local] avançar um dia', () => { for (const n in s.feitos) s.feitos[n] -= DIA; salvar(); painel(); }, 'link'),
       botao('Apagar tudo deste aparelho', () => { if (confirm('Apagar suas respostas deste aparelho?')) { localStorage.removeItem(CHAVE); location.reload(); } }, 'link')));
 }
+// ---------- A área ----------
+const area = criarArea({h, botao, principal, cartao, mostrar, s, salvar, anotar, celular, painel: () => ir('trilha'), lembrete});
+function ir(nome) {
+  abas.dataset.atual = nome;
+  ({hoje: area.hoje, conversa: () => area.conversa(), ceu: () => area.ceuTela(), trilha: painel, eu: () => percurso()})[nome]();
+}
+for (const b of abas.children) b.onclick = () => ir(b.dataset.aba);
 function comoEsta(n, retorno) {
   const RESPOSTAS = [['Voltou', 'Que bom. É com ele por perto que dá para conversar de verdade.'], ['Continua sumido', 'Ainda sem resposta. Sinto que esteja assim.'], ['Ficamos e foi bom', 'Que bom que foi leve. Vale guardar para comparar.'], ['Brigamos', 'Briga cansa. Anote o fato antes que a memória misture.'], ['Mandei e me arrependi', 'Acontece. Mandar não apaga o que você já percebeu.'], ['Nada novo', 'Tudo bem.']];
   mostrar(mesa(n || 7, titulo(`Como está com ${s.apelido}?`), RESPOSTAS.map(([o, texto]) => botao(o, () => {
@@ -427,20 +442,26 @@ function relatorio() {
 function percurso(aba = 'conquistas') {
   const t = s.textos, feitos = Object.keys(s.feitos).length;
   const outroDia = new Set([...Object.values(s.feitos), ...s.diario.map(d => d.quando)].map(dia)).size > 1;
-  const nomes = {como: 'Como estava', sumiu: 'Ele sumiu de novo. Agitação', resposta: 'Ele respondeu', rascunho: 'Rascunho guardado'};
+  const nomes = {dia: 'Agitação', fato: 'Ele', nota: 'Diário', como: 'Como estava', sumiu: 'Ele sumiu de novo. Agitação', resposta: 'Ele respondeu', rascunho: 'Rascunho guardado'};
   const linha = [...[1, 2, 3, 4, 5, 6, 7].filter(n => s.feitos[n]).map(n => ({quando: s.feitos[n], texto: CONQUISTAS[n]})),
     ...s.diario.map(d => ({quando: d.quando, texto: `${nomes[d.tipo]}: ${d.texto}`}))].sort((x, y) => y.quando - x.quando);
   const textos = [['O que eu quero', t.quero], ['Meu pedido', t.quando && pedido()], ['Preciso de', t.conversa], ['Não aceito', t.naoaceito], ['Na próxima, vou', t.tentar], ['Meu próximo passo', t.proximo]].filter(x => x[1]);
+  const mes = s.diario.filter(d => Date.now() - d.quando < 30 * DIA);
+  const calado = mes.filter(d => d.texto === 'sumiu' || d.tipo === 'sumiu' || d.texto === 'Continua sumido').length;
+  const perto = mes.filter(d => d.texto === 'voltou' || d.tipo === 'resposta' || d.texto === 'Voltou').length;
+  const livre = h('textarea', {'aria-label': 'Seu diário', placeholder: 'Escreva o que não vai mandar para ninguém', maxlength: 2000});
   const paineis = {
+    diario: h('div', null, livre, botao('Guardar', () => { if (livre.value.trim()) { anotar('nota', livre.value.trim()); percurso('diario'); } }),
+      s.diario.filter(d => d.tipo === 'nota').reverse().map(d => cartao(h('p', {class: 'suave'}, dia(d.quando)), h('p', null, d.texto)))),
     conquistas: h('div', {class: 'medalhas'}, [1, 2, 3, 4, 5, 6, 7].map(n => medalha(ARTES[n], CONQUISTAS[n], !!s.feitos[n], `passo ${n}`)), medalha('flor', 'Voltou outro dia', outroDia, 'quando quiser')),
-    caminho: h('ol', {class: 'tempo'}, linha.map(x => h('li', null, h('small', null, dia(x.quando)), x.texto))),
+    caminho: h('div', null, calado + perto > 0 && h('p', {class: 'conquista'}, `Últimos 30 dias: ${calado} em silêncio, ${perto} por perto`), h('ol', {class: 'tempo'}, linha.map(x => h('li', null, h('small', null, dia(x.quando)), x.texto)))),
     textos: h('dl', {class: 'textos'}, textos.length ? textos.map(([k, v]) => [h('dt', null, k), h('dd', null, v)]) : h('dd', null, 'O que você escrever nos passos aparece aqui.'))
   };
   mostrar(h('h1', null, s.nome ? `${s.nome}, seu percurso` : 'Seu percurso'), ceu([2, 3, 4, 5, 6, 7].find(n => !s.feitos[n])),
-    h('p', {class: 'suave'}, `${feitos} de 7 passos`),
-    h('div', {class: 'abas', role: 'group', 'aria-label': 'Ver'}, [['conquistas', 'Conquistas'], ['caminho', 'Caminho'], ['textos', 'Meus textos']].map(([k, rotulo]) => h('button', {type: 'button', 'aria-pressed': String(k === aba), onclick: () => percurso(k)}, rotulo))),
+    h('p', {class: 'suave'}, `${feitos} de 7 passos`), area.nivel(),
+    h('div', {class: 'abas', role: 'group', 'aria-label': 'Ver'}, [['conquistas', 'Conquistas'], ['caminho', 'Caminho'], ['textos', 'Textos'], ['diario', 'Diário']].map(([k, rotulo]) => h('button', {type: 'button', 'aria-pressed': String(k === aba), onclick: () => percurso(k)}, rotulo))),
     h('div', {class: 'aba-corpo'}, paineis[aba]),
-    principal('Voltar à trilha', painel), feitos > 1 && botao('Abrir meu relatório', relatorio, 'volta'));
+    principal('Voltar ao início', () => ir('hoje')), feitos > 1 && botao('Abrir meu relatório', relatorio, 'volta'));
 }
 
 function abrirModal(...nos) { modal.replaceChildren(...nos, botao('Fechar', () => modal.close())); modal.showModal(); }

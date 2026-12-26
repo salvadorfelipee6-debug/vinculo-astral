@@ -55,3 +55,10 @@ test('carta do signo por e-mail: valida, registra e limita reenvio',async()=>{
   assert.equal((await fetch(base+'/cartas/signos/6.jpg')).headers.get('content-type'),'image/jpeg');
   assert.equal((await fetch(base+'/functions/_email.js')).status,404);
 });
+test('leitura de mensagem: exige acesso, aceite e respeita quando a IA está desligada',async()=>{
+  const mail=`conversa-${run}@example.test`;assert.equal((await event({...approved,order_id:'conversa-'+run,Customer:{email:mail}})).status,200);
+  assert.equal((await fetch(base+'/api/conversa')).status,401);
+  const Cookie=await signIn(mail),pedir=corpo=>fetch(base+'/api/conversa',{method:'POST',headers:{...origin,Cookie},body:JSON.stringify(corpo)});
+  assert.equal((await pedir({texto:'oi'})).status,400);assert.equal((await pedir({texto:'',consentimento:true})).status,400);
+  assert.equal((await (await fetch(base+'/api/conversa',{headers:{Cookie}})).json()).disponivel,false);assert.equal((await pedir({texto:'oi',consentimento:true})).status,503);
+});
