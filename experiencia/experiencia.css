@@ -33,3 +33,31 @@ dialog button{font:inherit;width:100%;margin-top:8px;padding:11px;border-radius:
 @media print{body{background:#fff;color:#000}.cartao{border-color:#999;background:none;box-shadow:none}#barras,header,nav,footer{display:none}}
 main .grade button{margin:0;padding:12px 4px}
 .passo button:not([class]){margin-top:8px}
+
+/* Uma ideia por tela: o cartão ocupa o que sobra e o botão fica sempre no mesmo lugar. */
+.historia{display:flex;flex-direction:column;gap:10px;height:70vh}
+.marcas{display:flex;gap:4px}.marcas i{flex:1;height:4px;border-radius:9px;background:#ffffff26}.marcas i.on{background:var(--ouro)}
+.pagina{flex:1;min-height:0;display:flex;overflow-y:auto;border-radius:24px;border:1px solid var(--ouro);background:linear-gradient(165deg,#6b52a8b0,#2a1d4ee6 55%,#4b2a58e6);box-shadow:0 0 34px #dcb76e33;animation:entra .4s}
+.pagina[hidden],.rodape [hidden]{display:none}
+.miolo-pagina{width:100%;margin:auto;padding:22px}
+.miolo-pagina h1{font-size:30px}
+.rotulo{color:var(--ouro);font:italic 500 18px 'Cormorant Garamond',Georgia,serif;margin-top:0}
+.grande{font-size:19px;line-height:1.5}
+.destaque{font:600 30px/1.2 'Cormorant Garamond',Georgia,serif;margin:4px 0 18px;text-wrap:balance}
+.numeros{display:flex;justify-content:center;gap:34px}.numeros p{font-size:13px;color:var(--nevoa)}.numeros b{display:block;font:600 72px/1 'Cormorant Garamond',Georgia,serif;color:var(--ouro)}
+.rodape{display:flex;gap:10px;align-items:center;justify-content:center}
+.rodape .principal{margin:0;flex:1}
+main button.volta{width:auto;margin:0;padding:12px 16px;background:none;border:1px solid #ffffff30;border-radius:99px;color:var(--nevoa);font:inherit;font-size:14px;cursor:pointer}
+.saidas{display:flex;flex:1;gap:8px}
+/* Meu percurso */
+.abas+.aba-corpo{margin-top:0}.constelacao{max-width:300px;margin:0 auto}
+.abas{display:flex;gap:6px;margin:8px 0}.abas button:not([class]){margin:0;padding:9px 4px;font-size:14px}
+.aba-corpo{height:max(252px,calc(100dvh - 560px));overflow-y:auto;margin-bottom:4px}
+.medalhas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.medalha{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:14px;border:1px dashed #ffffff30;opacity:.45}
+.medalha svg{width:36px;height:36px}.medalha b{font-size:11px;font-weight:600;line-height:1.25}.medalha small{font-size:10px;color:var(--nevoa)}
+.medalha.ganha{opacity:1;border:1px solid var(--ouro);background:#dcb76e1f}.medalha.ganha small{color:var(--ouro)}
+.tempo{list-style:none;margin:0;padding:0;text-align:left}.tempo li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff1f;font-size:14px}.tempo small{color:var(--ouro);flex:none}
+.textos{margin:0;text-align:left}.textos dt{color:var(--ouro);font-size:12px;margin-top:10px}.textos dd{margin:2px 0 0}
+.conquista{color:var(--ouro);border:1px solid var(--ouro);border-radius:99px;padding:8px 14px;background:#dcb76e1f}
+@media print{.historia{height:auto!important}.pagina,.pagina[hidden]{display:block;border:0;box-shadow:none;background:none;break-inside:avoid}.marcas,.rodape{display:none}}

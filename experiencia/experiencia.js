@@ -41,12 +41,36 @@ function ouvir() {
   if (!('speechSynthesis' in window)) return null;
   return botao('🔊 Ouvir em vez de ler', e => {
     if (speechSynthesis.speaking) { speechSynthesis.cancel(); e.target.textContent = '🔊 Ouvir em vez de ler'; return; }
-    const texto = [...tela.querySelectorAll('h1, h2, p')].map(n => n.textContent).join('. ');
+    const texto = [...tela.querySelectorAll('h1, h2, p')].filter(n => n.offsetParent).map(n => n.textContent).join('. ');
     const fala = new SpeechSynthesisUtterance(texto); fala.lang = 'pt-BR';
     fala.onend = () => e.target.textContent = '🔊 Ouvir em vez de ler';
     e.target.textContent = '⏸ Parar'; speechSynthesis.speak(fala);
   });
 }
+// ---------- Uma ideia por tela, sem rolagem ----------
+function historia(telas, saida) {
+  let i = 0;
+  const marcas = h('div', {class: 'marcas', 'aria-hidden': 'true'}, telas.map(() => h('i')));
+  const paginas = telas.map(t => h('section', {class: 'pagina'}, h('div', {class: 'miolo-pagina'}, t)));
+  const volta = botao('Voltar', () => ir(i - 1), 'volta'), segue = principal('Continuar', () => ir(i + 1));
+  const el = h('div', {class: 'historia'}, marcas, paginas, h('div', {class: 'rodape'}, volta, segue, saida));
+  const ir = n => {
+    window.speechSynthesis?.cancel();
+    i = Math.max(0, Math.min(paginas.length - 1, n));
+    paginas.forEach((p, k) => p.hidden = k !== i);
+    [...marcas.children].forEach((m, k) => m.classList.toggle('on', k <= i));
+    volta.hidden = i === 0; segue.hidden = i === paginas.length - 1;
+    if (saida) saida.hidden = i !== paginas.length - 1;
+  };
+  let x = null;
+  el.addEventListener('pointerdown', e => x = e.target.closest('input,textarea,button') ? null : e.clientX);
+  el.addEventListener('pointerup', e => { if (x !== null && Math.abs(e.clientX - x) > 60) ir(i + (e.clientX < x ? 1 : -1)); x = null; });
+  ir(0);
+  // A altura é o que sobra da tela abaixo do cabeçalho; assim o botão fica sempre à vista.
+  requestAnimationFrame(() => el.style.height = Math.max(430, innerHeight - tela.offsetTop - 28) + 'px');
+  return el;
+}
+
 // ---------- O baralho ----------
 const PASSOS = [null, 'Sua leitura', 'O fato e o que você imaginou', 'O que você quer', 'Seu pedido', 'Seu vai e volta', 'Seu critério', 'Seu relatório'];
 const ARTES = [null, 'lua', 'olho', 'sol', 'flor', 'no', 'sol', 'lua'];
@@ -238,22 +262,20 @@ function relato() {
   return [`${frase('antes')}, ${s.apelido} ${frase('como')}. ${frase('fim')} ${frase('vezes')}`,
     `${pensa ? `Você começa a achar ${pensa}.` : 'Você fica sem saber o que pensar.'} Vem ${sente}, e você ${frase('faz')}. O que parece fazer falta é ${frase('falta')}.`];
 }
-function devolutiva(parte = 0) {
+function devolutiva() {
   const l = LEITURAS[leitura(s.r)], [a, b] = relato();
   const fim = resposta => { s.soou = resposta; s.feitos[1] = Date.now(); s.nota1 = s.r.nota[0]; salvar(); evento('passo1'); painel(); };
   const x = acrescimo(s.r);
-  const partes = [
-    [cartao(h('p', null, 'Pelo que você contou:'), h('p', null, a), h('p', null, b)),
-      cartao(h('h2', null, l.nome), h('p', null, l.texto), l.desenho && h('p', {class: 'ciclo'}, l.desenho))],
-    [cartao(h('h2', null, 'O que talvez você não tenha notado'), h('p', null, x.porque), h('p', null, x.contraste)),
-      cartao(h('h2', null, 'O que observar nos próximos 3 dias'), h('p', null, x.observar))],
-    [cartao(h('h2', null, 'Para hoje'), h('p', null, l.hoje), h('p', {class: 'ciclo'}, `Repita: "${x.agora}"`)),
-      s.signos && s.signoDele != null && cartao(h('p', null, `Pelo signo, ${SIGN_NAMES[s.signoDele]} ${SIGNOS[s.signoDele][3]}.`), h('p', {class: 'suave'}, 'Signo não explica nem desculpa um sumiço.')),
-      h('p', null, 'Isso soou como você?'), ['É isso', 'Em parte', 'Não é comigo'].map(o => botao(o, () => fim(o)))]
-  ];
-  mostrar(titulo(s.nome ? `${s.nome}, sua leitura de hoje` : 'Sua leitura de hoje', `Parte ${parte + 1} de 3`), ouvir(), partes[parte],
-    parte < 2 && principal('Continuar', () => devolutiva(parte + 1)),
-    parte > 0 && botao('Voltar', () => devolutiva(parte - 1), 'link'));
+  const bloco = (rotulo, ...c) => [h('p', {class: 'rotulo'}, rotulo), ...c];
+  mostrar(historia([
+    bloco(s.nome ? `${s.nome}, sua leitura de hoje` : 'Sua leitura de hoje', h('h2', null, 'Pelo que você contou'), h('p', null, a), h('p', null, b), ouvir()),
+    bloco('O nome disso', h('h2', null, l.nome), h('p', null, l.texto), l.desenho && h('p', {class: 'ciclo'}, l.desenho)),
+    bloco('O que talvez você não tenha notado', h('p', {class: 'grande'}, x.porque), h('p', null, x.contraste)),
+    bloco('Nos próximos 3 dias', h('h2', null, 'O que observar'), h('p', {class: 'grande'}, x.observar)),
+    bloco('Para hoje', h('p', {class: 'grande'}, l.hoje), h('p', {class: 'ciclo'}, `Repita: "${x.agora}"`)),
+    [s.signos && s.signoDele != null && [h('p', {class: 'suave'}, `Pelo signo, ${SIGN_NAMES[s.signoDele]} ${SIGNOS[s.signoDele][3]}. Signo não explica nem desculpa um sumiço.`)],
+      h('h2', null, 'Isso soou como você?'), ['É isso', 'Em parte', 'Não é comigo'].map(o => botao(o, () => fim(o)))]
+  ]));
 }
 
 // ---------- Passos 2 a 7 ----------
@@ -311,11 +333,6 @@ function sumiuDeNovo() {
       botao('Esperar 10 minutos', () => document.getElementById('esperar').click()), principal('Voltar à trilha', painel));
   }, 'chip')))), botao('Voltar', painel, 'link'));
 }
-function meusRegistros() {
-  const nomes = {como: 'Como estava', sumiu: 'Sumiu de novo, agitação', resposta: 'Ele respondeu', rascunho: 'Rascunho guardado'};
-  mostrar(titulo('Meus registros', 'Só neste aparelho.'), grafico(), s.diario.length ? [...s.diario].reverse().map(d => cartao(h('p', {class: 'suave'}, `${dia(d.quando)} · ${nomes[d.tipo]}`), h('p', null, d.texto))) : h('p', null, 'Nada ainda.'), principal('Voltar à trilha', painel));
-}
-
 function painel() {
   const proximo = [2, 3, 4, 5, 6, 7].find(n => !s.feitos[n]);
   const dias = Math.floor((Date.now() - s.feitos[1]) / DIA) + 1;
@@ -329,10 +346,10 @@ function painel() {
   const atalho = (texto, fazer) => botao(texto, fazer, 'chip');
   mostrar(titulo(proximo ? (dias > 1 ? 'Que bom que você voltou' : 'Seu céu começou a acender') : 'Sua constelação está completa', proximo ? `Passo ${proximo} de 7: ${PASSOS[proximo]}. Uns 5 minutos.` : 'Os 7 passos estão virados. Toque em uma carta para rever.'),
     ceu(proximo), leque(cartas, (proximo || 7) - 1, abrir),
-    proximo && principal('Virar esta carta', () => comoEsta(proximo)),
+    proximo ? principal('Virar esta carta', () => comoEsta(proximo)) : principal('Ver meu percurso', () => percurso()),
     retorno && cartao(h('h2', null, `Como está agora? (dia ${retorno})`), botao('Responder', () => comoEsta(null, retorno))),
     h('div', {class: 'grade'}, atalho(`${s.apelido} respondeu`, eleRespondeu), atalho(`${s.apelido} sumiu de novo`, sumiuDeNovo),
-      s.diario.length > 0 && atalho('Meus registros', meusRegistros),
+      atalho('Meu percurso', () => percurso()),
       s.feitos[4] && atalho('Ver meu pedido', () => passo(4)),
       s.feitos[4] && atalho(s.feitos[7] ? 'Meu relatório' : 'Resumo até aqui', relatorio)),
     proximo && botaoLembrete(),
@@ -379,44 +396,53 @@ function retornoPasso(n) {
     5: () => [cartao(h('p', {class: 'ciclo'}, `${s.apelido} esfria → eu ${t.eufaco} → na próxima, vou ${t.tentar}`), h('p', {class: 'suave'}, 'Essa parte é sua escolha, não sua culpa.'))],
     6: () => [cartao(h('p', null, 'Silêncio que aceito: ' + t.silencio), h('p', null, 'Preciso de: ' + t.conversa), h('p', null, 'Não aceito: ' + t.naoaceito))]
   }[n]();
-  mostrar(titulo('Feito'), ouvir(), corpo, principal('Voltar à trilha', painel), botaoLembrete());
+  mostrar(titulo('Feito'), h('p', {class: 'conquista'}, `✦ Conquista: ${CONQUISTAS[n]}`), corpo, principal('Voltar à trilha', painel), botaoLembrete());
 }
 function passo7() {
   mostrar(mesa(7, titulo('Antes do relatório', 'De 0 a 10, quanta agitação agora?'), h('div', {class: 'grade quatro'}, PERGUNTAS.at(-1).o.map(o => botao(o, () => { s.nota7 = Number(o); s.feitos[7] ||= Date.now(); salvar(); evento('passo7'); relatorio(); }, 'chip')))));
 }
+const CONQUISTAS = [null, 'Deu nome ao vai e volta', 'Separou fato de suposição', 'Disse o que quer', 'Escreveu o seu pedido', 'Escolheu o que tentar', 'Definiu o seu limite', 'Olhou o caminho inteiro'];
+const medalha = (arte, nome, ganhou, pe) => h('div', {class: ganhou ? 'medalha ganha' : 'medalha'}, desenho(arte), h('b', null, nome), h('small', null, ganhou ? '✓' : pe));
+const par = (a, rotuloA, b, rotuloB) => h('div', {class: 'numeros'}, h('p', null, h('b', null, String(a)), rotuloA), h('p', null, h('b', null, String(b)), rotuloB));
+const PROXIMOS = ['Conversar', 'Observar mais', 'Me afastar', 'Ainda não sei'];
 function relatorio() {
-  const t = s.textos, [a, b] = relato();
-  mostrar(titulo('Seu relatório'), ouvir(), grafico(),
-    cartao(h('h2', null, 'O começo'), h('p', null, a), h('p', null, b)),
-    t.quero && cartao(h('h2', null, 'O que você quer'), h('p', null, t.quero)),
-    t.quando && cartao(h('h2', null, 'Seu pedido'), h('p', null, pedido())),
-    t.conversa && cartao(h('h2', null, 'Seu critério'), h('p', null, `Preciso de ${t.conversa}. Não aceito ${t.naoaceito}.`)),
-    s.nota7 != null && cartao(h('h2', null, 'Agitação'), h('p', null, `No primeiro dia: ${s.nota1}. Hoje: ${s.nota7}.`), s.nota7 > s.nota1 && h('p', null, 'Algumas semanas são assim. Não é falha sua.')),
-    contagem(),
-    h('h2', null, 'Seu próximo passo'), ['Conversar', 'Observar mais', 'Me afastar', 'Ainda não sei'].map(o => h('button', {type: 'button', 'aria-pressed': String(t.proximo === o), onclick: () => { t.proximo = o; salvar(); relatorio(); }}, o)),
-    botao('Salvar ou imprimir', () => print()), principal('Voltar à trilha', painel));
+  const t = s.textos, [a, b] = relato(), bloco = (rotulo, ...c) => [h('p', {class: 'rotulo'}, rotulo), ...c];
+  const perto = s.diario.filter(d => d.tipo === 'resposta' || (d.tipo === 'como' && ['Voltou', 'Ficamos e foi bom'].includes(d.texto))).length;
+  const calado = s.diario.filter(d => d.tipo === 'sumiu' || (d.tipo === 'como' && d.texto === 'Continua sumido')).length;
+  const completo = !!s.feitos[7];
+  const opcoes = PROXIMOS.map(o => h('button', {type: 'button', 'aria-pressed': String(t.proximo === o), onclick: () => { t.proximo = o; salvar(); opcoes.forEach(x => x.setAttribute('aria-pressed', String(x.textContent === o))); }}, o));
+  mostrar(historia([
+    [h('p', {class: 'rotulo'}, completo ? 'Sua constelação está completa' : 'Até aqui'), h('h1', null, s.nome ? `${s.nome}, este é o seu caminho` : 'Este é o seu caminho'), ceu(), h('p', {class: 'suave'}, `${Object.keys(s.feitos).length} de 7 passos, desde ${dia(s.feitos[1])}.`), ouvir()],
+    bloco('O começo', h('p', {class: 'grande'}, a), h('p', null, b)),
+    t.quero && bloco('O que você quer', h('p', {class: 'destaque'}, t.quero)),
+    t.quando && bloco('Seu pedido', celular(null, pedido()).el, botao('Copiar', e => navigator.clipboard.writeText(pedido()).then(() => e.target.textContent = 'Copiado'))),
+    t.conversa && bloco('Seu critério', h('p', {class: 'suave'}, 'Preciso de'), h('p', {class: 'destaque'}, t.conversa), h('p', {class: 'suave'}, 'Não aceito'), h('p', {class: 'destaque'}, t.naoaceito)),
+    s.nota7 != null && bloco('Sua agitação, de 0 a 10', par(s.nota1, 'no primeiro dia', s.nota7, 'hoje'), s.nota7 > s.nota1 && h('p', null, 'Algumas semanas são assim. Não é falha sua.')),
+    perto + calado > 1 && bloco('O que seus registros mostram', par(perto, 'com ele por perto', calado, 'em silêncio'), h('p', {class: 'suave'}, 'É só a contagem do que você marcou. Compare com o seu critério.')),
+    [h('h2', null, 'Seu próximo passo'), opcoes, botao('Salvar ou imprimir', () => print(), 'link')]
+  ].filter(Boolean), h('div', {class: 'saidas'}, principal('Ver meu percurso', () => percurso()))));
 }
 
-function contagem() {
-  const com = tipo => s.diario.filter(d => d.tipo === tipo);
-  const sumico = com('como').filter(d => d.texto === 'Continua sumido').length + com('sumiu').length;
-  const perto = com('como').filter(d => ['Voltou', 'Ficamos e foi bom'].includes(d.texto)).length + com('resposta').length;
-  if (sumico + perto < 2) return null;
-  return cartao(h('h2', null, 'O que seus registros mostram'), h('p', null, `Desde ${dia(s.feitos[1])}: ${perto} vez(es) com ele por perto e ${sumico} em silêncio.`), h('p', {class: 'suave'}, 'É só a contagem do que você marcou. Compare com o seu critério.'));
+// Tudo o que ela já fez, num lugar só. Sem sequência de dias para "não perder".
+function percurso(aba = 'conquistas') {
+  const t = s.textos, feitos = Object.keys(s.feitos).length;
+  const outroDia = new Set([...Object.values(s.feitos), ...s.diario.map(d => d.quando)].map(dia)).size > 1;
+  const nomes = {como: 'Como estava', sumiu: 'Ele sumiu de novo. Agitação', resposta: 'Ele respondeu', rascunho: 'Rascunho guardado'};
+  const linha = [...[1, 2, 3, 4, 5, 6, 7].filter(n => s.feitos[n]).map(n => ({quando: s.feitos[n], texto: CONQUISTAS[n]})),
+    ...s.diario.map(d => ({quando: d.quando, texto: `${nomes[d.tipo]}: ${d.texto}`}))].sort((x, y) => y.quando - x.quando);
+  const textos = [['O que eu quero', t.quero], ['Meu pedido', t.quando && pedido()], ['Preciso de', t.conversa], ['Não aceito', t.naoaceito], ['Na próxima, vou', t.tentar], ['Meu próximo passo', t.proximo]].filter(x => x[1]);
+  const paineis = {
+    conquistas: h('div', {class: 'medalhas'}, [1, 2, 3, 4, 5, 6, 7].map(n => medalha(ARTES[n], CONQUISTAS[n], !!s.feitos[n], `passo ${n}`)), medalha('flor', 'Voltou outro dia', outroDia, 'quando quiser')),
+    caminho: h('ol', {class: 'tempo'}, linha.map(x => h('li', null, h('small', null, dia(x.quando)), x.texto))),
+    textos: h('dl', {class: 'textos'}, textos.length ? textos.map(([k, v]) => [h('dt', null, k), h('dd', null, v)]) : h('dd', null, 'O que você escrever nos passos aparece aqui.'))
+  };
+  mostrar(h('h1', null, s.nome ? `${s.nome}, seu percurso` : 'Seu percurso'), ceu([2, 3, 4, 5, 6, 7].find(n => !s.feitos[n])),
+    h('p', {class: 'suave'}, `${feitos} de 7 passos`),
+    h('div', {class: 'abas', role: 'group', 'aria-label': 'Ver'}, [['conquistas', 'Conquistas'], ['caminho', 'Caminho'], ['textos', 'Meus textos']].map(([k, rotulo]) => h('button', {type: 'button', 'aria-pressed': String(k === aba), onclick: () => percurso(k)}, rotulo))),
+    h('div', {class: 'aba-corpo'}, paineis[aba]),
+    principal('Voltar à trilha', painel), feitos > 1 && botao('Abrir meu relatório', relatorio, 'volta'));
 }
 
-function grafico() {
-  const pontos = [{quando: s.feitos[1], n: Number(s.nota1)}, ...s.diario.filter(d => d.tipo === 'sumiu').map(d => ({quando: d.quando, n: Number(d.texto)})), ...(s.nota7 != null ? [{quando: s.feitos[7], n: s.nota7}] : [])].sort((a, b) => a.quando - b.quando);
-  if (pontos.length < 2) return null;
-  const x = i => 20 + i * 280 / (pontos.length - 1), y = n => 110 - n * 9;
-  const linha = pontos.map((p, i) => `${x(i)},${y(p.n)}`).join(' ');
-  const marcas = pontos.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.n)}" r="4" fill="#e8c27a"/><text x="${x(i)}" y="${y(p.n) - 8}" text-anchor="middle" fill="#f6eedd" font-size="11">${p.n}</text><text x="${x(i)}" y="128" text-anchor="middle" fill="#bfbdd4" font-size="10">${dia(p.quando)}</text>`).join('');
-  const caixa = cartao(h('h2', null, 'Sua agitação ao longo dos dias'));
-  caixa.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 320 132" width="100%" role="img" aria-label="Agitação: ${pontos.map(p => p.n).join(', ')}"><polyline points="${linha}" fill="none" stroke="#f2a9b4" stroke-width="2"/>${marcas}</svg>`);
-  return caixa;
-}
-
-// ---------- Botões fixos ----------
 function abrirModal(...nos) { modal.replaceChildren(...nos, botao('Fechar', () => modal.close())); modal.showModal(); }
 const contatos = () => [h('p', null, 'Ligue 180: violência contra a mulher.'), h('p', null, 'Ligue 190: perigo agora.'), h('p', null, 'CVV 188: conversar, de graça, a qualquer hora.')];
 function ajudaTela() {
