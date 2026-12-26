@@ -43,7 +43,7 @@ const meter = (label, n) => [h('div', {className: 'meter'}, h('span', null, labe
 const today = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Sao_Paulo'}).format(new Date());
 
 function lockCard(week) {
-  if (access.plan === 'entrada' && week > 3) return h('article', {className: 'card locked'}, h('h3', null, 'Faz parte do Clube'), h('p', null, 'O plano anual libera esta parte. São R$ 118,80 cobrados uma vez por ano.'), link(CLUB_URL, 'button primary', 'Conhecer o Clube'));
+  if (access.plan === 'entrada' && week > 3) return h('article', {className: 'card locked'}, h('h3', null, 'Ainda não disponível'), h('p', null, 'Esta parte não faz parte da sua compra.'), link('#/jornada', 'button', 'Ver minha jornada'));
   return h('article', {className: 'card locked'}, h('h3', null, `Libera na semana ${week}`), h('p', null, 'Uma etapa nova abre a cada 7 dias a partir da sua compra.'), link('#/jornada', 'button', 'Ver minha jornada'));
 }
 

@@ -432,6 +432,7 @@ function oferta() {
   mostrar(TOTAL, h('h1', null, `${primeiroNome()}, e quando ele voltar?`),
     h('p', null, 'Você já sabe o seu padrão. A trilha é para a hora em que o celular apitar.'),
     amostra(),
+    principal('Liberar a trilha · R$ 27,90', () => { evento('checkout'); location.href = CHECKOUT; }),
     h('div', {class: 'leque viradas', 'aria-hidden': 'true'}, viradas),
     conversa(),
     h('div', {class: 'conselho'}, h('h2', null, 'O que vem nas cartas'),

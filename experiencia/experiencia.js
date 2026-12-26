@@ -173,9 +173,18 @@ async function oferta() {
 function inicio() {
   fixos.hidden = false;
   if (s.risco) return ajudaTela();
+  if (!s.seguranca && !s.boasvindas) {
+    fixos.hidden = true;
+    return mostrar(mesa(1, titulo(s.nome ? `${s.nome}, sua trilha está liberada` : 'Sua trilha está liberada', 'Compra confirmada.'),
+      h('p', null, 'São 7 passos, uns 5 minutos cada, no seu ritmo.'),
+      h('p', {class: 'suave'}, 'Agora vêm algumas perguntas e a sua primeira leitura. O que você responder fica só neste aparelho.'),
+      h('p', {class: 'suave'}, 'Para voltar depois, toque em "Já comprei" e use o e-mail da compra.'),
+      principal('Começar o passo 1', () => { s.boasvindas = true; salvar(); inicio(); })));
+  }
   if (!s.seguranca) {
     return mostrar(mesa(1, titulo('Antes de tudo', 'Com ele acontece alguma destas?'), h('p', null, 'Medo da reação, controle do celular ou das amizades, humilhação, ameaça, agressão, sexo sob pressão.'),
-      ['Não', 'Sim', 'Prefiro não dizer'].map(o => botao(o, () => { s.seguranca = o; s.risco = o === 'Sim'; salvar(); inicio(); }))));
+      ['Não', 'Sim', 'Prefiro não dizer'].map(o => botao(o, () => { s.seguranca = o; s.risco = o === 'Sim'; salvar(); inicio(); })),
+      h('p', {class: 'suave'}, 'Pergunto antes porque, havendo risco, o caminho é outro.')));
   }
   if (s.signos === undefined) {
     return mostrar(mesa(1, titulo('Quer os signos junto?', 'Sem eles, nada fica faltando.'), botao('Quero', () => { s.signos = true; salvar(); inicio(); }), botao('Prefiro sem', () => { s.signos = false; salvar(); inicio(); })));
@@ -229,18 +238,22 @@ function relato() {
   return [`${frase('antes')}, ${s.apelido} ${frase('como')}. ${frase('fim')} ${frase('vezes')}`,
     `${pensa ? `Você começa a achar ${pensa}.` : 'Você fica sem saber o que pensar.'} Vem ${sente}, e você ${frase('faz')}. O que parece fazer falta é ${frase('falta')}.`];
 }
-function devolutiva() {
+function devolutiva(parte = 0) {
   const l = LEITURAS[leitura(s.r)], [a, b] = relato();
   const fim = resposta => { s.soou = resposta; s.feitos[1] = Date.now(); s.nota1 = s.r.nota[0]; salvar(); evento('passo1'); painel(); };
   const x = acrescimo(s.r);
-  mostrar(titulo(s.nome ? `${s.nome}, sua leitura de hoje` : 'Sua leitura de hoje'), ouvir(),
-    cartao(h('p', null, 'Pelo que você contou:'), h('p', null, a), h('p', null, b)),
-    cartao(h('h2', null, l.nome), h('p', null, l.texto), l.desenho && h('p', {class: 'ciclo'}, l.desenho)),
-    cartao(h('h2', null, 'O que talvez você não tenha notado'), h('p', null, x.porque), h('p', null, x.contraste)),
-    cartao(h('h2', null, 'O que observar nos próximos 3 dias'), h('p', null, x.observar)),
-    cartao(h('h2', null, 'Para hoje'), h('p', null, l.hoje), h('p', {class: 'ciclo'}, `Repita: "${x.agora}"`)),
-    s.signos && s.signoDele != null && cartao(h('p', null, `Pelo signo, ${SIGN_NAMES[s.signoDele]} ${SIGNOS[s.signoDele][3]}.`), h('p', {class: 'suave'}, 'Signo não explica nem desculpa um sumiço.')),
-    h('p', null, 'Isso soou como você?'), ['É isso', 'Em parte', 'Não é comigo'].map(o => botao(o, () => fim(o))));
+  const partes = [
+    [cartao(h('p', null, 'Pelo que você contou:'), h('p', null, a), h('p', null, b)),
+      cartao(h('h2', null, l.nome), h('p', null, l.texto), l.desenho && h('p', {class: 'ciclo'}, l.desenho))],
+    [cartao(h('h2', null, 'O que talvez você não tenha notado'), h('p', null, x.porque), h('p', null, x.contraste)),
+      cartao(h('h2', null, 'O que observar nos próximos 3 dias'), h('p', null, x.observar))],
+    [cartao(h('h2', null, 'Para hoje'), h('p', null, l.hoje), h('p', {class: 'ciclo'}, `Repita: "${x.agora}"`)),
+      s.signos && s.signoDele != null && cartao(h('p', null, `Pelo signo, ${SIGN_NAMES[s.signoDele]} ${SIGNOS[s.signoDele][3]}.`), h('p', {class: 'suave'}, 'Signo não explica nem desculpa um sumiço.')),
+      h('p', null, 'Isso soou como você?'), ['É isso', 'Em parte', 'Não é comigo'].map(o => botao(o, () => fim(o)))]
+  ];
+  mostrar(titulo(s.nome ? `${s.nome}, sua leitura de hoje` : 'Sua leitura de hoje', `Parte ${parte + 1} de 3`), ouvir(), partes[parte],
+    parte < 2 && principal('Continuar', () => devolutiva(parte + 1)),
+    parte > 0 && botao('Voltar', () => devolutiva(parte - 1), 'link'));
 }
 
 // ---------- Passos 2 a 7 ----------

@@ -1,5 +1,4 @@
 /* A trilha usa o mesmo baralho da entrada (../cartas/cartas.css); aqui só o que é dela. */
-body{padding-bottom:84px}
 header b{font:600 19px 'Cormorant Garamond',Georgia,serif}
 h2{font-size:22px;margin:4px 0 8px}
 main button:not([class]),main textarea{font:inherit;width:100%;margin-top:10px;padding:13px 18px;border-radius:99px;border:1px solid #ffffff30;color:var(--lua);background:#ffffff12;cursor:pointer;text-align:center}
@@ -26,9 +25,9 @@ main a{color:var(--nevoa);font-size:13px}
 .leque{margin-top:4px}
 .fone.curto{height:auto;margin:14px auto;max-width:340px;text-align:left}
 .fone.curto .msgs{min-height:120px;overflow:visible}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:10px;justify-content:center;padding:10px 16px;background:#130f26f2;border-top:1px solid #dcb76e44}
+nav{display:flex;gap:8px;justify-content:center;padding:0 16px 8px}
 nav[hidden]{display:none}
-nav button{font:inherit;font-size:14px;flex:1;max-width:240px;padding:11px;border-radius:99px;border:1px solid #ffffff30;color:var(--lua);background:#ffffff12;cursor:pointer}
+nav button{font:inherit;font-size:13px;flex:1;max-width:200px;padding:8px 10px;border-radius:99px;border:1px solid #dcb76e55;color:var(--lua);background:#ffffff0f;cursor:pointer}
 dialog textarea{font:inherit;width:100%;min-height:90px;padding:12px;border-radius:14px;border:1px solid #ffffff30;color:var(--lua);background:#ffffff12}
 dialog button{font:inherit;width:100%;margin-top:8px;padding:11px;border-radius:99px;border:1px solid #ffffff30;color:var(--lua);background:#ffffff12;cursor:pointer}
 @media print{body{background:#fff;color:#000}.cartao{border-color:#999;background:none;box-shadow:none}#barras,header,nav,footer{display:none}}

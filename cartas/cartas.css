@@ -52,7 +52,8 @@ main input:not([type=checkbox]){text-align:center;font-size:19px}
 .pontos i{width:7px;height:7px;border-radius:9px;background:#ffffff33}.pontos i.on{background:var(--ouro);width:20px}
 
 /* Virar */
-.virar{transition:height .6s ease;display:block;width:100%;max-width:310px;height:430px;margin:12px auto;perspective:1100px}
+.virar:not(.aberta){margin-top:max(12px,calc(50dvh - 290px))}
+.virar{transition:height .6s ease,margin .6s ease;display:block;width:100%;max-width:310px;height:430px;margin:12px auto;perspective:1100px}
 .miolo{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.8,.25,1)}
 .virar.aberta .miolo{transform:rotateY(180deg)}
 .miolo>*{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
