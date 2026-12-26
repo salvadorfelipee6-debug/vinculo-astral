@@ -119,3 +119,5 @@ main select{font:inherit;padding:12px;border-radius:14px;border:1px solid #fffff
 .story-miolo{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow:auto}.story-miolo h2{font-size:38px;line-height:1.15;margin:8px 0 14px}.story-miolo p{font-size:18px;line-height:1.55}
 .story-pe{display:flex;gap:10px;align-items:center}.story-pe .principal{flex:1;margin:0}.story-pe .volta{flex:none;width:auto;margin:0}
 .story-full .marcas i.feita{background:var(--ouro)}
+.plano-dias{list-style:none;padding:0}.plano-dias li{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;border:1px solid #ffffff1f;background:#ffffff0d;font-size:13px}.plano-dias li.bom{background:#dcb76e40;border-color:#dcb76e}.plano-dias li.hoje{outline:2px solid var(--lua)}
+main button.link{display:block;margin:12px auto}

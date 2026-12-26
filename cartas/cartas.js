@@ -417,6 +417,7 @@ const ENTREGA = [
   ['Antes de enviar', 'Revisa o seu texto e segura por dez minutos.'],
   ['Aconteceu isso', 'Dez situações com o que fazer e o que dizer.'],
   ['Seu céu', 'Dia, semana, mês, ano e as viradas da lua.'],
+  ['Planos de 7 e 21 dias', 'Para seguir em frente ou se aproximar, um dia por vez.'],
   ['7 passos guiados', 'Para entender o que acontece entre vocês.'],
   ['Perfis e histórico', 'Quem você acompanha, com linha do tempo, stories dos signos e caminhos.']
 ];
@@ -426,7 +427,7 @@ function oferta() {
   s.vista = 4; salvar();
   const link = (texto, fazer) => h('button', {type: 'button', class: 'link', onclick: fazer}, texto);
   // As cartas que faltam passam sozinhas, uma legível no centro e as outras borradas.
-  const artes = ['lua', 'olho', 'no', 'sol', 'flor', 'lua'];
+  const artes = ['lua', 'olho', 'no', 'sol', 'flor', 'lua', 'sol'];
   const viradas = ENTREGA.map(([t, d], i) => h('div', {class: 'carta'}, face(artes[i], '🔒 falta virar', t, d)));
   let ativo = 0;
   mostrar(TOTAL, h('h1', null, `${primeiroNome()}, e quando ele voltar?`),

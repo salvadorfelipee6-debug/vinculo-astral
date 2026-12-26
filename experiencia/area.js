@@ -3,6 +3,7 @@
 import {natal, moonSvg, SIGN_NAMES} from '../membros/astro.js';
 import * as ceu from './ceu.js';
 import {criarPessoas} from './pessoas.js';
+import {criarPlanos} from './planos.js';
 import {SITUACOES, porId, lerMensagem, revisar, ATIVIDADES} from './guia.js';
 
 const NIVEIS = [[0, 'Lua nova'], [5, 'Lua crescente'], [12, 'Quarto crescente'], [25, 'Lua cheia']];
@@ -14,6 +15,7 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
   const rotulo = t => h('p', {class: 'rotulo'}, t);
   const chips = (lista, atual, ir) => h('div', {class: 'abas'}, lista.map(([k, t]) => h('button', {type: 'button', 'aria-pressed': String(k === atual), onclick: () => ir(k)}, t)));
   const gente = criarPessoas({h, botao, principal, cartao, mostrar, s, salvar, ouvir, signo: () => signo(), percurso});
+  const planos = criarPlanos({h, botao, principal, cartao, mostrar, s, salvar, inicio: () => hoje()});
   const copiar = texto => botao('Copiar', e => navigator.clipboard.writeText(texto).then(() => e.target.textContent = 'Copiado'), 'volta');
 
   function signo() {
@@ -22,7 +24,7 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
     return data ? natal(data, '12:00').sun.idx : null;
   }
   function nivel() {
-    const pontos = Object.keys(s.feitos).length + Object.keys(s.feitas).length + s.diario.filter(d => d.tipo === 'dia').length;
+    const pontos = Object.keys(s.feitos).length + Object.keys(s.feitas).length + Object.keys(s.plano?.feitos || {}).length + s.diario.filter(d => d.tipo === 'dia').length;
     const i = NIVEIS.findLastIndex(([min]) => pontos >= min), prox = NIVEIS[i + 1];
     const parte = prox ? (pontos - NIVEIS[i][0]) / (prox[0] - NIVEIS[i][0]) : 1;
     return h('div', {class: 'nivel'}, h('p', null, h('b', null, NIVEIS[i][1]), prox ? `faltam ${prox[0] - pontos} para ${prox[1]}` : 'o nível mais alto'),
@@ -48,7 +50,7 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
     const posts = gente.recentes();
     mostrar(h('div', {class: 'topo-feed'}, h('div', null, h('p', {class: 'rotulo'}, fmt(agora, {weekday: 'long', day: 'numeric', month: 'long'})), h('h1', null, s.nome ? `Oi, ${s.nome}` : 'Oi')),
         h('button', {type: 'button', class: 'eu', 'aria-label': 'Meu perfil', onclick: percurso}, h('span', {class: 'avatar anel'}, (s.nome || 'Eu')[0].toUpperCase()))),
-      gente.fileira(), nivel(),
+      gente.fileira(), nivel(), planos.chamada(),
       cartao(h('h2', null, p ? `Chegou mensagem de ${p.nome}?` : 'Chegou mensagem?'), h('p', {class: 'suave'}, 'Veja o que dá para entender e como responder.'), principal('Ler a mensagem', () => conversa('dele'))),
       h('div', {class: 'grade dois'}, botao('Revisar o que vou mandar', () => conversa('minha'), 'atalho'), botao('Aconteceu isso', () => conversa('guia'), 'atalho'),
         botao('Esperar 10 minutos', () => document.getElementById('esperar').click(), 'atalho'), botao('Anotar o que aconteceu', () => p ? gente.perfil(p.id) : gente.editar(), 'atalho')),
