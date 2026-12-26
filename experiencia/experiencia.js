@@ -377,7 +377,7 @@ function relatorio() {
     cartao(h('h2', null, 'O começo'), h('p', null, a), h('p', null, b)),
     t.quero && cartao(h('h2', null, 'O que você quer'), h('p', null, t.quero)),
     t.quando && cartao(h('h2', null, 'Seu pedido'), h('p', null, pedido())),
-    t.conversa && cartao(h('h2', null, 'Seu critério'), h('p', null, `${t.conversa}. Não aceito ${t.naoaceito}.`)),
+    t.conversa && cartao(h('h2', null, 'Seu critério'), h('p', null, `Preciso de ${t.conversa}. Não aceito ${t.naoaceito}.`)),
     s.nota7 != null && cartao(h('h2', null, 'Agitação'), h('p', null, `No primeiro dia: ${s.nota1}. Hoje: ${s.nota7}.`), s.nota7 > s.nota1 && h('p', null, 'Algumas semanas são assim. Não é falha sua.')),
     contagem(),
     h('h2', null, 'Seu próximo passo'), ['Conversar', 'Observar mais', 'Me afastar', 'Ainda não sei'].map(o => h('button', {type: 'button', 'aria-pressed': String(t.proximo === o), onclick: () => { t.proximo = o; salvar(); relatorio(); }}, o)),
