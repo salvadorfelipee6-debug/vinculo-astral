@@ -175,7 +175,7 @@ function jaComprei(aviso) {
       e.preventDefault();
       try {
         const r = await fetch('/api/member-login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email: email.value})});
-        retorno.textContent = r.ok ? 'Se houver compra nesse e-mail, o link chega em instantes. Ele vale por 10 minutos.' : 'Não consegui pedir o link agora. Tente de novo.';
+        retorno.textContent = r.ok ? 'Se houver compra nesse e-mail, o link chega em instantes. Veja também o spam e a aba Promoções. Ele vale por 10 minutos.' : 'Não consegui pedir o link agora. Tente de novo.';
       } catch { retorno.textContent = 'Sem conexão. Tente de novo.'; }
     }}, email, h('button', {class: 'principal'}, 'Enviar meu link'), retorno),
     h('p', {class: 'suave'}, 'Não chegou? Escreva para ', h('a', {href: 'mailto:vinculoastralsuporte@gmail.com'}, 'vinculoastralsuporte@gmail.com'), '.'),
