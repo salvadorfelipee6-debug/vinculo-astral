@@ -177,6 +177,7 @@ function bloquear(nivel, nome) {
     h('p', null, anual ? 'Tudo da trilha e mais: jornada semanal, mapa completo, tarô, sonhos, meditações, lua e números, pós-término e diário de 21 dias. Uma etapa nova abre a cada 7 dias.'
       : 'Os 7 passos, os planos de 7 e 21 dias, a ajuda com as mensagens, o cadastro dos seus vínculos e o céu da semana, do mês e do ano.'),
     h('p', null, h('b', null, anual ? 'R$ 118,80 por ano.' : 'R$ 27,90, uma vez só.'), ' 7 dias para pedir reembolso.'),
+    anual && h('p', {class: 'suave'}, 'A assinatura renova a cada ano até você cancelar. No cartão parcelado há juros.'),
     botao(anual ? 'Assinar o plano anual' : 'Liberar a trilha', () => { evento('checkout'); location.href = anual ? CHECKOUT_ANUAL : CHECKOUT; }, 'principal'),
     botao('Já comprei', () => { modal.close(); jaComprei(); }));
 }
@@ -186,7 +187,9 @@ function entrada() {
   const email = h('input', {type: 'email', required: true, autocomplete: 'email', placeholder: 'seu@email.com'});
   const idade = h('input', {type: 'checkbox', required: true, style: 'width:auto;margin-right:8px'});
   const aviso = h('p', {class: 'suave', role: 'alert'});
-  mostrar(titulo(DIRETA ? 'Ele sumiu depois de um dia bom?' : 'Seu mapa astral, na hora', DIRETA ? 'Antes de mandar a próxima mensagem, entre com seu e-mail.' : 'Só o seu e-mail. Sem senha e sem cadastro.'),
+  // Quem vem do mapa já o viu: aqui o que se abre é o painel.
+  const doMapa = !DIRETA && !!s.visto?.mapa;
+  mostrar(titulo(DIRETA ? 'Ele sumiu depois de um dia bom?' : doMapa ? 'Abra o seu painel' : 'Seu mapa astral, na hora', DIRETA ? 'Antes de mandar a próxima mensagem, entre com seu e-mail.' : doMapa ? 'Seu mapa já está pronto. Falta só o e-mail.' : 'Só o seu e-mail. Sem senha e sem cadastro.'),
     h('form', {onsubmit: async e => {
       e.preventDefault();
       const r = await api({email: email.value, entrada: DIRETA ? 'direta' : 'mapa'});
@@ -196,7 +199,7 @@ function entrada() {
       h('label', null, 'E-mail'), email,
       h('label', null, idade, 'Tenho 18 anos ou mais'),
       h('p', {class: 'suave'}, 'Guardamos seu e-mail para falar sobre o Vínculo Astral. Sua data de nascimento e suas respostas ficam só neste aparelho.'),
-      aviso, h('button', {class: 'principal'}, DIRETA ? 'Continuar' : 'Ver meu mapa')),
+      aviso, h('button', {class: 'principal'}, DIRETA ? 'Continuar' : doMapa ? 'Abrir meu painel' : 'Ver meu mapa')),
     h('p', null, h('button', {type: 'button', class: 'link', onclick: () => jaComprei()}, 'Já comprei'), ' · ', h('a', {href: '../privacidade/'}, 'Privacidade')));
 }
 // Quem já pagou entra por um link enviado ao e-mail da compra.
