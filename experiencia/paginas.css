@@ -66,3 +66,17 @@ main button.linha-signo.facil{border-left-color:var(--ouro)}main button.linha-si
 }
 @media(prefers-reduced-motion:reduce){.giro,.no span{animation:none}}
 .ficha summary{color:#232044;text-align:left}.ficha summary b,.pagina-astro a.ficha b{color:inherit;font-family:'Cormorant Garamond',Georgia,serif}.ficha>div{text-align:left}
+
+.pagina-astro .col-texto>h2{margin:22px 0 4px}.pagina-astro .col-texto>h2:first-child{margin-top:0}
+.mandala{max-width:520px}
+.mandala .asp line{stroke-width:1.5;opacity:.75}.mandala .asp.facil{stroke:#8fb8ff;fill:#8fb8ff}.mandala .asp.tenso{stroke:var(--rosa);fill:var(--rosa)}.mandala .asp.junto{display:none}
+.mandala .asp circle{stroke:none;opacity:1}
+.mandala .asp.facil circle{fill:#8fb8ff}.mandala .asp.tenso circle{fill:var(--rosa)}
+.mandala.foco .asp{opacity:.1}.mandala.foco .asp.on{opacity:1}.mandala.foco .asp.on line{stroke-width:2.5;opacity:1}
+.mandala .ponto{cursor:pointer}.mandala .ponto.on .bola{fill:var(--ouro)}.mandala .ponto.on .planeta{fill:#241a3d}.mandala .ponto:focus-visible .bola{stroke:var(--lua);stroke-width:3}
+.cores{display:flex;justify-content:center;gap:16px;font-size:12px;margin:4px 0}.cores .facil{color:#8fb8ff}.cores .tenso{color:var(--rosa)}
+.ligacoes{min-height:52px;font-size:14px}.ligacoes p{margin:3px 0}.ligacoes .facil{color:#b9d2ff}.ligacoes .tenso{color:#f5c3d0}
+.seus-dados{margin-top:12px;padding:12px;border-radius:16px;border:1px solid #ffffff26;background:#ffffff0a;font-size:14px}
+.seus-dados p{margin:0 0 8px}.seus-dados small{display:block;margin-top:8px;color:var(--nevoa)}
+main .seus-dados button:not([class]){width:auto;margin:0;padding:9px 18px;border-color:var(--ouro)}
+@media(min-width:900px){.col-roda{position:static}}

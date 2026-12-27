@@ -30,6 +30,27 @@ function formulario(dados) {
     h('p', {class: 'suave'}, 'O cálculo é feito no seu aparelho. Seus dados de nascimento não são enviados.')));
 }
 
+const tom = a => a.tipo === 'quadratura' || a.tipo === 'oposição' ? 'tenso' : a.tipo === 'conjunção' ? 'junto' : 'facil';
+const EXPLICA = {conjunção: 'junto de', sextil: 'se ajudam com', trígono: 'flui com', quadratura: 'em tensão com', oposição: 'de frente para'};
+// Toque num planeta: só as linhas dele ficam acesas, e embaixo aparece o que elas são.
+function legenda(el, m, lista) {
+  const caixa = h('div', {class: 'ligacoes', role: 'status'});
+  let atual = null;
+  const mostrar = n => {
+    atual = atual === n ? null : n;
+    el.classList.toggle('foco', !!atual);
+    el.querySelectorAll('.asp').forEach(x => x.classList.toggle('on', x.dataset.a === atual || x.dataset.b === atual));
+    el.querySelectorAll('.ponto').forEach(x => x.classList.toggle('on', x.dataset.p === atual));
+    if (!atual) return caixa.replaceChildren(h('p', {class: 'suave'}, 'Toque em um planeta da roda para ver com quem ele se liga.'));
+    const dele = lista.filter(a => a.a === atual || a.b === atual);
+    caixa.replaceChildren(h('p', null, h('b', null, `${PLANETAS[atual][1]} em ${SIGN_NAMES[m[atual].idx]}`)),
+      ...(dele.length ? dele.map(a => { const o = a.a === atual ? a.b : a.a; return h('p', {class: tom(a)}, `${EXPLICA[a.tipo]} ${PLANETAS[o][1]} (${a.tipo})`); }) : [h('p', {class: 'suave'}, 'Sem ligações fortes com os outros.')]));
+  };
+  el.querySelectorAll('.ponto').forEach(x => { x.addEventListener('click', () => mostrar(x.dataset.p)); x.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mostrar(x.dataset.p); } }); });
+  mostrar(null);
+  return [h('p', {class: 'cores'}, h('span', {class: 'facil'}, 'azul: fluem'), h('span', {class: 'tenso'}, 'rosa: pedem ajuste')), caixa];
+}
+
 // A roda: signos por fora, casas no meio (com hora) e linhas de aspecto no centro.
 function roda(m, lista) {
   const base = m.asc ? m.asc.lon : 0;
@@ -39,18 +60,18 @@ function roda(m, lista) {
   let svg = '<circle class="fora" cx="200" cy="200" r="194"/><circle cx="200" cy="200" r="160"/><circle cx="200" cy="200" r="96"/>';
   SIGN_GLYPHS.forEach((s, i) => svg += linha(i * 30, 160, 194, 'div') + texto(i * 30 + 15, 177, s, 'signo'));
   if (m.asc) for (let i = 0; i < 12; i++) { const ini = (m.asc.idx + i) * 30; svg += linha(ini, 96, 160, 'casa') + texto(ini + 15, 106, i + 1, 'num'); }
-  for (const a of lista) if (a.tipo !== 'conjunção') { const [x1, y1] = xy(m[a.a].lon, 92), [x2, y2] = xy(m[a.b].lon, 92); svg += `<line class="asp ${a.tipo === 'quadratura' || a.tipo === 'oposição' ? 'tenso' : 'facil'}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }
+  for (const a of lista) if (a.tipo !== 'conjunção') { const [x1, y1] = xy(m[a.a].lon, 92), [x2, y2] = xy(m[a.b].lon, 92); svg += `<g class="asp ${tom(a)}" data-a="${a.a}" data-b="${a.b}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><circle cx="${x1}" cy="${y1}" r="2.5"/><circle cx="${x2}" cy="${y2}" r="2.5"/></g>`; }
   // Planetas vizinhos alternam de altura para não se cobrirem.
   let antes = -99, degrau = 0;
   for (const n of [...NOMES].sort((a, b) => m[a].lon - m[b].lon)) {
-    degrau = m[n].lon - antes < 11 ? (degrau + 1) % 2 : 0; antes = m[n].lon;
-    const [x, y] = xy(m[n].lon, 144 - degrau * 22);
-    svg += linha(m[n].lon, 153, 160, 'marca') + `<circle class="bola" cx="${x}" cy="${y}" r="11"/><text class="planeta" x="${x}" y="${y}">${g(PLANETAS[n][0])}</text>`;
+    degrau = m[n].lon - antes < 11 ? (degrau + 1) % 3 : 0; antes = m[n].lon;
+    const [x, y] = xy(m[n].lon, 145 - degrau * 19);
+    svg += linha(m[n].lon, 153, 160, 'marca') + `<g class="ponto" data-p="${n}" role="button" tabindex="0" aria-label="${PLANETAS[n][1]}"><circle class="bola" cx="${x}" cy="${y}" r="11"/><text class="planeta" x="${x}" y="${y}">${g(PLANETAS[n][0])}</text></g>`;
   }
   if (m.asc) svg += linha(m.asc.lon, 160, 198, 'eixo') + texto(m.asc.lon - 5, 188, 'ASC', 'eixo-nome');
   if (m.mc) svg += linha(m.mc.lon, 160, 198, 'eixo') + texto(m.mc.lon + 5, 188, 'MC', 'eixo-nome');
   const el = h('div', {class: 'mandala'});
-  el.innerHTML = `<svg viewBox="0 0 400 400" role="img" aria-label="Roda do seu mapa astral">${svg}</svg>`;
+  el.innerHTML = `<svg viewBox="0 0 400 400" role="group" aria-label="Roda do seu mapa astral">${svg}</svg>`;
   return el;
 }
 
@@ -61,12 +82,18 @@ async function desenhar() {
   const s = estado();
   if (!s.data) return formulario(s);
   guardar({visto: {...s.visto, mapa: Date.now()}});
-  const m = completo(s.data, s.hora, CAPITAIS[s.cidade ?? 24]), lista = aspectos(m, NOMES), agora = new Date();
+  const cidade = CAPITAIS[s.cidade ?? 24], m = completo(s.data, s.hora, cidade), agora = new Date();
+  // Sem a hora, o que muda no correr do dia fica em aberto: a Lua anda uns 13 graus por dia.
+  const duvida = n => { if (s.hora) return null; const a = completo(s.data, '00:00', cidade)[n].idx, b = completo(s.data, '23:59', cidade)[n].idx; return a !== b ? `${SIGN_NAMES[a]} ou ${SIGN_NAMES[b]}` : null; };
+  const lista = aspectos(m, s.hora ? NOMES : NOMES.filter(n => n !== 'moon'));
+  const desenho = roda(m, lista);
   const plano = await planoAtual(), aberto = n => plano === 2 || LIVRES.includes(n);
   const onde = n => `${SIGN_NAMES[m[n].idx]} ${m[n].deg}°${casaDe(m, m[n]) != null ? ` · casa ${casaDe(m, m[n]) + 1}` : ''}`;
 
   const planeta = n => {
     const [glifo, nome, tema] = PLANETAS[n], p = m[n], c = casaDe(m, p);
+    const aberta = duvida(n);
+    if (aberta && aberto(n)) return ficha(glifo, `${nome} em ${aberta}`, `${tema} · depende da hora`, h('p', null, `Nesse dia ${nome === 'Lua' ? 'a Lua' : nome} mudou de signo. Só a hora de nascimento diz qual é o seu.`), h('button', {type: 'button', onclick: () => formulario(estado())}, 'Informar a hora'));
     const frase = {sun: `No jeito de se mostrar, você é ${SIGNOS[p.idx][0]}.`, moon: `Por dentro, você ${SIGNOS[p.idx][1]}.`, venus: `No amor, você ${SIGNOS[p.idx][2]}.`, mars: `Quando algo aperta, você ${SIGNOS[p.idx][3]}.`}[n] || `É ${tema}: ${MODO[p.idx]}.`;
     if (!aberto(n)) return h('a', {class: 'ficha fechada', href: '../experiencia/'}, h('span', {class: 'icone', 'aria-hidden': 'true'}, g(glifo)), h('span', null, h('b', null, `${nome} em ${SIGN_NAMES[p.idx]}`), h('small', null, `${tema} · no plano anual`)), h('i', {'aria-label': 'bloqueado'}, '🔒'));
     return ficha(glifo, `${nome} em ${SIGN_NAMES[p.idx]}`, `${tema} · ${onde(n)}`, h('p', null, frase), plano === 2 && c != null && h('p', {class: 'suave'}, `Na casa ${c + 1}, isso aparece em ${CASAS[c]}.`));
@@ -81,10 +108,10 @@ async function desenhar() {
   tela.replaceChildren(h('div', {class: 'entra mapa-grade'},
     h('section', {class: 'col-roda'}, h('p', {class: 'rotulo'}, s.nome ? `${s.nome}, este é o seu mapa` : 'Este é o seu mapa'),
       h('h1', null, m.asc ? `Ascendente em ${SIGN_NAMES[m.asc.idx]}` : `Sol em ${SIGN_NAMES[eu]}`),
-      roda(m, lista),
+      desenho, legenda(desenho, m, lista),
       h('p', {class: 'legenda-planetas'}, NOMES.map(n => h('span', null, `${g(PLANETAS[n][0])} ${PLANETAS[n][1]}`))),
-      h('button', {type: 'button', class: 'link', onclick: () => formulario(estado())}, 'Corrigir meus dados'),
-      !m.asc && h('p', {class: 'suave'}, 'Com a hora de nascimento aparecem o ascendente e as 12 casas.')),
+      h('div', {class: 'seus-dados'}, h('p', null, `${s.data.split('-').reverse().join('/')} · ${s.hora || 'sem hora'} · ${cidade.name}`), h('button', {type: 'button', onclick: () => formulario(estado())}, 'Corrigir meus dados'),
+        !m.asc && h('small', null, 'Com a hora aparecem o ascendente, as 12 casas e a Lua exata.'))),
     h('section', {class: 'col-texto'},
       h('h2', null, 'Comece por aqui'),
       m.asc && ficha('↑', `Ascendente em ${SIGN_NAMES[m.asc.idx]}`, 'como você chega', h('p', null, `Quem acaba de te conhecer te vê ${SIGNOS[m.asc.idx][0]}.`)),
