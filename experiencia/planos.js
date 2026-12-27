@@ -81,7 +81,7 @@ export function criarPlanos({h, botao, principal, cartao, mostrar, s, salvar, in
     if (n >= total) return mostrar(topo, cartao(h('h2', null, 'Você chegou ao fim'), h('p', null, 'Releia o que escreveu. O que mudou em você do primeiro dia até hoje?'),
       Object.entries(s.plano.notas).map(([i, t]) => h('p', {class: 'suave'}, `Dia ${Number(i) + 1}: ${t}`))), principal('Escolher outro plano', () => { delete s.plano; salvar(); escolher(); }), rodape);
     if (trava) return mostrar(topo, cartao(h('h2', null, 'Feito por hoje'), h('p', null, `Amanhã abre o dia ${n + 1}: ${p.dias[n][0]}.`)),
-      LOCAL && botao('[teste local] liberar o próximo', () => { for (const k in s.plano.feitos) s.plano.feitos[k] -= 86400000; salvar(); ver(); }, 'link'), rodape);
+      (LOCAL || s.convite) && botao('[teste] liberar o próximo dia', () => { for (const k in s.plano.feitos) s.plano.feitos[k] -= 86400000; salvar(); ver(); }, 'link'), rodape);
     const nota = h('textarea', {'aria-label': 'Sua anotação', placeholder: 'Se quiser, anote aqui', maxlength: 600});
     mostrar(topo, cartao(h('p', {class: 'rotulo'}, `Dia ${n + 1}`), h('h2', null, p.dias[n][0]), h('p', null, p.dias[n][1]), nota,
       principal('Fiz o de hoje', () => { s.plano.feitos[n] = Date.now(); if (nota.value.trim()) s.plano.notas[n] = nota.value.trim(); salvar(); ver(); })), rodape);

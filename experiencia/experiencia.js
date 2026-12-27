@@ -134,8 +134,17 @@ async function api(corpo) {
   } catch { return null; }
 }
 const evento = step => { if (s.lead) api({id: s.lead, step}); };
+// Link do grupo de teste: libera a área sem pagamento, só até a data abaixo. A leitura por IA continua exigindo compra.
+const CONVITE = 'e12312e90b712cf76e5c4d5609dd94a18265c41bd712d4a1467aeca6d0e6d689';
+const CONVITE_ATE = Date.parse('2027-01-15T23:59:59-03:00');
+const convidada = () => !!s.convite && Date.now() < CONVITE_ATE;
+async function aceitarConvite() {
+  const codigo = new URLSearchParams(location.search).get('teste');
+  if (!codigo || await resumo(codigo) !== CONVITE) return;
+  s.convite = true; s.entrou = true; salvar();
+}
 async function comprou() {
-  if (LOCAL && s.pagoTeste) return true;
+  if ((LOCAL && s.pagoTeste) || convidada()) return true;
   try { const r = await fetch('/api/session'); return r.ok && (await r.json()).access?.level >= 1; } catch { return false; }
 }
 
@@ -362,7 +371,7 @@ function painel() {
       s.feitos[4] && atalho('Ver meu pedido', () => passo(4)),
       s.feitos[4] && atalho(s.feitos[7] ? 'Meu relatório' : 'Resumo até aqui', relatorio)),
     proximo && botaoLembrete(),
-    h('p', null, LOCAL && botao('[teste local] avançar um dia', () => { for (const n in s.feitos) s.feitos[n] -= DIA; salvar(); painel(); }, 'link'),
+    h('p', null, (LOCAL || convidada()) && botao('[teste] avançar um dia', () => { for (const n in s.feitos) s.feitos[n] -= DIA; salvar(); painel(); }, 'link'),
       botao('Apagar tudo deste aparelho', () => { if (confirm('Apagar suas respostas deste aparelho?')) { localStorage.removeItem(CHAVE); location.reload(); } }, 'link')));
 }
 // ---------- A área ----------
@@ -506,6 +515,7 @@ function comecar() {
   if (!s.entrou) return comprou().then(pago => pago ? (s.entrou = true, salvar(), inicio()) : entrada());
   comprou().then(pago => pago ? (s.pin ? trancada(inicio) : inicio()) : DIRETA ? oferta() : s.data ? mapa() : nascimento());
 }
+await aceitarConvite();
 const token = new URLSearchParams(location.hash.slice(1)).get('acesso');
 if (token) {
   history.replaceState(null, '', location.pathname + location.search);
