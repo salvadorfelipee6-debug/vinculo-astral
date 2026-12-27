@@ -52,7 +52,7 @@ function previsao() {
   if (fechado(periodo)) {
     corpo = h('div', {class: 'cartao'}, h('h2', null, `A ${periodo === 'ano' ? 'previsão do ano' : periodo === 'mes' ? 'previsão do mês' : 'sua semana'} de ${SIGN_NAMES[eu]}`),
       h('p', null, periodo === 'semana' ? 'Os sete dias, com os melhores para conversar.' : periodo === 'mes' ? 'O calendário do afeto, dia a dia, e as viradas da Lua.' : 'O tema do ano, as temporadas de Vênus no seu signo e as luas cheias.'),
-      h('p', {class: 'suave'}, 'Faz parte da trilha: R$ 27,90, uma vez só.'), h('a', {class: 'principal', href: '../experiencia/?comprei'}, 'Liberar no painel'));
+      h('p', {class: 'suave'}, 'Faz parte da trilha: R$ 27,90, uma vez só.'), h('a', {class: 'principal', href: '../experiencia/'}, 'Liberar no painel'));
   } else if (periodo === 'hoje') {
     const d = ceu.dia(agora, eu);
     corpo = h('div', {class: 'cartao'}, h('p', {class: 'selo-dia ' + d.tipo}, ceu.ROTULO[d.tipo]), h('h2', null, d.titulo), h('p', null, d.texto), h('p', null, h('b', null, 'Para hoje: '), d.fazer), h('p', {class: 'suave'}, `${d.fase.name}, Lua em ${d.lua}.`));

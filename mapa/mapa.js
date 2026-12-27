@@ -68,7 +68,7 @@ async function desenhar() {
   const planeta = n => {
     const [glifo, nome, tema] = PLANETAS[n], p = m[n], c = casaDe(m, p);
     const frase = {sun: `No jeito de se mostrar, você é ${SIGNOS[p.idx][0]}.`, moon: `Por dentro, você ${SIGNOS[p.idx][1]}.`, venus: `No amor, você ${SIGNOS[p.idx][2]}.`, mars: `Quando algo aperta, você ${SIGNOS[p.idx][3]}.`}[n] || `É ${tema}: ${MODO[p.idx]}.`;
-    if (!aberto(n)) return h('a', {class: 'ficha fechada', href: '../experiencia/?comprei'}, h('span', {class: 'icone', 'aria-hidden': 'true'}, g(glifo)), h('span', null, h('b', null, `${nome} em ${SIGN_NAMES[p.idx]}`), h('small', null, `${tema} · no plano anual`)), h('i', {'aria-label': 'bloqueado'}, '🔒'));
+    if (!aberto(n)) return h('a', {class: 'ficha fechada', href: '../experiencia/'}, h('span', {class: 'icone', 'aria-hidden': 'true'}, g(glifo)), h('span', null, h('b', null, `${nome} em ${SIGN_NAMES[p.idx]}`), h('small', null, `${tema} · no plano anual`)), h('i', {'aria-label': 'bloqueado'}, '🔒'));
     return ficha(glifo, `${nome} em ${SIGN_NAMES[p.idx]}`, `${tema} · ${onde(n)}`, h('p', null, frase), plano === 2 && c != null && h('p', {class: 'suave'}, `Na casa ${c + 1}, isso aparece em ${CASAS[c]}.`));
   };
 
@@ -98,7 +98,7 @@ async function desenhar() {
       NOMES.filter(n => !LIVRES.includes(n)).map(planeta),
       h('h2', null, 'Os aspectos do seu mapa'),
       plano === 2 ? h('div', {class: 'bloco'}, lista.slice(0, 12).map(a => h('p', null, h('b', null, `${PLANETAS[a.a][1]} e ${PLANETAS[a.b][1]} em ${a.tipo}: `), `${PLANETAS[a.a][2]} e ${PLANETAS[a.b][2]} ${TOM[a.tipo]}.`)))
-        : h('a', {class: 'ficha fechada', href: '../experiencia/?comprei'}, h('span', {class: 'icone', 'aria-hidden': 'true'}, '△'), h('span', null, h('b', null, `${lista.length} ligações entre os seus planetas`), h('small', null, 'as linhas da roda, explicadas · no plano anual')), h('i', {'aria-label': 'bloqueado'}, '🔒')),
+        : h('a', {class: 'ficha fechada', href: '../experiencia/'}, h('span', {class: 'icone', 'aria-hidden': 'true'}, '△'), h('span', null, h('b', null, `${lista.length} ligações entre os seus planetas`), h('small', null, 'as linhas da roda, explicadas · no plano anual')), h('i', {'aria-label': 'bloqueado'}, '🔒')),
       h('div', {class: 'cartao destino'}, h('p', {class: 'rotulo'}, 'Próximo passo'), h('h2', null, 'Agora use o mapa no seu dia'),
         h('p', null, 'No painel você tem o que fazer hoje, o passo a passo e a ajuda para quando chegar mensagem.'),
         h('a', {class: 'principal', href: '../experiencia/'}, 'Acessar meu painel'),
