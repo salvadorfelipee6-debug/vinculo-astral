@@ -68,10 +68,11 @@ function leque() {
   let ativo = Math.max(0, BARALHO.findIndex(c => c.porta === porta));
   const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cartas = BARALHO.map((c, i) => h('button', {type: 'button', class: 'carta', onclick: () => { if (arrastou) return; i === ativo ? escolher(i) : ir(i); }}, face(c.arte, c.rotulo, c.pergunta, 'toque para virar')));
-  const pontos = BARALHO.map(() => h('i'));
+  const pontos = BARALHO.map(() => h('i')), conta = h('span');
   function posicionar() {
     espalhar(cartas, ativo);
     pontos.forEach((p, i) => p.className = i === ativo ? 'on' : '');
+    conta.textContent = `${ativo + 1} de ${n} · deslize`;
   }
   const ir = i => { ativo = (i + n) % n; posicionar(); girar(); };
   const parar = () => clearInterval(relogio);
@@ -87,8 +88,12 @@ function leque() {
   const virar = principal('Virar esta carta', () => escolher(ativo));
   virar.addEventListener('pointerenter', parar); virar.addEventListener('pointerdown', parar); virar.addEventListener('focus', parar);
   mostrar(0, h('h1', null, 'Uma dessas cartas é a sua hoje'), h('p', null, 'Vamos imaginar: ele esfriou e você não sabe o que fazer.'),
-    h('ol', {class: 'passos'}, h('li', null, 'Escolha uma carta'), h('li', null, DADOS_ANTES ? 'Conte um pouco de você' : 'Responda 4 toques'), h('li', null, DADOS_ANTES ? 'Veja como agir' : CURTO ? 'Vire suas 3 cartas' : 'Veja seu signo e como agir')),
-    palco, h('div', {class: 'pontos'}, pontos), virar);
+    h('ol', {class: 'passos'}, h('li', null, 'Escolha uma carta'), h('li', null, DADOS_ANTES ? 'Conte um pouco de você' : 'Responda 4 perguntas'), h('li', null, DADOS_ANTES ? 'Veja como agir' : CURTO ? 'Vire suas 3 cartas' : 'Veja seu signo e como agir')),
+    palco, h('div', {class: 'escolha'},
+      h('button', {type: 'button', 'aria-label': 'Carta anterior', onclick: () => ir(ativo - 1)}, '‹ Anterior'), conta,
+      h('button', {type: 'button', 'aria-label': 'Próxima carta', onclick: () => ir(ativo + 1)}, 'Próxima ›')),
+    h('div', {class: 'pontos'}, pontos), virar,
+    h('p', {class: 'suave'}, 'Grátis: 4 perguntas e 3 cartas. A trilha completa é paga, e só se você quiser.'));
   posicionar();
   porta && !parado ? (relogio = setTimeout(girar, 4000)) : girar();
 }
@@ -438,6 +443,19 @@ function oferta() {
     conversa(),
     h('div', {class: 'conselho'}, h('h2', null, 'O que vem nas cartas'),
       h('ul', {class: 'itens'}, RESUMO.map(([t, d]) => h('li', null, h('b', null, t), h('span', null, d))))),
+    h('div', {class: 'conselho'}, h('h2', null, 'Um exercício da parte paga'),
+      h('p', {class: 'suave'}, 'Passo 2 · exemplo com uma situação inventada'),
+      h('ul', {class: 'itens'}, [['O que ele fez', '"Respondeu depois de um dia: ok."'], ['O que eu imaginei', '"Cansou de mim."'], ['O que não dá para saber', 'O motivo. Dá para ver se ele puxa assunto nos próximos dias.']].map(([t, d]) => h('li', null, h('b', null, t), h('span', null, d))))),
+    h('div', {class: 'conselho'}, h('h2', null, 'Antes de pagar'),
+      h('ul', {class: 'itens'}, [
+        ['Grátis', 'As 4 perguntas e as 3 cartas que você acabou de ver.'],
+        ['Pago', '7 passos de uns 5 minutos cada. O primeiro tem 12 perguntas. Você faz no seu ritmo.'],
+        ['Também incluído', 'Planos de 7 e 21 dias (um hábito por dia) e as ferramentas de mensagem, para quando ele escrever.'],
+        ['Sem signos', 'Dá para usar tudo sem astrologia.'],
+        ['Acesso', 'Sem data para vencer e sem renovação.'],
+        ['Suas anotações', 'O e-mail recupera o seu acesso. As anotações ficam neste aparelho e podem se perder se você trocar de celular ou limpar o navegador.'],
+        ['Suporte', 'vinculoastralsuporte@gmail.com · resposta em até 1 dia útil.']
+      ].map(([t, d]) => h('li', null, h('b', null, t), h('span', null, d))))),
     h('p', {class: 'preco'}, h('b', null, 'R$ 27,90'), 'pagamento único, sem mensalidade · Pix, boleto ou cartão'),
     principal('Virar as cartas que faltam', () => { evento('checkout'); location.href = CHECKOUT; }),
     h('p', {class: 'suave'}, '7 dias para pedir reembolso. Para quem ainda tem contato com ele; não é terapia. Depois de pagar, entre com o e-mail usado na compra pelo link que você receber.'),
@@ -454,7 +472,7 @@ function oferta() {
 }
 
 document.getElementById('ajuda').onclick = () => {
-  modal.replaceChildren(h('h2', null, 'Ajuda'), h('p', null, 'Ligue 180: violência contra a mulher.'), h('p', null, 'Ligue 190: perigo agora.'), h('p', null, 'CVV 188: conversar, de graça, a qualquer hora.'), principal('Fechar', () => modal.close()));
+  modal.replaceChildren(h('h2', null, 'Ajuda'), h('p', null, 'Ligue 180: violência contra a mulher.'), h('p', null, 'Ligue 190: perigo agora.'), h('p', null, 'CVV 188: conversar, de graça, a qualquer hora.'), h('p', {class: 'suave'}, 'Dúvida de compra ou acesso: vinculoastralsuporte@gmail.com'), principal('Fechar', () => modal.close()));
   modal.showModal();
 };
 

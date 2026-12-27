@@ -1,6 +1,6 @@
 // O que a leitura acrescenta ao que ela marcou. São hipóteses para observar, nunca afirmações sobre ele.
 const ANTES = [
-  'O esfriamento veio depois de algo bom, não de algo ruim. Aproximação também pode assustar. Não dá para saber se foi isso: dá para ver se ele volta a se aproximar sozinho.',
+  'O esfriamento veio depois de algo bom, não de algo ruim. Uma possibilidade, entre várias, é a aproximação ter pesado para ele. Não dá para saber: dá para ver se ele volta a se aproximar sozinho.',
   'Ele esfriou depois de o futuro entrar na conversa. Pode ser falta de vontade, pode ser falta de certeza. O que separa as duas é ele voltar ao assunto ou fugir dele.',
   'O silêncio veio depois de uma cobrança. Isso não torna a cobrança errada. Vale ver se ele responde a um pedido dito com calma, uma vez só.',
   'Depois de briga, algumas pessoas somem para esfriar a cabeça e voltam para conversar. Outras voltam sem tocar no assunto. Repare em qual das duas ele faz.',

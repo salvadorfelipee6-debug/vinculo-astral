@@ -178,6 +178,7 @@ function jaComprei(aviso) {
         retorno.textContent = r.ok ? 'Se houver compra nesse e-mail, o link chega em instantes. Veja também o spam e a aba Promoções. Ele vale por 10 minutos.' : 'Não consegui pedir o link agora. Tente de novo.';
       } catch { retorno.textContent = 'Sem conexão. Tente de novo.'; }
     }}, email, h('button', {class: 'principal'}, 'Enviar meu link'), retorno),
+    h('p', {class: 'suave'}, 'O e-mail recupera o seu acesso. As anotações ficam neste aparelho e podem se perder se você trocar de celular ou limpar o navegador.'),
     h('p', {class: 'suave'}, 'Não chegou? Escreva para ', h('a', {href: 'mailto:vinculoastralsuporte@gmail.com'}, 'vinculoastralsuporte@gmail.com'), '.'),
     botao('Voltar', () => comecar(), 'link'));
 }
@@ -286,14 +287,15 @@ function devolutiva() {
   const fim = resposta => { s.soou = resposta; s.feitos[1] = Date.now(); s.nota1 = s.r.nota[0]; salvar(); evento('passo1'); ir('hoje'); };
   const x = acrescimo(s.r);
   const bloco = (rotulo, ...c) => [h('p', {class: 'rotulo'}, rotulo), ...c];
+  const conferir = o => o === 'É isso' ? fim(o) : mostrar(titulo('Obrigada por dizer', 'A leitura vem das suas respostas. Se algo saiu torto, dá para refazer.'),
+    principal('Refazer as respostas', () => { s.r = {}; salvar(); inicio(); }), botao('Seguir mesmo assim', () => fim(o)));
   mostrar(historia([
-    bloco(s.nome ? `${s.nome}, sua leitura de hoje` : 'Sua leitura de hoje', h('h2', null, 'Pelo que você contou'), h('p', null, a), h('p', null, b), ouvir()),
-    bloco('O nome disso', h('h2', null, l.nome), h('p', null, l.texto), l.desenho && h('p', {class: 'ciclo'}, l.desenho)),
-    bloco('O que talvez você não tenha notado', h('p', {class: 'grande'}, x.porque), h('p', null, x.contraste)),
-    bloco('Nos próximos 3 dias', h('h2', null, 'O que observar'), h('p', {class: 'grande'}, x.observar)),
-    bloco('Para hoje', h('p', {class: 'grande'}, l.hoje), h('p', {class: 'ciclo'}, `Repita: "${x.agora}"`)),
+    bloco(s.nome ? `${s.nome}, sua leitura de hoje` : 'Sua leitura de hoje', h('h2', null, 'O que aconteceu'), h('p', null, a), ouvir()),
+    bloco('O que pode ser, sem certeza', h('h2', null, l.nome), h('p', null, l.texto), l.desenho && h('p', {class: 'ciclo'}, l.desenho), h('p', {class: 'suave'}, x.porque)),
+    bloco('O que você precisa', h('p', {class: 'grande'}, b), h('p', null, x.contraste)),
+    bloco('Próximo passo', h('p', {class: 'grande'}, l.hoje), h('p', null, `Nos próximos 3 dias, observe: ${x.observar}`), h('p', {class: 'ciclo'}, `Repita: "${x.agora}"`)),
     [s.signos && s.signoDele != null && [h('p', {class: 'suave'}, `Pelo signo, ${SIGN_NAMES[s.signoDele]} ${SIGNOS[s.signoDele][3]}. Signo não explica nem desculpa um sumiço.`)],
-      h('h2', null, 'Isso soou como você?'), ['É isso', 'Em parte', 'Não é comigo'].map(o => botao(o, () => fim(o)))]
+      h('h2', null, 'Isso soou como você?'), ['É isso', 'Em parte', 'Não é comigo'].map(o => botao(o, () => conferir(o)))]
   ]));
 }
 
@@ -509,7 +511,7 @@ document.getElementById('esperar').onclick = () => {
   clearInterval(relogio);
   relogio = setInterval(() => { const x = Math.max(0, Math.ceil((fim - Date.now()) / 1000)); restante.textContent = x ? `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}` : 'Passaram 10 minutos. Releia antes de decidir.'; if (!x || !modal.open) clearInterval(relogio); }, 500);
 };
-document.getElementById('ajuda').onclick = () => abrirModal(h('h2', null, 'Ajuda'), ...contatos());
+document.getElementById('ajuda').onclick = () => abrirModal(h('h2', null, 'Ajuda'), ...contatos(), h('p', {class: 'suave'}, 'Dúvida de compra ou acesso: vinculoastralsuporte@gmail.com'));
 document.getElementById('sair').onclick = () => location.replace('https://www.google.com/');
 
 function comecar() {
