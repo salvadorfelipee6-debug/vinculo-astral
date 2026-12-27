@@ -121,3 +121,41 @@ main select{font:inherit;padding:12px;border-radius:14px;border:1px solid #fffff
 .story-full .marcas i.feita{background:var(--ouro)}
 .plano-dias{list-style:none;padding:0}.plano-dias li{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;border:1px solid #ffffff1f;background:#ffffff0d;font-size:13px}.plano-dias li.bom{background:#dcb76e40;border-color:#dcb76e}.plano-dias li.hoje{outline:2px solid var(--lua)}
 main button.link{display:block;margin:12px auto}
+
+/* Início: painel com tudo. No celular, uma coluna com atalhos; no computador, três colunas. */
+.col-perfil,.col-lado{display:none}
+.bloco{text-align:left;margin-top:14px;padding:14px;border-radius:20px;background:#ffffff0d;border:1px solid #ffffff1f}
+.bloco h2{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:21px;margin:0 0 8px}
+.bloco>.suave{margin:-4px 0 10px;font-size:12px}
+.selo-plano{font:600 11px system-ui,sans-serif;padding:3px 10px;border-radius:99px;border:1px solid #dcb76e88;color:var(--ouro)}
+.selo-plano.tem{border-color:#ffffff30;color:var(--nevoa)}
+.modulos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+main button.modulo{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;width:auto;margin:0;padding:12px 6px;border-radius:16px;border:1px solid #dcb76e55;color:var(--lua);background:linear-gradient(160deg,#6b52a855,#2a1d4e99);font:inherit;cursor:pointer;text-align:center}
+main button.modulo:hover{border-color:var(--ouro);background:#dcb76e26}
+.modulo .icone{font:24px/1 "Segoe UI Symbol",serif;color:var(--ouro)}
+.modulo b{font-size:12.5px;line-height:1.25}.modulo small{display:none;font-size:11.5px;line-height:1.3;color:var(--nevoa)}
+main button.modulo.fechado{border-style:dashed;background:#ffffff08;border-color:#ffffff30}
+.modulo.fechado .icone,.modulo.fechado b,.modulo.fechado small{opacity:.55}
+.modulo .cadeado{position:absolute;top:5px;right:6px;font-size:11px;font-style:normal}
+.amigos{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 6px;justify-items:center}
+.convite h2{font-size:22px}
+#abas button.tranca::after{content:' 🔒';font-size:9px}
+@media(min-width:1000px){
+  body.painel main{max-width:1180px}
+  body.painel.com-abas #fixos{max-width:1180px;padding:0 20px 8px}
+  body.painel #abas{display:none}
+  body.painel{padding-bottom:0}
+  body.painel .grade-painel{display:grid;grid-template-columns:230px minmax(0,1fr) 250px;gap:18px;align-items:start}
+  body.painel .col-perfil,body.painel .col-lado{display:block;position:sticky;top:12px}
+  body.painel .col-lado .convite{display:block}
+  body.painel .so-celular,body.painel main button.so-celular{display:none}
+  body.painel .col-perfil .bloco:first-child,body.painel .col-lado .bloco:first-child{margin-top:0}
+  .perfil{text-align:center}.perfil .nome{display:block;font:600 24px 'Cormorant Garamond',Georgia,serif}
+  .menu{display:flex;flex-direction:column;margin-top:10px;padding:8px;border-radius:20px;background:#ffffff0d;border:1px solid #ffffff1f}
+  main .menu button:not([class]){display:flex;justify-content:space-between;margin:0;padding:10px 12px;border:0;border-radius:12px;background:none;text-align:left;font-size:14px}
+  main .menu button:not([class]):hover,main .menu button[aria-current]{background:#dcb76e24}
+  .modulos{grid-template-columns:repeat(4,1fr)}
+  .modulo small{display:block}
+}
+dialog button.principal{border:0;background:linear-gradient(100deg,var(--ouro),#efd9a4);color:#241a3d}
+@media(max-width:999px){.modulos{grid-template-columns:repeat(4,1fr);gap:6px}main button.modulo{padding:11px 2px;min-width:0}.modulo b{font-size:11px}.modulo .cadeado{top:3px;right:4px;font-size:9px}}

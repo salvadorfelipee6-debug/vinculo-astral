@@ -8,6 +8,10 @@ import {criarArea} from './area.js';
 import {EVENTOS} from './pessoas.js';
 
 const CHECKOUT = 'https://pay.kiwify.com.br/8oQROUY';
+const CHECKOUT_ANUAL = 'https://pay.kiwify.com.br/LtQ20i9';
+// Abas que pedem a trilha paga. O plano dela: 0 de graça, 1 trilha, 2 anual.
+const PRECISA = {pessoas: 1, conversa: 1, trilha: 1, eu: 1};
+let plano = 0;
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const DIRETA = new URLSearchParams(location.search).get('entrada') === 'direta';
 const CHAVE = 'va-experiencia';
@@ -33,12 +37,12 @@ function barra(passos) {
 }
 const abas = document.getElementById('abas');
 function marcarAba(nome) {
-  abas.hidden = !s.feitos[1] || s.risco;
-  for (const b of abas.children) b.toggleAttribute('aria-current', b.dataset.aba === nome);
+  abas.hidden = !!s.risco || !(s.feitos[1] || (!plano && s.viuPainel));
+  for (const b of abas.children) { b.toggleAttribute('aria-current', b.dataset.aba === nome); b.classList.toggle('tranca', plano < (PRECISA[b.dataset.aba] || 0)); }
   document.body.classList.toggle('com-abas', !abas.hidden);
 }
 const mostrar = (...nos) => {
-  window.speechSynthesis?.cancel(); clearInterval(relogioLeque); document.querySelector('.story-full')?.remove(); document.body.style.overflow = '';
+  window.speechSynthesis?.cancel(); clearInterval(relogioLeque); document.querySelector('.story-full')?.remove(); document.body.style.overflow = ''; document.body.classList.remove('painel');
   barra(s.seguranca && (!s.feitos[1] || abas.dataset.atual === 'trilha') ? Object.keys(s.feitos).length : null);
   marcarAba(abas.dataset.atual);
   tela.replaceChildren(h('div', {class: 'entra'}, ...nos)); window.scrollTo(0, 0);
@@ -144,12 +148,29 @@ async function aceitarConvite() {
   s.convite = true; s.entrou = true; salvar();
 }
 async function comprou() {
-  if ((LOCAL && s.pagoTeste) || convidada()) return true;
+  let pago = !!(LOCAL && s.pagoTeste) || convidada();
   try {
-    const r = await fetch('/api/session'); if (!r.ok) return false;
-    const {access} = await r.json(); s.tipo = access?.plan; salvar();
-    return access?.level >= 1;
-  } catch { return false; }
+    const r = await fetch('/api/session');
+    if (r.ok) { const {access} = await r.json(); s.tipo = access?.plan; salvar(); pago ||= access?.level >= 1; }
+    else if (r.status === 401 && !LOCAL) { delete s.tipo; salvar(); }
+  } catch {}
+  plano = !pago ? 0 : s.tipo === 'clube' || s.tipo === 'admin' ? 2 : 1;
+  return pago;
+}
+// Quem ainda não pagou também vê a área inteira, com cadeado no que é pago.
+function livre() {
+  fixos.hidden = false;
+  if (s.risco) return ajudaTela();
+  s.viuPainel = true; salvar(); ir('hoje');
+}
+function bloquear(nivel, nome) {
+  const anual = nivel === 2;
+  abrirModal(h('p', {class: 'rotulo'}, `🔒 ${nome}`), h('h2', null, anual ? 'Faz parte do plano anual' : 'Faz parte da trilha'),
+    h('p', null, anual ? 'Tudo da trilha e mais: jornada semanal, mapa completo, tarô, sonhos, meditações, lua e números, pós-término e diário de 21 dias. Uma etapa nova abre a cada 7 dias.'
+      : 'Os 7 passos, os planos de 7 e 21 dias, a ajuda com as mensagens, o cadastro de pessoas e o céu da semana, do mês e do ano.'),
+    h('p', null, h('b', null, anual ? 'R$ 118,80 por ano.' : 'R$ 27,90, uma vez só.'), ' 7 dias para pedir reembolso.'),
+    botao(anual ? 'Assinar o plano anual' : 'Liberar a trilha', () => { evento('checkout'); location.href = anual ? CHECKOUT_ANUAL : CHECKOUT; }, 'principal'),
+    botao('Já comprei', () => { modal.close(); jaComprei(); }));
 }
 
 // ---------- Entrada ----------
@@ -202,7 +223,8 @@ function mapa() {
     n.asc ? item('Ascendente', n.asc, 0) : h('p', {class: 'suave'}, 'Com a hora de nascimento, aparece também o ascendente.'),
     cartao(h('h2', null, 'E quando ele esfria?'), h('p', null, 'O mapa fala de você. Para entender esse vai e volta, preciso saber o que acontece entre vocês.'),
       principal('Quero entender o que acontece', oferta)),
-    botao('Corrigir meus dados', nascimento));
+    plano === 0 && botao('Ver tudo o que tem na área', livre),
+    botao('Corrigir meus dados', nascimento, 'link'));
 }
 async function oferta() {
   if (await comprou()) return inicio();
@@ -213,6 +235,7 @@ async function oferta() {
     principal('Liberar minha trilha', () => { evento('checkout'); location.href = CHECKOUT; }),
     h('p', {class: 'suave'}, 'Depois de pagar, entre com o mesmo e-mail pelo link que você receber.'),
     LOCAL && botao('[teste local] simular pagamento', () => { s.pagoTeste = true; salvar(); inicio(); }),
+    botao('Ver o que tem dentro', livre),
     botao('Já comprei', () => jaComprei(), 'link'),
     !DIRETA && botao('Voltar ao meu mapa', mapa));
 }
@@ -382,8 +405,9 @@ function painel() {
       botao('Apagar tudo deste aparelho', () => { if (confirm('Apagar suas respostas deste aparelho?')) { localStorage.removeItem(CHAVE); location.reload(); } }, 'link')));
 }
 // ---------- A área ----------
-const area = criarArea({h, botao, principal, cartao, mostrar, s, salvar, anotar, celular, painel: () => ir('trilha'), lembrete, ouvir, percurso: () => ir('eu'), travar});
+const area = criarArea({h, botao, principal, cartao, mostrar, s, salvar, anotar, celular, painel: () => ir('trilha'), lembrete, ouvir, percurso: () => ir('eu'), travar, plano: () => plano, bloquear, meuMapa: () => s.data ? mapa() : nascimento()});
 function ir(nome) {
+  if (plano < (PRECISA[nome] || 0)) return bloquear(PRECISA[nome], {pessoas: 'Pessoas', conversa: 'Conversa', trilha: 'Trilha', eu: 'Meu percurso'}[nome]);
   abas.dataset.atual = nome;
   ({hoje: area.hoje, pessoas: area.pessoas, conversa: () => area.conversa(), ceu: () => area.ceuTela(), trilha: painel, eu: () => percurso()})[nome]();
 }
@@ -402,7 +426,7 @@ function travar() {
 }
 function trancada(depois) {
   const aviso = h('p', {role: 'status', class: 'suave'});
-  abas.hidden = fixos.hidden = barras.hidden = true; document.body.classList.remove('com-abas'); document.querySelector('.story-full')?.remove();
+  abas.hidden = fixos.hidden = barras.hidden = true; document.body.classList.remove('com-abas', 'painel'); document.querySelector('.story-full')?.remove();
   tela.replaceChildren(h('div', {class: 'entra'}, h('h1', null, 'Digite a senha'),
     campoSenha('Entrar', async v => { if (await resumo(v) !== s.pin) { aviso.textContent = 'Senha errada.'; return; } fixos.hidden = false; depois(); }),
     aviso, botao('Esqueci: apagar tudo', apagarTudo, 'link')));
@@ -520,7 +544,7 @@ document.getElementById('sair').onclick = () => location.replace('https://www.go
 
 function comecar() {
   if (!s.entrou) return comprou().then(pago => pago ? (s.entrou = true, salvar(), inicio()) : entrada());
-  comprou().then(pago => pago ? (s.pin ? trancada(inicio) : inicio()) : DIRETA ? oferta() : s.data ? mapa() : nascimento());
+  comprou().then(pago => pago ? (s.pin ? trancada(inicio) : inicio()) : DIRETA ? oferta() : s.viuPainel ? livre() : s.data ? mapa() : nascimento());
 }
 await aceitarConvite();
 const token = new URLSearchParams(location.hash.slice(1)).get('acesso');
