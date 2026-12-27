@@ -1,0 +1,12 @@
+body{display:block}main{max-width:460px;padding-bottom:110px}header a{color:var(--ouro);text-decoration:none}
+section{margin-top:38px}.olho{color:var(--ouro);font:italic 500 19px 'Cormorant Garamond',Georgia,serif;margin:0}
+h1{font-size:40px}h2{font-size:30px}
+.bloco{margin-top:12px;padding:16px 18px;border-radius:20px;border:1px solid #dcb76e44;background:#ffffff0d;text-align:left}.bloco h3{margin:0 0 4px;font:600 21px 'Cormorant Garamond',Georgia,serif;color:var(--ouro)}.bloco p{margin:0}
+.lista{list-style:none;padding:0;text-align:left}.lista li{position:relative;padding:8px 0 8px 30px;border-bottom:1px solid #ffffff14}.lista li::before{content:'✦';position:absolute;left:4px;color:var(--ouro)}
+.chat{margin:16px auto;max-width:340px;padding:14px;border-radius:22px;background:#0b141a;text-align:left}.chat p{margin:6px 0;padding:8px 12px;border-radius:14px;max-width:85%;font-size:15px}.chat .dele{background:#202c33}.chat .ela{background:#005c4b;margin-left:auto}.chat small{display:block;text-align:center;color:var(--nevoa);margin-top:8px}
+a.principal{display:block;text-decoration:none;text-align:center;border-radius:99px;padding:16px;margin-top:14px;font-weight:700;color:#241a3d;background:linear-gradient(100deg,var(--ouro),#efd9a4);box-shadow:0 8px 30px #dcb76e45}
+.preco{font-size:15px;color:var(--nevoa)}.preco b{display:block;font:600 52px 'Cormorant Garamond',Georgia,serif;color:var(--lua)}
+.selo{display:flex;gap:14px;align-items:center;text-align:left}.selo span{flex:none;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:2px solid var(--ouro);color:var(--ouro);font:600 30px 'Cormorant Garamond',Georgia,serif}
+details{margin-top:8px;padding:12px 16px;border-radius:16px;background:#ffffff0d;text-align:left}summary{cursor:pointer;font-weight:600}
+.fixo{position:fixed;left:0;right:0;bottom:0;padding:10px 16px max(10px,env(safe-area-inset-bottom));background:#130f26f2;border-top:1px solid #dcb76e44}.fixo a.principal{margin:0 auto;max-width:428px}
+footer a{color:var(--nevoa);margin:0 6px}main.texto{text-align:left;padding-bottom:30px}main.texto h1{font-size:34px}main.texto h2{font-size:23px;margin-top:26px}main a{color:var(--ouro)}main a.principal{color:#241a3d}

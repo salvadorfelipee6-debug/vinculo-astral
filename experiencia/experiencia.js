@@ -178,6 +178,7 @@ function jaComprei(aviso) {
         retorno.textContent = r.ok ? 'Se houver compra nesse e-mail, o link chega em instantes. Ele vale por 10 minutos.' : 'Não consegui pedir o link agora. Tente de novo.';
       } catch { retorno.textContent = 'Sem conexão. Tente de novo.'; }
     }}, email, h('button', {class: 'principal'}, 'Enviar meu link'), retorno),
+    h('p', {class: 'suave'}, 'Não chegou? Escreva para ', h('a', {href: 'mailto:vinculoastralsuporte@gmail.com'}, 'vinculoastralsuporte@gmail.com'), '.'),
     botao('Voltar', () => comecar(), 'link'));
 }
 function nascimento() {
