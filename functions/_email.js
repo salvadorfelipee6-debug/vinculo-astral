@@ -10,7 +10,7 @@ async function brevo(env, caminho, corpo) {
   } catch { console.error('Falha na conexão com o Brevo.'); return false; }
 }
 export const enviarEmail = (env, {para, assunto, texto, html, anexo}) => brevo(env, 'smtp/email', {
-  sender: {email: env.EMAIL_FROM, name: env.EMAIL_NAME || 'Vínculo Astral'}, to: [{email: para}], subject: assunto,
+  sender: {email: env.EMAIL_FROM, name: env.EMAIL_NAME || 'Vínculo Astral'}, to: [{email: para}], replyTo: {email: env.EMAIL_FROM}, subject: assunto,
   textContent: texto, ...(html && {htmlContent: html}), ...(anexo && {attachment: [anexo]})
 });
 // Só entra na lista quem marcou que quer receber avisos.
