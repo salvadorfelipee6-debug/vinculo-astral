@@ -20,6 +20,12 @@ const DIA = 86400000;
 let s = JSON.parse(localStorage.getItem(CHAVE) || '{}');
 s.r ||= {}; s.feitos ||= {}; s.textos ||= {}; s.diario ||= [];
 const salvar = () => localStorage.setItem(CHAVE, JSON.stringify(s));
+// ?ver=gratis ou ?ver=trilha mostra a área como outro plano. Só tira acesso, nunca dá.
+const ver = new URLSearchParams(location.search).get('ver');
+if (['gratis', 'trilha', 'anual'].includes(ver)) {
+  if (ver === 'anual') delete s.ver; else s.ver = ver === 'gratis' ? 0 : 1;
+  s.viuPainel = true; salvar(); history.replaceState(null, '', location.pathname + location.hash);
+}
 
 const tela = document.getElementById('tela'), modal = document.getElementById('modal'), fixos = document.getElementById('fixos'), barras = document.getElementById('barras');
 const cheio = barras.appendChild(document.createElement('i'));
@@ -80,7 +86,7 @@ function historia(telas, saida) {
   el.addEventListener('pointerup', e => { if (x !== null && Math.abs(e.clientX - x) > 60) ir(i + (e.clientX < x ? 1 : -1)); x = null; });
   ir(0);
   // A altura é o que sobra da tela abaixo do cabeçalho; assim o botão fica sempre à vista.
-  requestAnimationFrame(() => el.style.height = Math.max(430, innerHeight - tela.offsetTop - 28) + 'px');
+  requestAnimationFrame(() => el.style.height = Math.max(430, innerHeight - tela.offsetTop - (abas.hidden ? 28 : 104)) + 'px');
   return el;
 }
 
@@ -155,7 +161,8 @@ async function comprou() {
     else if (r.status === 401 && !LOCAL) { delete s.tipo; salvar(); }
   } catch {}
   plano = !pago ? 0 : s.tipo === 'clube' || s.tipo === 'admin' ? 2 : 1;
-  return pago;
+  if (s.ver != null) plano = Math.min(plano, s.ver);
+  return plano > 0;
 }
 // Quem ainda não pagou também vê a área inteira, com cadeado no que é pago.
 function livre() {
@@ -167,7 +174,7 @@ function bloquear(nivel, nome) {
   const anual = nivel === 2;
   abrirModal(h('p', {class: 'rotulo'}, `🔒 ${nome}`), h('h2', null, anual ? 'Faz parte do plano anual' : 'Faz parte da trilha'),
     h('p', null, anual ? 'Tudo da trilha e mais: jornada semanal, mapa completo, tarô, sonhos, meditações, lua e números, pós-término e diário de 21 dias. Uma etapa nova abre a cada 7 dias.'
-      : 'Os 7 passos, os planos de 7 e 21 dias, a ajuda com as mensagens, o cadastro de pessoas e o céu da semana, do mês e do ano.'),
+      : 'Os 7 passos, os planos de 7 e 21 dias, a ajuda com as mensagens, o cadastro dos seus vínculos e o céu da semana, do mês e do ano.'),
     h('p', null, h('b', null, anual ? 'R$ 118,80 por ano.' : 'R$ 27,90, uma vez só.'), ' 7 dias para pedir reembolso.'),
     botao(anual ? 'Assinar o plano anual' : 'Liberar a trilha', () => { evento('checkout'); location.href = anual ? CHECKOUT_ANUAL : CHECKOUT; }, 'principal'),
     botao('Já comprei', () => { modal.close(); jaComprei(); }));
@@ -214,17 +221,45 @@ function nascimento() {
   mostrar(titulo('Quando você nasceu?'), h('form', {onsubmit: e => { e.preventDefault(); Object.assign(s, {data: data.value, hora: hora.value, cidade: Number(cidade.value)}); salvar(); mapa(); }},
     h('label', null, 'Data'), data, h('label', null, 'Hora, se souber'), hora, h('label', null, 'Capital mais próxima da sua cidade'), cidade, h('button', {class: 'principal'}, 'Calcular meu mapa')));
 }
+// A roda do mapa: os 12 signos e onde cada ponto caiu. Com ascendente, ele fica à esquerda.
+function roda(n) {
+  const base = n.asc ? n.asc.lon : 0;
+  const xy = (lon, r) => { const a = (180 + lon - base) * Math.PI / 180; return [(150 + r * Math.cos(a)).toFixed(1), (150 - r * Math.sin(a)).toFixed(1)]; };
+  const signos = SIGN_GLYPHS.map((g, i) => { const [x1, y1] = xy(i * 30, 108), [x2, y2] = xy(i * 30, 144), [x, y] = xy(i * 30 + 15, 126); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><text x="${x}" y="${y}">${g}</text>`; }).join('');
+  // Pontos próximos descem um degrau para não ficarem um sobre o outro.
+  let antes = -99, degrau = 0;
+  const pontos = [['☉', n.sun], ['☽', n.moon], ['♀', n.venus], ['♂', n.mars], ['AC', n.asc]].filter(q => q[1]).sort((p, q) => p[1].lon - q[1].lon).map(([g, p]) => {
+    degrau = p.lon - antes < 14 ? (degrau + 1) % 3 : 0; antes = p.lon;
+    const [x, y] = xy(p.lon, 86 - degrau * 22), [mx, my] = xy(p.lon, 108), [nx, ny] = xy(p.lon, 100);
+    return `<line class="marca" x1="${nx}" y1="${ny}" x2="${mx}" y2="${my}"/><circle cx="${x}" cy="${y}" r="11"/><text class="ponto" x="${x}" y="${y}">${g}\uFE0E</text>`;
+  }).join('');
+  const el = h('div', {class: 'roda'});
+  el.innerHTML = `<svg viewBox="0 0 300 300" role="img" aria-label="Desenho do seu mapa astral"><circle cx="150" cy="150" r="144"/><circle cx="150" cy="150" r="108"/>${signos}${pontos}</svg>`;
+  return el;
+}
+const ELEMENTOS = [['Fogo', 'ação e impulso'], ['Terra', 'segurança e constância'], ['Ar', 'conversa e ideias'], ['Água', 'emoção e intuição']];
 function mapa() {
+  (s.visto ||= {}).mapa ||= Date.now(); salvar();
   const n = natal(s.data, s.hora, CAPITAIS[s.cidade]);
-  const item = (rotulo, p, i) => cartao(h('b', null, `${SIGN_GLYPHS[p.idx]} ${rotulo} em ${SIGN_NAMES[p.idx]}`), h('p', null, SIGNOS[p.idx][i] + '.'));
+  const pontos = [n.sun, n.moon, n.venus, n.mars, n.asc].filter(Boolean);
+  const conta = ELEMENTOS.map((_, e) => pontos.filter(p => p.idx % 4 === e).length), forte = conta.indexOf(Math.max(...conta));
+  const capitulo = (i, rotulo, titulo, p, k) => [h('p', {class: 'rotulo'}, `Capítulo ${i} · ${rotulo}`), h('span', {class: 'glifo', 'aria-hidden': 'true'}, SIGN_GLYPHS[p.idx]), h('h2', null, `${titulo} em ${SIGN_NAMES[p.idx]}`), h('p', {class: 'grande'}, `Você é ${k === 0 ? SIGNOS[p.idx][0] : 'alguém que ' + SIGNOS[p.idx][k]}.`)];
   evento('mapa');
-  mostrar(titulo('Seu mapa', 'Leitura astrológica, para refletir. Não prevê o que vai acontecer.'),
-    item('Sol', n.sun, 0), item('Lua', n.moon, 1), item('Vênus', n.venus, 2),
-    n.asc ? item('Ascendente', n.asc, 0) : h('p', {class: 'suave'}, 'Com a hora de nascimento, aparece também o ascendente.'),
-    cartao(h('h2', null, 'E quando ele esfria?'), h('p', null, 'O mapa fala de você. Para entender esse vai e volta, preciso saber o que acontece entre vocês.'),
-      principal('Quero entender o que acontece', oferta)),
-    plano === 0 && botao('Ver tudo o que tem na área', livre),
-    botao('Corrigir meus dados', nascimento, 'link'));
+  const frase = (i, rotulo, titulo, p, texto) => [h('p', {class: 'rotulo'}, `Capítulo ${i} · ${rotulo}`), h('span', {class: 'glifo', 'aria-hidden': 'true'}, SIGN_GLYPHS[p.idx]), h('h2', null, `${titulo} em ${SIGN_NAMES[p.idx]}`), h('p', {class: 'grande'}, texto)];
+  const telas = [
+    [h('p', {class: 'rotulo'}, 'Seu mapa'), roda(n), h('p', {class: 'suave'}, '☉ Sol · ☽ Lua · ♀ Vênus · ♂ Marte' + (n.asc ? ' · AC ascendente' : '')), h('p', {class: 'suave'}, 'Passe para o lado: cada capítulo explica uma parte.')],
+    frase(1, 'quem você é', 'Sol', n.sun, `No jeito de se mostrar, você é ${SIGNOS[n.sun.idx][0]}.`),
+    frase(2, 'o que você sente', 'Lua', n.moon, `Por dentro, você ${SIGNOS[n.moon.idx][1]}.`),
+    frase(3, 'como você ama', 'Vênus', n.venus, `No amor, você ${SIGNOS[n.venus.idx][2]}.`),
+    frase(4, 'quando dói', 'Marte', n.mars, `Quando algo aperta, você ${SIGNOS[n.mars.idx][3]}.`),
+    n.asc && frase(5, 'como chega', 'Ascendente', n.asc, `Quem acaba de te conhecer te vê ${SIGNOS[n.asc.idx][0]}.`),
+    [h('p', {class: 'rotulo'}, 'Seus elementos'), h('h2', null, `Predomina ${ELEMENTOS[forte][0]}: ${ELEMENTOS[forte][1]}`), h('div', {class: 'elementos'}, ELEMENTOS.map(([nome], e) => h('p', null, h('span', null, nome), h('i', null, h('b', {style: `width:${conta[e] / pontos.length * 100}%`})), h('small', null, String(conta[e]))))),
+      !n.asc && h('p', {class: 'suave'}, 'Com a hora de nascimento, aparece também o ascendente.')],
+    [h('p', {class: 'rotulo'}, 'Próximo passo'), h('h2', null, plano ? 'Agora veja o seu dia' : 'E quando ele esfria?'), h('p', null, plano ? 'O mapa fala de você. O Início mostra o que fazer hoje.' : 'O mapa fala de você. Para entender esse vai e volta, preciso saber o que acontece entre vocês.'),
+      plano ? principal('Ir para o meu caminho', () => ir('hoje')) : [principal('Ver o que fazer agora', livre), botao('Quero entender o que acontece', oferta)],
+      botao('Corrigir meus dados de nascimento', nascimento, 'link'), h('p', {class: 'suave'}, 'Leitura astrológica, para refletir. Não prevê o que vai acontecer.')]
+  ].filter(Boolean);
+  mostrar(historia(telas));
 }
 async function oferta() {
   if (await comprou()) return inicio();
@@ -405,9 +440,9 @@ function painel() {
       botao('Apagar tudo deste aparelho', () => { if (confirm('Apagar suas respostas deste aparelho?')) { localStorage.removeItem(CHAVE); location.reload(); } }, 'link')));
 }
 // ---------- A área ----------
-const area = criarArea({h, botao, principal, cartao, mostrar, s, salvar, anotar, celular, painel: () => ir('trilha'), lembrete, ouvir, percurso: () => ir('eu'), travar, plano: () => plano, bloquear, meuMapa: () => s.data ? mapa() : nascimento()});
+const area = criarArea({h, botao, principal, cartao, mostrar, s, salvar, anotar, celular, painel: () => ir('trilha'), lembrete, ouvir, percurso: () => ir('eu'), travar, plano: () => plano, bloquear, meuMapa: () => s.data ? mapa() : nascimento(), abrirModal: (...n) => abrirModal(...n), fecharModal: () => modal.close()});
 function ir(nome) {
-  if (plano < (PRECISA[nome] || 0)) return bloquear(PRECISA[nome], {pessoas: 'Pessoas', conversa: 'Conversa', trilha: 'Trilha', eu: 'Meu percurso'}[nome]);
+  if (plano < (PRECISA[nome] || 0)) return bloquear(PRECISA[nome], {pessoas: 'Vínculos', conversa: 'Conversa', trilha: 'Trilha', eu: 'Meu percurso'}[nome]);
   abas.dataset.atual = nome;
   ({hoje: area.hoje, pessoas: area.pessoas, conversa: () => area.conversa(), ceu: () => area.ceuTela(), trilha: painel, eu: () => percurso()})[nome]();
 }
@@ -547,8 +582,14 @@ function comecar() {
   comprou().then(pago => pago ? (s.pin ? trancada(inicio) : inicio()) : DIRETA ? oferta() : s.viuPainel ? livre() : s.data ? mapa() : nascimento());
 }
 await aceitarConvite();
+// Céu de fundo: estrelas que piscam e, de vez em quando, uma cadente (ideia do Meteors, do Magic UI).
+const fundo = document.getElementById('ceu-fundo');
+const ponto = (tag, estilo) => { const el = fundo.appendChild(document.createElement(tag)); el.style.cssText = estilo; };
+for (let i = 0; i < 70; i++) ponto('i', `left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${1 + Math.random() * 2}px;animation-delay:-${Math.random() * 6}s;animation-duration:${3 + Math.random() * 4}s`);
+for (let i = 0; i < 4; i++) ponto('b', `left:${25 + Math.random() * 75}%;top:${Math.random() * 40}%;animation-delay:${i * 3.5 + Math.random() * 2}s`);
 const token = new URLSearchParams(location.hash.slice(1)).get('acesso');
 if (token) {
+  delete s.ver;
   history.replaceState(null, '', location.pathname + location.search);
   fetch('/api/session', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token})})
     .then(r => r.ok ? comprou().then(() => { s.entrou = true; salvar(); inicio(); }) : jaComprei('Esse link já foi usado ou venceu. Peça outro.'))

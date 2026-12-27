@@ -89,9 +89,9 @@ export function criarPessoas({h, botao, principal, cartao, mostrar, s, salvar, o
   // ---------- Perfil ----------
   function pessoas() {
     aqui();
-    mostrar(h('h1', null, 'Pessoas'), h('p', {class: 'suave'}, 'Quem você está acompanhando. Fica só neste aparelho.'),
+    mostrar(h('h1', null, 'Seus vínculos'), h('p', {class: 'suave'}, 'Quem você está acompanhando. Fica só neste aparelho.'),
       lista().map(p => { const n = numeros(p.id); return h('button', {type: 'button', class: 'linha-pessoa', onclick: () => perfil(p.id)}, avatar(p), h('span', null, h('b', null, p.nome), h('small', null, `${p.estado || 'Sem situação'} · ${n.sumiu} sumiço(s) no mês`)), h('em', null, '›')); }),
-      principal('Adicionar pessoa', () => editar()), botao('Meu percurso', percurso), botao('Baixar meu histórico', exportar, 'link'));
+      principal('Adicionar vínculo', () => editar()), botao('Meu percurso', percurso), botao('Baixar meu histórico', exportar, 'link'));
   }
   function caminhos(p) {
     const n = numeros(p.id), parar = n.sumiu >= 3 || p.estado === 'Encerrado';
