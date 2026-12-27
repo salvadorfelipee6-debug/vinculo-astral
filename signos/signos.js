@@ -4,6 +4,7 @@ import {natal, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
 import * as ceu from '../experiencia/ceu.js';
 import {h, estado, guardar, planoAtual, ceuDeFundo} from '../experiencia/base.js';
 import {combinar, SLUG, ELEMENTO} from './dados.js';
+import {blocoAreas} from './areas.js';
 
 const tela = document.getElementById('tela'), q = new URLSearchParams(location.search);
 const g = i => SIGN_GLYPHS[i];
@@ -33,7 +34,7 @@ function orbita(tocar) {
 function detalhe() {
   if (com < 0) return h('div', {class: 'bloco convite-toque'}, h('h2', null, 'Toque em um signo'), h('p', {class: 'suave'}, `Veja o que acontece entre ${SIGN_NAMES[eu]} e cada um dos doze.`));
   const c = combinar(eu, com), volta = combinar(com, eu);
-  return h('article', {class: 'cartao combina'}, h('p', {class: 'rotulo'}, `${g(eu)} ${SIGN_NAMES[eu]} com ${g(com)} ${SIGN_NAMES[com]}`),
+  return [blocoAreas(h, eu, com, plano >= 1, () => { location.href = '../experiencia/'; }), h('article', {class: 'cartao combina'}, h('p', {class: 'rotulo'}, `${g(eu)} ${SIGN_NAMES[eu]} com ${g(com)} ${SIGN_NAMES[com]}`),
     h('h2', null, c.titulo), h('p', {class: 'grande'}, c.resumo),
     h('h3', null, 'O que puxa'), h('p', null, c.puxa), h('h3', null, 'Onde pega'), h('p', null, c.pega),
     h('h3', null, `Como se aproximar de ${SIGN_NAMES[com]}`), h('p', null, c.chegar),
@@ -41,7 +42,7 @@ function detalhe() {
     h('h3', null, 'E do outro lado'), h('p', null, c.ve), h('p', null, `Para se aproximar de você, ajuda saber: ${volta.chegar}`),
     eu !== com && h('button', {type: 'button', onclick: () => { [eu, com] = [com, eu]; endereco(); tudo(); }}, `Ver pelo lado de ${SIGN_NAMES[com]}`),
     h('button', {type: 'button', onclick: async e => { const url = location.href, texto = `${SIGN_NAMES[eu]} com ${SIGN_NAMES[com]}: ${c.titulo}. ${c.resumo}`;
-      try { if (navigator.share) await navigator.share({text: texto, url}); else { await navigator.clipboard.writeText(`${texto} ${url}`); e.target.textContent = 'Copiado'; } } catch {} }}, 'Mandar para uma amiga'));
+      try { if (navigator.share) await navigator.share({text: texto, url}); else { await navigator.clipboard.writeText(`${texto} ${url}`); e.target.textContent = 'Copiado'; } } catch {} }}, 'Mandar para uma amiga'))];
 }
 
 const linhaDia = d => h('li', {class: d.tipo}, h('b', null, fmt(d.data, {weekday: 'short', day: '2-digit', month: '2-digit'})), h('em', null, d.titulo), h('small', null, ceu.ROTULO[d.tipo]));
@@ -77,7 +78,7 @@ function tudo() {
   if (eu == null) return escolher();
   const area = h('div', {id: 'detalhe'}, detalhe());
   const orb = orbita(i => {
-    com = i; endereco(); area.replaceChildren(detalhe());
+    com = i; endereco(); area.replaceChildren(...[detalhe()].flat());
     orb.querySelectorAll('.no').forEach((b, k) => b.setAttribute('aria-pressed', String(k === com)));
     if (innerWidth < 900) area.scrollIntoView({behavior: 'smooth', block: 'start'});
   });

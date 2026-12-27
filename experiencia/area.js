@@ -2,6 +2,7 @@
 // a única saída é a leitura por inteligência artificial, que só acontece se ela pedir e aceitar.
 import {natal, moonSvg, SIGN_NAMES} from '../membros/astro.js';
 import * as ceu from './ceu.js';
+import {campoData, isoDe} from './base.js';
 import {criarPessoas} from './pessoas.js';
 import {criarPlanos} from './planos.js';
 import {SITUACOES, porId, lerMensagem, revisar, ATIVIDADES} from './guia.js';
@@ -90,7 +91,7 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
     if (n === 2) return null;
     return h('section', {class: 'cartao convite'}, h('p', {class: 'rotulo'}, n ? 'Quer continuar depois da trilha?' : 'Abra os cadeados'),
       h('h2', null, n ? 'Plano anual' : 'Trilha de 7 passos'),
-      h('p', {class: 'suave'}, n ? 'Jornada semanal, tarô, sonhos, meditações e mapa completo.' : 'Leitura do que vocês vivem, conversa, vínculos e os planos de 7 e 21 dias.'),
+      h('p', {class: 'suave'}, n ? 'Jornada semanal, tarô, sonhos, meditações e mapa completo.' : 'Leitura do que vocês vivem, conversa, vínculos, compatibilidade completa e os planos de 7 e 21 dias.'),
       principal(n ? 'Ver o plano anual' : 'Liberar por R$ 27,90', () => bloquear(n + 1, n ? 'Plano anual' : 'Trilha de 7 passos')));
   }
 
@@ -257,9 +258,9 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
     if (s.signos === false) return mostrar(h('h1', null, 'Sem astrologia'), h('p', null, 'Você escolheu usar sem signos. Nada fica faltando.'), principal('Ligar o céu', () => { s.signos = true; salvar(); ceuTela(); }), botao('Voltar ao início', hoje, 'link'));
     const g = signo();
     if (g == null) {
-      const data = h('input', {type: 'date', required: true, max: hojeIso(), 'aria-label': 'Data de nascimento'});
+      const data = campoData('', {required: true});
       return mostrar(h('h1', null, 'Quando você nasceu?'), h('p', {class: 'suave'}, 'É para calcular o seu signo. Fica só neste aparelho.'),
-        h('form', {onsubmit: e => { e.preventDefault(); s.data = data.value; salvar(); ceuTela(); }}, data, h('button', {class: 'principal'}, 'Ver meu céu')));
+        h('form', {onsubmit: e => { e.preventDefault(); s.data = isoDe(data.value); salvar(); ceuTela(); }}, data, h('button', {class: 'principal'}, 'Ver meu céu')));
     }
     if (periodo !== 'hoje' && plano() < 1) return bloquear(1, 'Céu da semana, do mês e do ano');
     vi('ceu');

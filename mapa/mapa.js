@@ -2,7 +2,7 @@
 // Tudo é calculado no aparelho. A data de nascimento não sai daqui.
 import {completo, aspectos, transits, natal, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
 import {CAPITAIS, SIGNOS} from '../experiencia/dados.js';
-import {h, estado, guardar, planoAtual, ceuDeFundo} from '../experiencia/base.js';
+import {h, estado, guardar, planoAtual, ceuDeFundo, campoData, isoDe} from '../experiencia/base.js';
 import {SLUG} from '../signos/dados.js';
 
 const tela = document.getElementById('tela');
@@ -18,12 +18,12 @@ const g = x => x + '\uFE0E';
 function formulario(dados) {
   const hoje = new Date().toISOString().slice(0, 10);
   const nome = h('input', {type: 'text', maxlength: 30, value: dados.nome, placeholder: 'Como quer ser chamada', 'aria-label': 'Seu nome'});
-  const data = h('input', {type: 'date', required: true, value: dados.data, max: hoje, min: '1920-01-01'});
+  const data = campoData(dados.data, {required: true});
   const hora = h('input', {type: 'time', value: dados.hora});
   const cidade = h('select', null, CAPITAIS.map((c, i) => h('option', {value: i, selected: i === (dados.cidade ?? 24)}, c.name)));
   tela.replaceChildren(h('div', {class: 'entra estreito'}, h('p', {class: 'rotulo'}, 'De graça, sem cadastro'), h('h1', null, 'Seu mapa astral'),
     h('p', {class: 'suave'}, 'Os dez planetas, o ascendente, os seus elementos e o céu de hoje sobre o seu mapa.'),
-    h('form', {class: 'cartao', onsubmit: e => { e.preventDefault(); guardar({nome: nome.value.trim() || undefined, data: data.value, hora: hora.value, cidade: Number(cidade.value)}); desenhar(); }},
+    h('form', {class: 'cartao', onsubmit: e => { e.preventDefault(); guardar({nome: nome.value.trim() || undefined, data: isoDe(data.value), hora: hora.value, cidade: Number(cidade.value)}); desenhar(); }},
       h('label', {class: 'campo'}, 'Nome (se quiser)', nome), h('label', {class: 'campo'}, 'Data de nascimento', data),
       h('label', {class: 'campo'}, 'Hora, se souber', hora), h('small', {class: 'suave'}, 'Está na certidão. Sem ela não dá para saber o ascendente nem as casas.'),
       h('label', {class: 'campo'}, 'Capital mais próxima de onde nasceu', cidade), h('button', {class: 'principal'}, 'Ver meu mapa')),

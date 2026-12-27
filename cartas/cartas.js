@@ -5,6 +5,8 @@ import {natal, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
 import {CAPITAIS, SIGNOS} from '../experiencia/dados.js';
 import {BARALHO, PERGUNTAS, PADROES, AO_VOLTAR, OBJETIVO, ELE, ELE_OPCOES, CARTAS, ORDEM, GANCHO_FINAL, IMPULSO, COM_CALMA} from './textos.js';
 import {desenho} from './arte.js';
+import {campoData, isoDe} from '../experiencia/base.js';
+import {blocoAreas} from '../signos/areas.js';
 
 const CHECKOUT = 'https://pay.kiwify.com.br/8oQROUY';
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
@@ -87,7 +89,8 @@ function leque() {
   // Parar ao chegar no botão evita que a carta troque na hora do toque.
   const virar = principal('Virar esta carta', () => escolher(ativo));
   virar.addEventListener('pointerenter', parar); virar.addEventListener('pointerdown', parar); virar.addEventListener('focus', parar);
-  mostrar(0, h('h1', null, 'Uma dessas cartas é a sua hoje'), h('p', null, 'Vamos imaginar: ele esfriou e você não sabe o que fazer.'),
+  mostrar(0, h('h1', null, 'Uma dessas cartas é a sua hoje'), h('p', null, 'Não sabemos o motivo exato de ele ter esfriado ou mudado. O que dá para ver é se vocês combinam, o que os astros dizem e se o seu comportamento pode ter pesado.'),
+    h('button', {type: 'button', class: 'atalho-par', onclick: compatibilidade}, '♡ Quer descobrir a compatibilidade do sexo dele com o seu?'),
     h('ol', {class: 'passos'}, h('li', null, 'Escolha uma carta'), h('li', null, DADOS_ANTES ? 'Conte um pouco de você' : 'Responda 4 perguntas'), h('li', null, DADOS_ANTES ? 'Veja como agir' : CURTO ? 'Vire suas 3 cartas' : 'Veja seu signo e como agir')),
     palco, h('div', {class: 'escolha'},
       h('button', {type: 'button', 'aria-label': 'Carta anterior', onclick: () => ir(ativo - 1)}, '‹ Anterior'), conta,
@@ -107,17 +110,18 @@ let voltaAsc = false; // ela saiu da leitura só para completar o ascendente
 const descobrirAsc = () => { voltaAsc = true; CURTO ? ficha(true) : campo(2); };
 // Três cartinhas do céu: o Sol abre com a data, a Lua fica para a leitura e o ascendente pisca.
 function ceu() {
-  let sol = '?';
+  let sol = '🔒';
   if (s.data) {
     const de = natal(s.data, '00:01', CAPITAIS[SAO_PAULO]).sun.idx, ate = natal(s.data, '23:59', CAPITAIS[SAO_PAULO]).sun.idx;
     sol = de === ate ? SIGN_NAMES[de] : 'na leitura';
   }
   const comAsc = s.hora && s.cidade != null;
   const mini = (nome, valor, classe, fazer) => h(fazer ? 'button' : 'div', {class: 'mini ' + classe, type: fazer && 'button', onclick: fazer}, h('small', null, nome), h('b', null, valor));
-  return h('div', {class: 'ceu'},
+  return [h('div', {class: 'ceu'},
     mini('Sol', sol, s.data ? 'aberta' : ''),
-    mini('Lua', s.data ? '🔒 na leitura' : '?', ''),
-    mini('Ascendente', comAsc ? '🔒 pronto' : s.data ? 'falta a hora' : '?', 'pisca', !comAsc && s.data ? descobrirAsc : null));
+    mini('Lua', s.data ? '🔒 na leitura' : '🔒', ''),
+    mini('Ascendente', comAsc ? '🔒 pronto' : s.data ? 'falta a hora' : '🔒', 'pisca', !comAsc && s.data ? descobrirAsc : null)),
+    !s.data && h('p', {class: 'libera'}, '🔒 Bloqueado por enquanto. Libera quando você colocar a data em que nasceu.')];
 }
 // A pergunta é a carta da frente do mesmo leque da chegada; as outras ficam foscas dos lados.
 function carta(arte, ...c) {
@@ -140,14 +144,14 @@ const voltar = i => voltaAsc && i === 2 ? (voltaAsc = false, revelar(s.vista || 
 
 // Campo de texto, data ou hora: avança no OK, no Enter ou sozinho quando fica completo.
 function escrever(i, titulo, porque, attrs, valido, guardar, extra) {
-  const entrada = h('input', attrs);
+  const entrada = attrs.nodeType ? attrs : h('input', attrs);
   const ok = h('button', {class: 'principal'}, 'OK');
   let feito = false;
   const seguir = () => { if (feito || !valido(entrada.value)) return; feito = true; guardar(entrada.value); salvar(); campo(i + 1); };
   const conferir = () => {
     ok.disabled = !valido(entrada.value);
     clearTimeout(espera);
-    if (attrs.type !== 'text' && !ok.disabled) espera = setTimeout(seguir, 1100);
+    if (entrada.type === 'time' && !ok.disabled) espera = setTimeout(seguir, 1100);
   };
   entrada.addEventListener('input', conferir);
   ok.disabled = !valido(entrada.value);
@@ -162,8 +166,8 @@ function campo(i) {
     {type: 'text', maxlength: 80, autocomplete: 'name', enterkeyhint: 'next', 'aria-label': 'Nome completo', value: s.nome || '', placeholder: 'Nome e sobrenome'},
     v => v.trim().length >= 2, v => s.nome = v.trim());
   if (i === 1) return escrever(1, `${primeiroNome()}, quando você nasceu?`, 'A data mostra onde estavam o Sol, a Lua e Vênus: é daí que sai a sua leitura.',
-    {type: 'date', min: '1920-01-01', max: hoje(), 'aria-label': 'Data de nascimento', value: s.data || ''},
-    v => v >= '1920-01-01' && v <= hoje(), v => s.data = v);
+    campoData(s.data),
+    v => !!isoDe(v), v => s.data = isoDe(v));
   if (i === 2) return escrever(2, 'Sabe a hora em que nasceu?', 'Só a hora permite calcular o ascendente, o jeito como você se mostra.',
     {type: 'time', 'aria-label': 'Hora de nascimento', value: s.hora || ''}, v => !!v, v => s.hora = v,
     escolha('opcao', 'Não sei a hora', () => { s.hora = ''; s.cidade = null; salvar(); campo(4); }));
@@ -191,18 +195,22 @@ function ficha(afinar) {
   const padrao = PADROES[s.resp[0]];
   const campoRotulado = (rotulo, el) => h('label', {class: 'campo'}, rotulo, el);
   const nome = h('input', {type: 'text', required: true, minlength: 2, maxlength: 40, autocomplete: 'given-name', value: s.nome || ''});
-  const data = h('input', {type: 'date', required: true, min: '1920-01-01', max: hoje(), value: s.data || ''});
+  const data = campoData(s.data, {required: true});
   const hora = h('input', {type: 'time', value: s.hora || ''});
   const opcoes = (lista, atual, vazio) => h('select', null, h('option', {value: ''}, vazio), lista.map((n, k) => h('option', {value: k, selected: atual === k}, n)));
   const cidade = opcoes(CAPITAIS.map(c => c.name), s.cidade, 'Não informar');
   const dele = opcoes(SIGN_NAMES, s.dele, 'Não sei');
   const idade = h('input', {type: 'checkbox', required: true, checked: !!s.adulta});
+  const mais = h('details', {open: !!(afinar || s.data)}, h('summary', null, '✦ Seu ascendente e o signo dele (opcional)'),
+    campoRotulado('Hora em que você nasceu', hora), campoRotulado('Cidade onde nasceu, para o ascendente', cidade), campoRotulado('Signo dele, para ver se vocês combinam', dele));
+  // Assim que a data fica completa, os outros campos aparecem sozinhos.
+  data.addEventListener('input', () => { if (isoDe(data.value)) mais.open = true; });
   mostrar(6, carta('sol',
     h('p', {class: 'retorno'}, 'Seu padrão apareceu'), h('h1', null, padrao.nome), h('p', null, padrao.texto),
     h('p', {class: 'porque'}, 'Agora escolho as suas 3 cartas pela data em que você nasceu. Isso fica neste aparelho.'),
     h('form', {onsubmit: e => {
       e.preventDefault();
-      s.nome = nome.value.trim(); s.data = data.value; s.hora = hora.value; s.adulta = true;
+      s.nome = nome.value.trim(); s.data = isoDe(data.value); s.hora = hora.value; s.adulta = true;
       s.cidade = hora.value && cidade.value !== '' ? Number(cidade.value) : null;
       s.dele = dele.value === '' ? null : Number(dele.value);
       if (s.dele == null) delete s.eleResp;
@@ -212,8 +220,7 @@ function ficha(afinar) {
       s.dele != null ? pergunta(PERGUNTAS.length) : embaralhar();
     }},
       campoRotulado('Como posso te chamar?', nome), campoRotulado('Quando você nasceu?', data),
-      h('details', {open: !!afinar}, h('summary', null, 'Quero afinar (opcional)'),
-        campoRotulado('Hora em que nasceu', hora), campoRotulado('Cidade, para o ascendente', cidade), campoRotulado('Signo dele', dele)),
+      mais,
       h('label', {class: 'idade'}, idade, 'Tenho 18 anos ou mais'),
       h('button', {class: 'principal'}, 'Virar minhas cartas'))),
     h('button', {type: 'button', class: 'opcao volta', onclick: () => voltaAsc ? (voltaAsc = false, revelar(s.vista || 0)) : pergunta(PERGUNTAS.length - 1)}, 'Voltar'));
@@ -237,9 +244,19 @@ function pergunta(i) {
 }
 // Um respiro antes da primeira revelação.
 function embaralhar() {
-  mostrar(11, h('h1', null, `${primeiroNome()}, abrindo o seu céu`), h('div', {class: 'mesa', 'aria-hidden': 'true'}, ['lua', 'sol', 'olho'].map(a => h('span', {class: 'face'}, desenho(a)))),
+  const pct = h('b', null, '0%'), lua = h('div', {class: 'carrega', role: 'progressbar', 'aria-label': 'Abrindo o seu céu'}, desenho('lua'), pct);
+  mostrar(11, h('h1', null, `${primeiroNome()}, abrindo o seu céu`), lua,
     h('p', {class: 'porque'}, 'Juntando a data do seu nascimento com o que você respondeu.'));
-  espera = setTimeout(() => revelar(0), 2200);
+  const inicio = Date.now();
+  relogio = setInterval(() => {
+    const n = Math.min(100, Math.round((Date.now() - inicio) / 26));
+    pct.textContent = n + '%';
+    lua.style.setProperty('--p', n);
+    if (n < 100) return;
+    clearInterval(relogio);
+    lua.classList.add('cheia');
+    espera = setTimeout(() => revelar(0), 800);
+  }, 40);
 }
 
 // ---------- 3. Revelações ----------
@@ -309,13 +326,43 @@ function agir() {
   s.vista = 3; salvar();
   const padrao = PADROES[s.resp[0]], ele = s.dele != null && ELE[s.dele];
   const bloco = (titulo, ...c) => h('div', {class: 'conselho'}, h('h2', null, titulo), ...c);
+  const seguir = () => h('button', {type: 'button', class: 'principal pulsa', onclick: oferta}, 'E se ele esfriar de novo?');
   mostrar(TOTAL, h('h1', null, `${primeiroNome()}, como agir agora`),
     bloco(`Seu padrão: ${padrao.nome.toLowerCase()}`, h('p', null, padrao.texto), h('p', null, AO_VOLTAR[s.resp[2]])),
     bloco('O que fazer', h('p', null, h('b', null, padrao.agir)), h('p', null, OBJETIVO[s.resp[3]])),
     ele && bloco(`Com ele, de ${SIGN_NAMES[s.dele]}`, h('p', null, s.eleResp === 2 ? 'Você disse que isso não parece ele. Então vá pelo que você vê, não pelo signo.' : ele.agir), h('p', {class: 'suave'}, 'Signo é uma tendência, não explica nem desculpa um sumiço.')),
-    h('p', {class: 'suave'}, 'Se existe medo, controle ou ameaça, não siga estas sugestões. Ligue 180.'),
-    principal('E se ele esfriar de novo?', oferta),
-    presente());
+    vocesDois(oferta),
+    seguir(),
+    presente(),
+    seguir());
+}
+
+// ---------- Vocês dois ----------
+const meuSigno = () => s.data ? natal(s.data, s.hora || '12:00', CAPITAIS[s.cidade ?? SAO_PAULO]).sun.idx : s.signoMeu ?? null;
+const listaSignos = (atual, rotulo) => h('select', {'aria-label': rotulo}, h('option', {value: ''}, 'Escolher'), SIGN_NAMES.map((n, k) => h('option', {value: k, selected: atual === k}, n)));
+// Depois do resultado: mostra o amor de graça e o resto com cadeado. Sem o signo dele, pergunta ali mesmo.
+function vocesDois(liberar) {
+  const meu = meuSigno();
+  if (s.dele != null) return blocoAreas(h, meu, s.dele, false, liberar);
+  const dele = listaSignos(null, 'Signo dele');
+  dele.addEventListener('change', () => { s.dele = Number(dele.value); salvar(); dele.closest('.areas').replaceWith(vocesDois(liberar)); });
+  return h('section', {class: 'areas'}, h('h2', null, 'Vocês combinam?'), h('p', null, 'Qual é o signo dele?'), dele);
+}
+// Atalho da primeira tela: os dois signos e o resultado, sem passar pelas cartas.
+function compatibilidade() {
+  const meu = listaSignos(meuSigno(), 'Seu signo'), dele = listaSignos(s.dele, 'Signo dele');
+  const saida = h('div');
+  const comprar = () => { evento('checkout'); location.href = CHECKOUT; };
+  const ver = () => {
+    if (meu.value === '' || dele.value === '') return;
+    s.signoMeu = Number(meu.value); s.dele = Number(dele.value); delete s.eleResp; salvar();
+    saida.replaceChildren(blocoAreas(h, s.signoMeu, s.dele, false, comprar), h('p', {class: 'suave'}, 'A trilha completa: R$ 27,90, uma vez só. 7 dias para pedir reembolso.'));
+  };
+  meu.addEventListener('change', ver); dele.addEventListener('change', ver);
+  mostrar(0, h('h1', null, 'Vocês combinam?'), h('p', null, 'Escolha os dois signos. O amor você vê agora, de graça.'),
+    h('label', {class: 'campo'}, 'Seu signo', meu), h('label', {class: 'campo'}, 'Signo dele', dele), saida,
+    h('button', {type: 'button', class: 'opcao', onclick: leque}, 'Virar uma carta'));
+  ver();
 }
 
 // ---------- 5. O que vem depois ----------
@@ -409,15 +456,21 @@ function conversa() {
 const amostra = () => h('div', {class: 'conselho amostra'}, h('h2', null, 'Uma amostra do que está dentro'),
   h('p', {class: 'suave'}, 'Ele volta como se nada fosse:'), h('p', {class: 'fala dele'}, 'oii, tudo bem? o que vai fazer hoje?'),
   h('p', {class: 'suave'}, 'Você pode responder:'), h('p', {class: 'fala minha'}, 'Oi! Bom falar com você. Esses dias sem resposta me deixaram confusa. Da próxima, me avisa?'),
-  h('p', null, h('b', null, 'Dá para ser leve sem fingir que não houve nada.')),
-  h('p', {class: 'suave'}, '🔒 Na trilha: e se ele pedir desculpa, falar “vamos com calma”, responder seco ou te culpar.'));
+  h('p', null, h('b', null, 'Dá para ser leve sem fingir que não houve nada.')));
+const NA_TRILHA = [
+  ['Você vê', 'O que responder quando ele pede desculpa, fala “vamos com calma”, responde seco ou te culpa. E vocês dois no amor, no trabalho, na família e na intimidade.'],
+  ['Você faz', '7 passos de uns 5 minutos, quase tudo com toques. Cola a mensagem dele para entender e revisa a sua antes de enviar.'],
+  ['Você recebe', 'Um pedido pronto para falar com ele, o seu relatório no 7º passo e um plano de 7 ou 21 dias.']
+];
 const RESUMO = [
+  ['Vocês dois', 'Amor, trabalho, família e intimidade, pelo seu signo e o dele.'],
   ['Ele mandou mensagem?', 'Cole, veja o que dá para entender e escolha uma resposta. Também revisa o que você vai mandar.'],
   ['Todo dia', 'O seu céu do dia, semana, mês e ano, como você está e uma atividade de 3 minutos.'],
   ['7 passos e o seu relatório', 'Uns 5 minutos cada, no seu ritmo, com o seu percurso guardado.']
 ];
 // Tudo o que está listado existe na trilha (experiencia/); não anunciar o que ela não entrega.
 const ENTREGA = [
+  ['Vocês dois', 'Amor, trabalho, família e intimidade.'],
   ['Ler a mensagem dele', 'O que dá para saber, o que falar e o que evitar.'],
   ['Antes de enviar', 'Revisa o seu texto e segura por dez minutos.'],
   ['Aconteceu isso', 'Dez situações com o que fazer e o que dizer.'],
@@ -432,13 +485,16 @@ function oferta() {
   s.vista = 4; salvar();
   const link = (texto, fazer) => h('button', {type: 'button', class: 'link', onclick: fazer}, texto);
   // As cartas que faltam passam sozinhas, uma legível no centro e as outras borradas.
-  const artes = ['lua', 'olho', 'no', 'sol', 'flor', 'lua', 'sol'];
+  const artes = ['flor', 'lua', 'olho', 'no', 'sol', 'flor', 'lua', 'sol'];
   const viradas = ENTREGA.map(([t, d], i) => h('div', {class: 'carta'}, face(artes[i], '🔒 falta virar', t, d)));
   let ativo = 0;
+  const comprar = texto => h('button', {type: 'button', class: 'principal pulsa', onclick: () => { evento('checkout'); location.href = CHECKOUT; }}, texto);
   mostrar(TOTAL, h('h1', null, `${primeiroNome()}, e quando ele voltar?`),
     h('p', null, 'Você já sabe o seu padrão. A trilha é para a hora em que o celular apitar.'),
     amostra(),
-    principal('Liberar a trilha · R$ 27,90', () => { evento('checkout'); location.href = CHECKOUT; }),
+    h('div', {class: 'conselho'}, h('h2', null, 'Dentro da trilha'), h('ul', {class: 'itens'}, NA_TRILHA.map(([t, d]) => h('li', null, h('b', null, t), h('span', null, d))))),
+    comprar('Liberar a trilha · R$ 27,90'),
+    vocesDois(() => { evento('checkout'); location.href = CHECKOUT; }),
     h('div', {class: 'leque viradas', 'aria-hidden': 'true'}, viradas),
     conversa(),
     h('div', {class: 'conselho'}, h('h2', null, 'O que vem nas cartas'),
@@ -448,16 +504,18 @@ function oferta() {
       h('ul', {class: 'itens'}, [['O que ele fez', '"Respondeu depois de um dia: ok."'], ['O que eu imaginei', '"Cansou de mim."'], ['O que não dá para saber', 'O motivo. Dá para ver se ele puxa assunto nos próximos dias.']].map(([t, d]) => h('li', null, h('b', null, t), h('span', null, d))))),
     h('div', {class: 'conselho'}, h('h2', null, 'Antes de pagar'),
       h('ul', {class: 'itens'}, [
-        ['Grátis', 'As 4 perguntas e as 3 cartas que você acabou de ver.'],
-        ['Pago', '7 passos de uns 5 minutos cada. O primeiro tem 12 perguntas. Você faz no seu ritmo.'],
-        ['Também incluído', 'Planos de 7 e 21 dias (um hábito por dia) e as ferramentas de mensagem, para quando ele escrever.'],
-        ['Sem signos', 'Dá para usar tudo sem astrologia.'],
+        ['Liberação imediata', 'Assim que o pagamento é aprovado. No boleto, leva até 3 dias úteis.'],
+        ['Seu signo e o dele', 'Veja tudo sobre os dois: no amor, no trabalho, na família e na intimidade. E de cada pessoa que você cadastrar.'],
+        ['7 passos guiados', 'Uns 5 minutos cada, no seu ritmo. Você entende o vai e volta e sai com o seu relatório.'],
+        ['Quando ele escrever', 'O que dá para saber pela mensagem, o que falar e o que evitar.'],
+        ['Para não agir no impulso', 'Revisão da sua mensagem e planos de 7 e 21 dias, um hábito por dia.'],
+        ['Seu céu', 'Semana, mês e ano, com os melhores dias para conversar.'],
         ['Acesso', 'Sem data para vencer e sem renovação.'],
         ['Suas anotações', 'O e-mail recupera o seu acesso. As anotações ficam neste aparelho e podem se perder se você trocar de celular ou limpar o navegador.'],
         ['Suporte', 'vinculoastralsuporte@gmail.com · resposta em até 1 dia útil.']
       ].map(([t, d]) => h('li', null, h('b', null, t), h('span', null, d))))),
     h('p', {class: 'preco'}, h('b', null, 'R$ 27,90'), 'pagamento único, sem mensalidade · Pix, boleto ou cartão'),
-    principal('Virar as cartas que faltam', () => { evento('checkout'); location.href = CHECKOUT; }),
+    comprar('Virar as cartas que faltam'),
     h('p', {class: 'suave'}, '7 dias para pedir reembolso. Para quem ainda tem contato com ele; não é terapia. Depois de pagar, entre com o e-mail usado na compra pelo link que você receber.'),
     h('div', {class: 'links'},
       link('Voltar ao meu conselho', agir),

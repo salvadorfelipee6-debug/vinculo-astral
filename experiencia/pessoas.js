@@ -2,6 +2,8 @@
 // Tudo fica no aparelho.
 import {natal, compatibility, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
 import * as ceu from './ceu.js';
+import {h as criar, campoData, isoDe} from './base.js';
+import {blocoAreas} from '../signos/areas.js';
 
 export const EVENTOS = {sumiu: 'Sumiu', voltou: 'Voltou', mensagem: 'Mandou mensagem', encontro: 'A gente se viu', carinho: 'Foi carinhoso', briga: 'Teve atrito', nota: 'Anotação'};
 const ESTADOS = ['Conhecendo', 'Ficando', 'Esfriou', 'Sumiu', 'Voltou', 'Encerrado'];
@@ -102,7 +104,7 @@ export function criarPessoas({h, botao, principal, cartao, mostrar, s, salvar, o
       bloco('Se você chamar', p.estado === 'Sumiu' ? 'Mande uma mensagem só, curta, sem cobrança, e não emende outra.' : 'Proponha algo concreto, com dia e hora.', 'se a resposta vem com data e interesse, ou só com "depois a gente vê".'),
       bloco('Se você esperar', 'Escolha um prazo, por exemplo sete dias, e marque o que vai fazer por você nesse tempo.', 'se a procura vem sem você puxar, e como você fica sem ela.'),
       bloco('Se você colocar um limite', 'Diga uma vez o que você precisa, em uma frase, e o que fará se não houver.', 'se muda a atitude, e não só a conversa.'),
-      parar && cartao(h('h2', null, 'Sinais para encerrar'), h('p', null, 'Só aparece quando precisa de algo. Promete e não cumpre. Você se sente pior depois de falar. Se há medo, ameaça ou controle, ligue 180.'))
+      parar && cartao(h('h2', null, 'Sinais para encerrar'), h('p', null, 'Só aparece quando precisa de algo. Promete e não cumpre. Você se sente pior depois de falar.'))
     ];
   }
   function perfil(id, aba = 'linha') {
@@ -128,11 +130,14 @@ export function criarPessoas({h, botao, principal, cartao, mostrar, s, salvar, o
         cartao([['Como se conheceram', p.como], ['Desde', p.desde], ['O que você gosta', p.bom], ['O que incomoda', p.ruim]].map(([t, v]) => h('p', null, h('b', null, t + ': '), v || 'não preenchido'))),
         botao('Editar perfil', () => editar(id)),
         botao('Apagar este perfil', () => { if (!confirm(`Apagar o perfil e o histórico de ${p.nome}? Não dá para desfazer.`)) return; const dele = new Set(eventos(id)); s.diario = s.diario.filter(d => !dele.has(d)); s.pessoas = s.pessoas.filter(x => x.id !== id); if (!s.pessoas.length) delete s.apelido; salvar(); pessoas(); }, 'link')];
+    } else if (aba === 'signos') {
+      corpo = meu != null && p.signo != null ? blocoAreas(criar, meu, p.signo, true)
+        : cartao(h('p', null, p.signo == null ? `Falta o signo de ${p.nome}.` : 'Falta a sua data de nascimento, na aba Céu.'), p.signo == null && botao('Colocar o signo', () => editar(id)));
     } else corpo = caminhos(p);
     mostrar(h('div', {class: 'capa'}, h('button', {type: 'button', class: 'bolha', 'aria-label': `Ver stories de ${p.nome}`, onclick: () => story(p)}, avatar(p, 'anel grande')), h('h1', null, p.nome),
         h('p', {class: 'suave'}, [p.estado, s.signos !== false && p.signo != null && SIGN_NAMES[p.signo]].filter(Boolean).join(' · '))),
       h('div', {class: 'contas'}, [[n.sumiu, 'sumiços no mês'], [n.voltou, 'voltas no mês'], [n.ha ?? '–', 'dias do último']].map(([v, t]) => h('div', null, h('b', null, String(v)), h('small', null, t)))),
-      h('div', {class: 'abas'}, [['linha', 'Linha do tempo'], ['sobre', 'Sobre'], ['caminhos', 'Caminhos']].map(([k, t]) => h('button', {type: 'button', 'aria-pressed': String(k === aba), onclick: () => perfil(id, k)}, t))),
+      h('div', {class: 'abas'}, [['linha', 'Linha do tempo'], s.signos !== false && ['signos', 'Amor e signos'], ['sobre', 'Sobre'], ['caminhos', 'Caminhos']].filter(Boolean).map(([k, t]) => h('button', {type: 'button', 'aria-pressed': String(k === aba), onclick: () => perfil(id, k)}, t))),
       corpo, aba === 'caminhos' && ouvir());
   }
   function editar(id) {
@@ -144,6 +149,7 @@ export function criarPessoas({h, botao, principal, cartao, mostrar, s, salvar, o
       h('form', {onsubmit: e => {
         e.preventDefault();
         const f = Object.fromEntries(new FormData(e.target));
+        f.nascimento = isoDe(f.nascimento);
         const novo = {...p, id: id || 'p' + Date.now(), nome: f.nome.trim(), estado: f.estado, como: f.como, desde: f.desde, bom: f.bom, ruim: f.ruim, nascimento: f.nascimento,
           signo: f.nascimento ? natal(f.nascimento, '12:00').sun.idx : f.signo === '' ? null : Number(f.signo)};
         if (!novo.nome) return;
@@ -154,7 +160,7 @@ export function criarPessoas({h, botao, principal, cartao, mostrar, s, salvar, o
       }},
         campo('Apelido', 'nome', {required: '', maxlength: 30}),
         escolha('Situação', 'estado', ESTADOS.map(x => [x, x]), p.estado || 'Conhecendo'),
-        s.signos !== false && [escolha('Signo', 'signo', [['', 'Não sei'], ...SIGN_NAMES.map((t, i) => [i, t])], p.signo), campo('Ou a data de nascimento', 'nascimento', {type: 'date'})],
+        s.signos !== false && [escolha('Signo', 'signo', [['', 'Não sei'], ...SIGN_NAMES.map((t, i) => [i, t])], p.signo), h('label', {class: 'campo'}, 'Ou a data de nascimento', campoData(p.nascimento, {name: 'nascimento', 'aria-label': null}))],
         campo('Como se conheceram', 'como'), campo('Desde quando', 'desde'), campo('O que você gosta', 'bom'), campo('O que incomoda', 'ruim'),
         h('button', {class: 'principal'}, 'Salvar')),
       botao('Voltar', pessoas, 'link'));

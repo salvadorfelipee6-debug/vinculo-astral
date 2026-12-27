@@ -6,6 +6,7 @@ import {acrescimo} from './leitura.js';
 import {desenho} from '../cartas/arte.js';
 import {criarArea} from './area.js';
 import {EVENTOS} from './pessoas.js';
+import {campoData, isoDe} from './base.js';
 import {ceuDeFundo} from './base.js';
 
 const CHECKOUT = 'https://pay.kiwify.com.br/8oQROUY';
@@ -175,7 +176,7 @@ function bloquear(nivel, nome) {
   const anual = nivel === 2;
   abrirModal(h('p', {class: 'rotulo'}, `🔒 ${nome}`), h('h2', null, anual ? 'Faz parte do plano anual' : 'Faz parte da trilha'),
     h('p', null, anual ? 'Tudo da trilha e mais: jornada semanal, mapa completo, tarô, sonhos, meditações, lua e números, pós-término e diário de 21 dias. Uma etapa nova abre a cada 7 dias.'
-      : 'Os 7 passos, os planos de 7 e 21 dias, a ajuda com as mensagens, o cadastro dos seus vínculos e o céu da semana, do mês e do ano.'),
+      : 'Os 7 passos, os planos de 7 e 21 dias, a ajuda com as mensagens, o cadastro dos seus vínculos, a compatibilidade completa (amor, trabalho, família e intimidade) e o céu da semana, do mês e do ano.'),
     h('p', null, h('b', null, anual ? 'R$ 118,80 por ano.' : 'R$ 27,90, uma vez só.'), ' 7 dias para pedir reembolso.'),
     anual && h('p', {class: 'suave'}, 'A assinatura renova a cada ano até você cancelar. No cartão parcelado há juros.'),
     botao(anual ? 'Assinar o plano anual' : 'Liberar a trilha', () => { evento('checkout'); location.href = anual ? CHECKOUT_ANUAL : CHECKOUT; }, 'principal'),
@@ -219,10 +220,10 @@ function jaComprei(aviso) {
     botao('Voltar', () => comecar(), 'link'));
 }
 function nascimento() {
-  const data = h('input', {type: 'date', required: true, value: s.data, max: new Date().toISOString().slice(0, 10)});
+  const data = campoData(s.data, {required: true});
   const hora = h('input', {type: 'time', value: s.hora});
   const cidade = h('select', null, CAPITAIS.map((c, i) => h('option', {value: i, selected: i === (s.cidade ?? 24)}, c.name)));
-  mostrar(titulo('Quando você nasceu?'), h('form', {onsubmit: e => { e.preventDefault(); Object.assign(s, {data: data.value, hora: hora.value, cidade: Number(cidade.value)}); salvar(); mapa(); }},
+  mostrar(titulo('Quando você nasceu?'), h('form', {onsubmit: e => { e.preventDefault(); Object.assign(s, {data: isoDe(data.value), hora: hora.value, cidade: Number(cidade.value)}); salvar(); mapa(); }},
     h('label', null, 'Data'), data, h('label', null, 'Hora, se souber'), hora, h('label', null, 'Capital mais próxima da sua cidade'), cidade, h('button', {class: 'principal'}, 'Calcular meu mapa')));
 }
 // O mapa tem página própria. Ela lê a mesma data de nascimento guardada aqui.
