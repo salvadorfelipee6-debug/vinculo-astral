@@ -6,6 +6,7 @@ import {acrescimo} from './leitura.js';
 import {desenho} from '../cartas/arte.js';
 import {criarArea} from './area.js';
 import {EVENTOS} from './pessoas.js';
+import {ceuDeFundo} from './base.js';
 
 const CHECKOUT = 'https://pay.kiwify.com.br/8oQROUY';
 const CHECKOUT_ANUAL = 'https://pay.kiwify.com.br/LtQ20i9';
@@ -139,7 +140,7 @@ const titulo = (t, sub) => [h('h1', null, t), sub && h('p', {class: 'suave'}, su
 
 async function api(corpo) {
   try {
-    const r = await fetch('/api/lead', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corpo)});
+    const r = await fetch('/api/lead', {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corpo)});
     return r.ok ? await r.json() : null;
   } catch { return null; }
 }
@@ -190,7 +191,7 @@ function entrada() {
       e.preventDefault();
       const r = await api({email: email.value, entrada: DIRETA ? 'direta' : 'mapa'});
       if (!r && !LOCAL) { aviso.textContent = 'Não consegui registrar agora. Tente de novo em instantes.'; return; }
-      s.entrou = true; s.lead = r?.id || null; salvar(); DIRETA ? oferta() : nascimento();
+      s.entrou = true; s.lead = r?.id || null; salvar(); DIRETA ? oferta() : s.visto?.mapa ? livre() : nascimento();
     }},
       h('label', null, 'E-mail'), email,
       h('label', null, idade, 'Tenho 18 anos ou mais'),
@@ -221,45 +222,9 @@ function nascimento() {
   mostrar(titulo('Quando você nasceu?'), h('form', {onsubmit: e => { e.preventDefault(); Object.assign(s, {data: data.value, hora: hora.value, cidade: Number(cidade.value)}); salvar(); mapa(); }},
     h('label', null, 'Data'), data, h('label', null, 'Hora, se souber'), hora, h('label', null, 'Capital mais próxima da sua cidade'), cidade, h('button', {class: 'principal'}, 'Calcular meu mapa')));
 }
-// A roda do mapa: os 12 signos e onde cada ponto caiu. Com ascendente, ele fica à esquerda.
-function roda(n) {
-  const base = n.asc ? n.asc.lon : 0;
-  const xy = (lon, r) => { const a = (180 + lon - base) * Math.PI / 180; return [(150 + r * Math.cos(a)).toFixed(1), (150 - r * Math.sin(a)).toFixed(1)]; };
-  const signos = SIGN_GLYPHS.map((g, i) => { const [x1, y1] = xy(i * 30, 108), [x2, y2] = xy(i * 30, 144), [x, y] = xy(i * 30 + 15, 126); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><text x="${x}" y="${y}">${g}</text>`; }).join('');
-  // Pontos próximos descem um degrau para não ficarem um sobre o outro.
-  let antes = -99, degrau = 0;
-  const pontos = [['☉', n.sun], ['☽', n.moon], ['♀', n.venus], ['♂', n.mars], ['AC', n.asc]].filter(q => q[1]).sort((p, q) => p[1].lon - q[1].lon).map(([g, p]) => {
-    degrau = p.lon - antes < 14 ? (degrau + 1) % 3 : 0; antes = p.lon;
-    const [x, y] = xy(p.lon, 86 - degrau * 22), [mx, my] = xy(p.lon, 108), [nx, ny] = xy(p.lon, 100);
-    return `<line class="marca" x1="${nx}" y1="${ny}" x2="${mx}" y2="${my}"/><circle cx="${x}" cy="${y}" r="11"/><text class="ponto" x="${x}" y="${y}">${g}\uFE0E</text>`;
-  }).join('');
-  const el = h('div', {class: 'roda'});
-  el.innerHTML = `<svg viewBox="0 0 300 300" role="img" aria-label="Desenho do seu mapa astral"><circle cx="150" cy="150" r="144"/><circle cx="150" cy="150" r="108"/>${signos}${pontos}</svg>`;
-  return el;
-}
-const ELEMENTOS = [['Fogo', 'ação e impulso'], ['Terra', 'segurança e constância'], ['Ar', 'conversa e ideias'], ['Água', 'emoção e intuição']];
+// O mapa tem página própria. Ela lê a mesma data de nascimento guardada aqui.
 function mapa() {
-  (s.visto ||= {}).mapa ||= Date.now(); salvar();
-  const n = natal(s.data, s.hora, CAPITAIS[s.cidade]);
-  const pontos = [n.sun, n.moon, n.venus, n.mars, n.asc].filter(Boolean);
-  const conta = ELEMENTOS.map((_, e) => pontos.filter(p => p.idx % 4 === e).length), forte = conta.indexOf(Math.max(...conta));
-  const capitulo = (i, rotulo, titulo, p, k) => [h('p', {class: 'rotulo'}, `Capítulo ${i} · ${rotulo}`), h('span', {class: 'glifo', 'aria-hidden': 'true'}, SIGN_GLYPHS[p.idx]), h('h2', null, `${titulo} em ${SIGN_NAMES[p.idx]}`), h('p', {class: 'grande'}, `Você é ${k === 0 ? SIGNOS[p.idx][0] : 'alguém que ' + SIGNOS[p.idx][k]}.`)];
-  evento('mapa');
-  const frase = (i, rotulo, titulo, p, texto) => [h('p', {class: 'rotulo'}, `Capítulo ${i} · ${rotulo}`), h('span', {class: 'glifo', 'aria-hidden': 'true'}, SIGN_GLYPHS[p.idx]), h('h2', null, `${titulo} em ${SIGN_NAMES[p.idx]}`), h('p', {class: 'grande'}, texto)];
-  const telas = [
-    [h('p', {class: 'rotulo'}, 'Seu mapa'), roda(n), h('p', {class: 'suave'}, '☉ Sol · ☽ Lua · ♀ Vênus · ♂ Marte' + (n.asc ? ' · AC ascendente' : '')), h('p', {class: 'suave'}, 'Passe para o lado: cada capítulo explica uma parte.')],
-    frase(1, 'quem você é', 'Sol', n.sun, `No jeito de se mostrar, você é ${SIGNOS[n.sun.idx][0]}.`),
-    frase(2, 'o que você sente', 'Lua', n.moon, `Por dentro, você ${SIGNOS[n.moon.idx][1]}.`),
-    frase(3, 'como você ama', 'Vênus', n.venus, `No amor, você ${SIGNOS[n.venus.idx][2]}.`),
-    frase(4, 'quando dói', 'Marte', n.mars, `Quando algo aperta, você ${SIGNOS[n.mars.idx][3]}.`),
-    n.asc && frase(5, 'como chega', 'Ascendente', n.asc, `Quem acaba de te conhecer te vê ${SIGNOS[n.asc.idx][0]}.`),
-    [h('p', {class: 'rotulo'}, 'Seus elementos'), h('h2', null, `Predomina ${ELEMENTOS[forte][0]}: ${ELEMENTOS[forte][1]}`), h('div', {class: 'elementos'}, ELEMENTOS.map(([nome], e) => h('p', null, h('span', null, nome), h('i', null, h('b', {style: `width:${conta[e] / pontos.length * 100}%`})), h('small', null, String(conta[e]))))),
-      !n.asc && h('p', {class: 'suave'}, 'Com a hora de nascimento, aparece também o ascendente.')],
-    [h('p', {class: 'rotulo'}, 'Próximo passo'), h('h2', null, plano ? 'Agora veja o seu dia' : 'E quando ele esfria?'), h('p', null, plano ? 'O mapa fala de você. O Início mostra o que fazer hoje.' : 'O mapa fala de você. Para entender esse vai e volta, preciso saber o que acontece entre vocês.'),
-      plano ? principal('Ir para o meu caminho', () => ir('hoje')) : [principal('Ver o que fazer agora', livre), botao('Quero entender o que acontece', oferta)],
-      botao('Corrigir meus dados de nascimento', nascimento, 'link'), h('p', {class: 'suave'}, 'Leitura astrológica, para refletir. Não prevê o que vai acontecer.')]
-  ].filter(Boolean);
-  mostrar(historia(telas));
+  evento('mapa'); location.href = '../mapa/';
 }
 async function oferta() {
   if (await comprou()) return inicio();
@@ -579,14 +544,10 @@ document.getElementById('sair').onclick = () => location.replace('https://www.go
 
 function comecar() {
   if (!s.entrou) return comprou().then(pago => pago ? (s.entrou = true, salvar(), inicio()) : entrada());
-  comprou().then(pago => pago ? (s.pin ? trancada(inicio) : inicio()) : DIRETA ? oferta() : s.viuPainel ? livre() : s.data ? mapa() : nascimento());
+  comprou().then(pago => pago ? (s.pin ? trancada(inicio) : inicio()) : DIRETA ? oferta() : s.data ? livre() : nascimento());
 }
 await aceitarConvite();
-// Céu de fundo: estrelas que piscam e, de vez em quando, uma cadente (ideia do Meteors, do Magic UI).
-const fundo = document.getElementById('ceu-fundo');
-const ponto = (tag, estilo) => { const el = fundo.appendChild(document.createElement(tag)); el.style.cssText = estilo; };
-for (let i = 0; i < 70; i++) ponto('i', `left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${1 + Math.random() * 2}px;animation-delay:-${Math.random() * 6}s;animation-duration:${3 + Math.random() * 4}s`);
-for (let i = 0; i < 4; i++) ponto('b', `left:${25 + Math.random() * 75}%;top:${Math.random() * 40}%;animation-delay:${i * 3.5 + Math.random() * 2}s`);
+ceuDeFundo();
 const token = new URLSearchParams(location.hash.slice(1)).get('acesso');
 if (token) {
   delete s.ver;

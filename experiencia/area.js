@@ -51,7 +51,8 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
   const GRUPOS = [
     [0, 'Aberto para você', '', 'Grátis', [
       ['☽', 'Céu de hoje', 'O clima do seu signo', () => ceuTela('hoje')],
-      ['✦', 'Meu mapa', 'Sol, Lua e Vênus', () => meuMapa()],
+      ['✦', 'Meu mapa', 'A roda completa', () => meuMapa()],
+      ['♡', 'Meu signo', 'Com quem combina', () => { location.href = '../signos/'; }],
       ['✶', 'Cartas', 'Vire uma carta', () => { location.href = '../cartas/'; }],
       ['◔', 'Esperar 10 min', 'Antes de mandar', esperar]]],
     [1, 'Sua trilha', 'Pagamento único.', 'R$ 27,90', [
@@ -65,7 +66,7 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
       ['★', 'Meu percurso', 'Conquistas e diário', () => percurso()]]],
     [2, 'Plano anual', 'Uma etapa nova abre a cada 7 dias.', 'R$ 118,80 por ano', [
       ['❖', 'Jornada semanal', 'Uma etapa por vez', noAnual('jornada')],
-      ['✺', 'Mapa completo', 'Seu mapa em detalhe', noAnual('mapa')],
+      ['✺', 'Mapa completo', 'Todos os planetas e aspectos', () => meuMapa()],
       ['♠', 'Tarô', 'Três cartas', noAnual('taro')],
       ['☁', 'Sonhos', 'O que significam', noAnual('sonhos')],
       ['♪', 'Meditar', 'Voz e sons', noAnual('sons')],
@@ -82,7 +83,7 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
   const grupo = ([min, titulo, nota, preco, itens]) => h('section', {class: 'bloco'},
     h('h2', null, titulo, h('span', {class: plano() < min ? 'selo-plano' : 'selo-plano tem'}, plano() < min ? `🔒 ${preco}` : '✓ liberado')),
     nota && h('p', {class: 'suave'}, nota),
-    h('div', {class: 'modulos'}, itens.map(i => modulo(min, i))));
+    h('div', {class: itens.length === 5 ? 'modulos cinco' : 'modulos'}, itens.map(i => modulo(min, i))));
 
   function convite() {
     const n = plano();

@@ -201,3 +201,4 @@ main .aviso-ver button.link{display:inline;margin:0;background:none;border:0;col
 .glifo{display:block;font:64px/1.2 "Segoe UI Symbol",serif;color:var(--ouro)}
 .elementos p{display:grid;grid-template-columns:56px 1fr 20px;gap:10px;align-items:center;margin:8px 0;text-align:left;font-size:14px}
 .elementos i{height:9px;border-radius:9px;background:#ffffff1f;overflow:hidden}.elementos b{display:block;height:100%;background:linear-gradient(90deg,var(--rosa),var(--ouro))}
+.modulos.cinco{grid-template-columns:repeat(5,1fr)}

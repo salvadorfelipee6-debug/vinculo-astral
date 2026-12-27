@@ -22,7 +22,13 @@ function moonLon(jd) {
 const ORBITS = {
   venus: [[.72333566,.0000039],[.00677672,-.00004107],[3.39467605,-.0007889],[181.9790995,58517.81538729],[131.60246718,.00268329],[76.67984255,-.27769418]],
   earth: [[1.00000261,.00000562],[.01671123,-.00004392],[-.00001531,-.01294668],[100.46457166,35999.37244981],[102.93768193,.32327364],[0,0]],
-  mars: [[1.52371034,.00001847],[.0933941,.00007882],[1.84969142,-.00813131],[-4.55343205,19140.30268499],[-23.94362959,.44441088],[49.55953891,-.29257343]]
+  mars: [[1.52371034,.00001847],[.0933941,.00007882],[1.84969142,-.00813131],[-4.55343205,19140.30268499],[-23.94362959,.44441088],[49.55953891,-.29257343]],
+  mercury: [[.38709927,.00000037],[.20563593,.00001906],[7.00497902,-.00594749],[252.2503235,149472.67411175],[77.45779628,.16047689],[48.33076593,-.12534081]],
+  jupiter: [[5.202887,-.00011607],[.04838624,-.00013253],[1.30439695,-.00183714],[34.39644051,3034.74612775],[14.72847983,.21252668],[100.47390909,.20469106]],
+  saturn: [[9.53667594,-.0012506],[.05386179,-.00050991],[2.48599187,.00193609],[49.95424423,1222.49362201],[92.59887831,-.41897216],[113.66242448,-.28867794]],
+  uranus: [[19.18916464,-.00196176],[.04725744,-.00004397],[.77263783,-.00242939],[313.23810451,428.48202785],[170.9542763,.40805281],[74.01692503,.04240589]],
+  neptune: [[30.06992276,.00026291],[.00859048,.00005105],[1.77004347,.00035372],[-55.12002969,218.45945325],[44.96476227,-.32241464],[131.78422574,-.00508664]],
+  pluto: [[39.48211675,-.00031596],[.2488273,.0000517],[17.14001206,.00004818],[238.92903833,145.20780515],[224.06891629,-.04062942],[110.30393684,-.01183482]]
 };
 function heliocentric(name, T) {
   const [a, e, i, L, peri, node] = ORBITS[name].map(([v, rate]) => v + rate * T);
@@ -65,6 +71,28 @@ export function natal(date, time, city) {
     venus: place(planetLon(jd, 'venus')), mars: place(planetLon(jd, 'mars')),
     asc: time && city ? place(ascLon(jd, city.lat, city.lon)) : null
   };
+}
+// O mapa inteiro, para a página do mapa: os dez pontos, o ascendente e o meio do céu.
+export function completo(date, time, city) {
+  const base = natal(date, time, city);
+  const [y, m, d] = date.split('-').map(Number), [hh, mm] = (time || '12:00').split(':').map(Number);
+  const jd = toUtc(y, m, d, hh, mm, zoneOf(city)) / 86400000 + 2440587.5;
+  const mais = Object.fromEntries(['mercury', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'].map(n => [n, place(planetLon(jd, n))]));
+  let mc = null;
+  if (time && city) {
+    const T = (jd - 2451545) / 36525, lst = norm(280.46061837 + 360.98564736629 * (jd - 2451545) + 0.000387933 * T * T + city.lon) * RAD;
+    mc = place(Math.atan2(Math.sin(lst), Math.cos(lst) * Math.cos(23.43929 * RAD)) / RAD);
+  }
+  return {...base, ...mais, mc};
+}
+// Ângulos entre os planetas do próprio mapa, com a folga usual de cada um.
+export function aspectos(mapa, nomes) {
+  const tipos = [[0, 8, 'conjunção'], [60, 4, 'sextil'], [90, 6, 'quadratura'], [120, 6, 'trígono'], [180, 8, 'oposição']], out = [];
+  nomes.forEach((a, i) => nomes.slice(i + 1).forEach(b => {
+    const gap = Math.abs(((mapa[a].lon - mapa[b].lon + 540) % 360) - 180);
+    for (const [angulo, folga, tipo] of tipos) if (Math.abs(gap - angulo) <= folga) out.push({a, b, tipo, orbe: Math.abs(gap - angulo)});
+  }));
+  return out.sort((x, y) => x.orbe - y.orbe);
 }
 // Aspectos entre o céu de um dia e o mapa de nascimento, do mais exato ao mais folgado.
 export function transits(birth, sky) {
