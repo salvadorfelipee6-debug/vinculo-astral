@@ -1,4 +1,4 @@
-import {json, now, randomToken, hash, sameOrigin, allow, entitlement} from '../_shared.js';
+import {json, now, randomToken, hash, sameOrigin, allow} from '../_shared.js';
 import {emailLigado, enviarEmail} from '../_email.js';
 const generic = 'Se houver acesso para esse e-mail, enviaremos um link.';
 export async function onRequestPost(context) {
@@ -23,9 +23,8 @@ async function sendLogin(request,env,email) {
     await env.DB.prepare('INSERT INTO login_links(token_hash,member_id,expires_at,created_at) VALUES(?,?,?,?)').bind(await hash(token),member.id,t+600,t).run();
     const local=env.LOCAL_EMAIL_PREVIEW==='1' && ['localhost','127.0.0.1','::1'].includes(new URL(request.url).hostname);
     let origin; try { origin=local?new URL(request.url).origin:new URL(env.APP_ORIGIN).origin; if(!local && new URL(origin).protocol!=='https:') return; } catch { return; }
-    // Quem comprou só a trilha vai direto para ela; o clube segue para a área de membros.
-    const destino=(await entitlement(env,member)).plan==='entrada'?'/experiencia/':'/membros/';
-    const link=new URL(destino,origin); link.hash='acesso='+token;
+    // Todos entram na mesma área; o conteúdo extra do anual é aberto por dentro dela.
+    const link=new URL('/experiencia/',origin); link.hash='acesso='+token;
     if (local) console.log('LINK DE ACESSO LOCAL:',link.toString());
     else if (emailLigado(env)) await enviarEmail(env, {para: email, assunto: 'Seu acesso ao Vínculo Astral', texto: `Seu link de acesso, válido por 10 minutos e para um único uso:\n\n${link.toString()}\n\nSe não solicitou, ignore esta mensagem.`});
   }

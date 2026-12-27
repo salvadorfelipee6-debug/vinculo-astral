@@ -145,7 +145,11 @@ async function aceitarConvite() {
 }
 async function comprou() {
   if ((LOCAL && s.pagoTeste) || convidada()) return true;
-  try { const r = await fetch('/api/session'); return r.ok && (await r.json()).access?.level >= 1; } catch { return false; }
+  try {
+    const r = await fetch('/api/session'); if (!r.ok) return false;
+    const {access} = await r.json(); s.tipo = access?.plan; salvar();
+    return access?.level >= 1;
+  } catch { return false; }
 }
 
 // ---------- Entrada ----------
@@ -523,7 +527,7 @@ const token = new URLSearchParams(location.hash.slice(1)).get('acesso');
 if (token) {
   history.replaceState(null, '', location.pathname + location.search);
   fetch('/api/session', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token})})
-    .then(r => r.ok ? (s.entrou = true, salvar(), inicio()) : jaComprei('Esse link já foi usado ou venceu. Peça outro.'))
+    .then(r => r.ok ? comprou().then(() => { s.entrou = true; salvar(); inicio(); }) : jaComprei('Esse link já foi usado ou venceu. Peça outro.'))
     .catch(() => jaComprei('Sem conexão. Peça o link de novo.'));
 } else if (new URLSearchParams(location.search).has('comprei')) comprou().then(pago => pago ? (s.entrou = true, salvar(), inicio()) : jaComprei());
 else comecar();

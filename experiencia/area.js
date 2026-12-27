@@ -53,6 +53,7 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
       gente.fileira(), nivel(),
       proximo && cartao(h('p', {class: 'rotulo'}, 'Comece por aqui'), h('h2', null, `Passo ${proximo} de 7`), h('p', {class: 'suave'}, 'A trilha mostra o seu padrão. Os planos criam o hábito do dia. A conversa é para quando chegar mensagem.'), principal('Continuar a trilha', painel)),
       planos.chamada(),
+      (s.tipo === 'clube' || s.tipo === 'admin') && cartao(h('p', {class: 'rotulo'}, 'Só no plano anual'), h('h2', null, 'Jornada semanal, Mapa e Explorar'), principal('Abrir o conteúdo do anual', () => { location.href = '../membros/'; })),
       cartao(h('h2', null, p ? `Chegou mensagem de ${p.nome}?` : 'Chegou mensagem?'), h('p', {class: 'suave'}, 'Veja o que dá para entender e como responder.'), principal('Ler a mensagem', () => conversa('dele'))),
       h('div', {class: 'grade dois'}, botao('Revisar o que vou mandar', () => conversa('minha'), 'atalho'), botao('Aconteceu isso', () => conversa('guia'), 'atalho'),
         botao('Esperar 10 minutos', () => document.getElementById('esperar').click(), 'atalho'), botao('Anotar o que aconteceu', () => p ? gente.perfil(p.id) : gente.editar(), 'atalho')),
