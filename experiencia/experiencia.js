@@ -224,7 +224,7 @@ function nascimento() {
   const hora = h('input', {type: 'time', value: s.hora});
   const cidade = h('select', null, CAPITAIS.map((c, i) => h('option', {value: i, selected: i === (s.cidade ?? 24)}, c.name)));
   mostrar(titulo('Quando você nasceu?'), h('form', {onsubmit: e => { e.preventDefault(); Object.assign(s, {data: isoDe(data.value), hora: hora.value, cidade: Number(cidade.value)}); salvar(); mapa(); }},
-    h('label', null, 'Data'), data, h('label', null, 'Hora, se souber'), hora, h('label', null, 'Capital mais próxima da sua cidade'), cidade, h('button', {class: 'principal'}, 'Calcular meu mapa')));
+    h('label', null, 'Data'), data, h('label', null, 'Hora, se souber'), hora, h('label', null, 'Capital mais próxima da sua cidade'), cidade, h('button', {class: 'principal'}, 'Calcular meu mapa')), botao('Já comprei', () => jaComprei(), 'link'));
 }
 // O mapa tem página própria. Ela lê a mesma data de nascimento guardada aqui.
 function mapa() {
@@ -547,7 +547,8 @@ document.getElementById('ajuda').onclick = () => abrirModal(h('h2', null, 'Ajuda
 document.getElementById('sair').onclick = () => location.replace('https://www.google.com/');
 
 function comecar() {
-  if (!s.entrou) return comprou().then(pago => pago ? (s.entrou = true, salvar(), inicio()) : entrada());
+  // O painel abre sem cadastro: primeiro o resultado, o e-mail vem depois, para ver o resto.
+  if (!s.entrou) return comprou().then(pago => pago ? (s.entrou = true, salvar(), inicio()) : DIRETA ? entrada() : s.data ? livre() : nascimento());
   comprou().then(pago => pago ? (s.pin ? trancada(inicio) : inicio()) : DIRETA ? oferta() : s.data ? livre() : nascimento());
 }
 await aceitarConvite();

@@ -15,6 +15,9 @@ const FLUXO = new URLSearchParams(location.search).get('fluxo') || 'd';
 const DADOS_ANTES = FLUXO === 'a', CURTO = !DADOS_ANTES && FLUXO !== 'b';
 
 let s = JSON.parse(localStorage.getItem(CHAVE) || '{}');
+// Link curto de divulgação (/dele/leao): já chega com o signo dele marcado.
+const vindo = ['aries', 'touro', 'gemeos', 'cancer', 'leao', 'virgem', 'libra', 'escorpiao', 'sagitario', 'capricornio', 'aquario', 'peixes'].indexOf(new URLSearchParams(location.search).get('dele'));
+if (vindo >= 0) { s.dele = vindo; localStorage.setItem(CHAVE, JSON.stringify(s)); }
 const salvar = () => localStorage.setItem(CHAVE, JSON.stringify(s));
 const tela = document.getElementById('tela'), barras = document.getElementById('barras'), modal = document.getElementById('modal');
 

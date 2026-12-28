@@ -62,6 +62,11 @@ function toUtc(y, m, d, hh, mm, zone) {
   const offset = at => { const p = Object.fromEntries(format.formatToParts(at).map(x => [x.type, Number(x.value)])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - at; };
   return local - offset(local - offset(local));
 }
+// Data juliana do nascimento, no fuso da capital.
+export function julian(date, time, city) {
+  const [y, m, d] = date.split('-').map(Number), [hh, mm] = (time || '12:00').split(':').map(Number);
+  return toUtc(y, m, d, hh, mm, zoneOf(city)) / 86400000 + 2440587.5;
+}
 // Sem hora, usa meio-dia e não calcula ascendente.
 export function natal(date, time, city) {
   const [y, m, d] = date.split('-').map(Number), [hh, mm] = (time || '12:00').split(':').map(Number);

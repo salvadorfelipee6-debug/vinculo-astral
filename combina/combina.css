@@ -1,0 +1,3 @@
+header a,footer a{color:inherit;text-decoration:none}footer a{text-decoration:underline}
+main a.principal{display:block;text-decoration:none;color:#241a3d;background:var(--ouro);text-align:center;font-weight:700}main a.principal.segundo{background:#ffffff12;color:var(--lua)}
+.signos{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:16px}.signos a{font-size:13px;color:var(--lua);text-decoration:none;padding:7px 11px;border-radius:99px;border:1px solid #ffffff2e}

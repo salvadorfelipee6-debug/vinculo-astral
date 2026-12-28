@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /experiencia/
+Disallow: /membros/
+Disallow: /api/
+Sitemap: https://vinculoastral.pages.dev/sitemap.xml

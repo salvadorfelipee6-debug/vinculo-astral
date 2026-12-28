@@ -1,0 +1,42 @@
+/* Barra de abas, entrada por e-mail, preços e as ferramentas grátis. */
+.com-barra{padding-bottom:78px}
+.barra-astro{position:fixed;z-index:20;left:50%;bottom:10px;transform:translateX(-50%);width:min(460px,calc(100% - 16px));display:grid;grid-template-columns:repeat(6,1fr);gap:2px;padding:6px;border-radius:24px;border:1px solid #dcb76e55;background:#17132fee;backdrop-filter:blur(10px);box-shadow:0 8px 30px #0008}
+.barra-astro a{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:18px;font:11px system-ui,sans-serif;color:var(--nevoa);text-decoration:none;white-space:nowrap}
+.barra-astro i{font-style:normal;font-size:18px;line-height:1.2}
+.barra-astro a[aria-current]{background:var(--ouro);color:#241a3d;font-weight:700}
+.portao,.ofertas{margin-top:24px;text-align:left}
+.portao{padding:22px;border-radius:24px;border:1px solid var(--ouro);background:linear-gradient(160deg,#6b52a8b0,#2a1d4ee6 55%,#4b2a58e6);box-shadow:0 0 34px #dcb76e33}
+.portao h2,.ofertas h2{text-align:center;color:var(--ouro)}
+.portao ul,.preco ul{list-style:none;margin:10px 0;padding:0}
+.portao li,.preco li{padding:5px 0 5px 22px;position:relative;font-size:14px}
+.portao li::before,.preco li::before{content:'✦';position:absolute;left:0;color:var(--ouro)}
+.portao .aceite{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px}.pagina-astro main .portao .aceite input{width:auto;margin:0}
+.preco{margin-top:12px;padding:18px 20px;border-radius:22px;border:1px solid #ffffff30;background:#ffffff0d}
+.preco.melhor{border-color:var(--ouro);background:linear-gradient(165deg,#dcb76e24,#6b52a830)}
+.preco h3{margin:0}.preco .valor{font:600 36px/1 'Cormorant Garamond',Georgia,serif;margin:4px 0}.valor small{display:block;font:13px system-ui,sans-serif;color:var(--nevoa);margin-top:4px}
+.pagina-astro main a.principal{display:block;text-align:center;text-decoration:none;color:#241a3d;font-size:16px}
+.pagina-astro main .ofertas a.principal,.pagina-astro main a.principal{background:var(--ouro);border-color:var(--ouro);font-weight:700}
+.faca{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;text-align:left}
+.faca div{padding:14px;border-radius:18px;border:1px solid #ffffff2a;background:#ffffff0d;font-size:14px}
+.faca h3{margin:0 0 6px}.faca p{margin:6px 0}
+.faca .sim{border-color:#dcb76e88}.faca .nao{border-color:#e9a6b888}.pagina-astro .faca .nao h3{color:var(--rosa)}
+.bateu{display:flex;gap:8px}.bateu button{flex:1}
+.pontos{display:flex;justify-content:center;gap:8px;margin-top:12px}.pontos i{width:12px;height:12px;border-radius:50%;background:#ffffff26}
+.pontos i.sim{background:var(--ouro)}.pontos i.meio{background:linear-gradient(90deg,var(--ouro) 50%,#ffffff26 50%)}.pontos i.nao{background:var(--rosa)}
+.mes-nav{display:flex;justify-content:space-between;align-items:center;gap:8px}.pagina-astro main .mes-nav button{width:auto;margin:0;padding:8px 16px}.mes-nav h1{font-size:28px}.mes-nav button:disabled{opacity:.3}
+.eventos{list-style:none;margin:12px 0 0;padding:0;text-align:left}.eventos li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff1f;font-size:14px}.eventos b{color:var(--ouro);flex:none;width:44px}
+.calendario button.tem::after{content:'•';display:block;line-height:.4;color:var(--ouro)}
+.mundo{display:block;width:100%;height:auto;margin-top:12px;border-radius:20px;border:1px solid #dcb76e55;background:#0f0c24cc}
+.mundo .terra{fill:#8f83bd;opacity:.55}.mundo path.l{fill:none;stroke-width:1.6;opacity:.95}.mundo .eu{fill:var(--lua);stroke:var(--ouro);stroke-width:2}
+.chaves{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;font-size:12px;margin-top:8px}.chaves span::before{content:'';display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;background:var(--c)}
+.pagina-astro main .tarot{width:min(250px,74vw);aspect-ratio:2/3;margin:14px auto;perspective:900px;display:block;background:none;border:0;padding:0;cursor:pointer}
+.tarot>span{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.tarot.virada>span{transform:rotateY(180deg)}
+.tarot .lado{position:absolute;inset:0;backface-visibility:hidden;border-radius:20px;border:2px solid var(--ouro);box-shadow:0 0 36px #dcb76e44,inset 0 0 0 6px #17132f,inset 0 0 0 7px #dcb76e77;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(165deg,#3b2a66,#17132f 70%);color:var(--lua)}
+.tarot .frente{transform:rotateY(180deg)}
+.tarot .lado>span{width:62%}.tarot svg{display:block;width:100%;height:auto}.tarot b{font:600 24px 'Cormorant Garamond',Georgia,serif;color:var(--ouro)}.tarot small{letter-spacing:.2em;color:var(--nevoa)}
+.signo-grande{font-size:64px;line-height:1;color:var(--ouro);margin:6px 0;text-align:center}
+.atalhos-calc{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.pagina-astro main .atalhos-calc button{width:auto;margin:0;padding:8px 14px;font-size:14px}
+.trancados{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left}.trancados p{margin:0;padding:8px 12px;border-radius:14px;border:1px dashed #ffffff30;color:var(--nevoa);font-size:12px}
+@media (max-width:360px){.barra-astro a{font-size:10px}.faca{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.tarot>span{transition:none}}

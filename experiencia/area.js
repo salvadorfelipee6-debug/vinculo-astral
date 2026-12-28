@@ -53,6 +53,12 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
     [0, 'Aberto para você', '', 'Grátis', [
       ['☽', 'Céu de hoje', 'O clima do seu signo', () => ceuTela('hoje')],
       ['✦', 'Meu mapa', 'A roda completa', () => meuMapa()],
+      ['☀', 'Meu dia', 'Faça, evite e “bateu?”', () => { location.href = '../hoje/'; }],
+      ['⚭', 'Vocês dois', 'Mande o link para ele', () => { location.href = '../combinar/'; }],
+      ['▦', 'Calendário', 'Lua e signos', () => { location.href = '../calendario/'; }],
+      ['⌖', 'Lugares', 'Seu mapa no mundo', () => { location.href = '../lugares/'; }],
+      ['✵', 'Carta do dia', 'Um arcano por dia', () => { location.href = '../carta-do-dia/'; }],
+      ['∑', 'Calculadoras', 'Ascendente, Lua, Vênus', () => { location.href = '../calculadoras/'; }],
       ['♡', 'Meu signo', 'Com quem combina', () => { location.href = '../signos/'; }],
       ['✶', 'Cartas', 'Vire uma carta', () => { location.href = '../cartas/'; }],
       ['◔', 'Esperar 10 min', 'Antes de mandar', esperar]]],
@@ -67,7 +73,7 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
       ['★', 'Meu percurso', 'Conquistas e diário', () => percurso()]]],
     [2, 'Plano anual', 'Uma etapa nova abre a cada 7 dias.', 'R$ 118,80 por ano', [
       ['❖', 'Jornada semanal', 'Uma etapa por vez', noAnual('jornada')],
-      ['✺', 'Mapa completo', 'Todos os planetas e aspectos', () => meuMapa()],
+      ['✺', 'Casas e aspectos', 'O mapa a fundo', () => meuMapa()],
       ['♠', 'Tarô', 'Três cartas', noAnual('taro')],
       ['☁', 'Sonhos', 'O que significam', noAnual('sonhos')],
       ['♪', 'Meditar', 'Voz e sons', noAnual('sons')],

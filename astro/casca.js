@@ -1,0 +1,69 @@
+// O que as páginas grátis dividem: barra de abas, entrada só com e-mail e as opções pagas.
+import {h, estado, guardar, ceuDeFundo, campoData, isoDe} from '../experiencia/base.js';
+import {CAPITAIS} from '../experiencia/dados.js';
+
+export const CHECKOUT = 'https://pay.kiwify.com.br/8oQROUY', CHECKOUT_ANUAL = 'https://pay.kiwify.com.br/LtQ20i9';
+const ABAS = [['mapa', '✦', 'Mapa'], ['hoje', '☀', 'Hoje'], ['combinar', '♡', 'Nós dois'], ['calendario', '☾', 'Calendário'], ['lugares', '⌖', 'Lugares'], ['carta-do-dia', '✶', 'Carta']];
+
+export function casca(atual) {
+  ceuDeFundo();
+  document.body.classList.add('com-barra');
+  document.body.append(h('nav', {class: 'barra-astro', 'aria-label': 'Ferramentas'},
+    ABAS.map(([rota, icone, nome]) => h('a', {href: `../${rota}/`, 'aria-current': rota === atual && 'page'}, h('i', {'aria-hidden': 'true'}, icone + '\uFE0E'), nome))));
+}
+
+export const temEmail = () => !!estado().entrou;
+export function evento(step) {
+  const id = estado().lead;
+  if (id) fetch('/api/lead', {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id, step})}).catch(() => {});
+}
+
+// Só o e-mail, sem senha: libera o resto do que é grátis neste aparelho.
+export function portao(titulo, itens, depois) {
+  const email = h('input', {type: 'email', required: true, autocomplete: 'email', placeholder: 'seu@email.com', 'aria-label': 'Seu e-mail'});
+  const idade = h('input', {type: 'checkbox', required: true});
+  const aviso = h('p', {class: 'suave', role: 'alert'});
+  return h('section', {class: 'portao'},
+    h('h2', null, titulo),
+    h('ul', null, itens.map(i => h('li', null, i))),
+    h('form', {onsubmit: async e => {
+      e.preventDefault();
+      let id = null;
+      try {
+        const r = await fetch('/api/lead', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email: email.value, entrada: 'mapa'})});
+        if (!r.ok) throw 0;
+        id = (await r.json()).id;
+      } catch {
+        if (!['localhost', '127.0.0.1'].includes(location.hostname)) { aviso.textContent = 'Não consegui registrar agora. Tente de novo em instantes.'; return; }
+      }
+      guardar({entrou: true, ...(id && {lead: id})});
+      depois();
+    }},
+      email, h('label', {class: 'aceite'}, idade, ' Tenho 18 anos ou mais'), aviso,
+      h('button', {class: 'principal pulsa'}, 'Ver o resto de graça')),
+    h('p', {class: 'suave'}, 'Sem senha e sem cartão. Usamos o e-mail para falar do Vínculo Astral. ', h('a', {href: '../privacidade/'}, 'Privacidade')));
+}
+
+// As opções pagas só aparecem depois do que é grátis.
+export function ofertas() {
+  const opcao = (classe, nome, preco, nota, itens, link, chamada) => h('div', {class: 'preco ' + classe},
+    h('h3', null, nome), h('p', {class: 'valor'}, preco, h('small', null, nota)), h('ul', null, itens.map(i => h('li', null, i))),
+    h('a', {class: classe ? 'principal pulsa' : 'principal', href: link, onclick: () => evento('checkout')}, chamada));
+  return h('section', {class: 'ofertas'},
+    h('h2', null, 'Quer ir além?'),
+    opcao('melhor', 'Trilha', 'R$ 27,90', 'uma vez só', ['7 passos para entender o vai e volta', 'Trabalho, família e intimidade de vocês', 'Ajuda com as mensagens dele', 'Céu da semana, do mês e do ano'], CHECKOUT, 'Liberar a trilha'),
+    opcao('', 'Plano anual', 'R$ 118,80', 'por ano, renova até cancelar', ['Tudo da trilha', 'Casas e aspectos do mapa explicados', 'Jornada semanal, tarô de três cartas, sonhos e meditações'], CHECKOUT_ANUAL, 'Assinar o anual'),
+    h('p', {class: 'suave'}, '7 dias para pedir reembolso. Já comprou? ', h('a', {href: '../experiencia/?comprei'}, 'Entrar')));
+}
+
+// Data, hora e cidade: o mesmo formulário em todas as ferramentas que pedem nascimento.
+export function formNascimento(depois, {chamada = 'Calcular', comHora = true} = {}) {
+  const s = estado();
+  const data = campoData(s.data, {required: true});
+  const hora = h('input', {type: 'time', value: s.hora});
+  const cidade = h('select', null, CAPITAIS.map((c, i) => h('option', {value: i, selected: i === (s.cidade ?? 24)}, c.name)));
+  return h('form', {class: 'cartao', onsubmit: e => { e.preventDefault(); guardar({data: isoDe(data.value), ...(comHora && {hora: hora.value, cidade: Number(cidade.value)})}); depois(); }},
+    h('label', {class: 'campo'}, 'Sua data de nascimento', data),
+    comHora && [h('label', {class: 'campo'}, 'Hora, se souber', hora), h('label', {class: 'campo'}, 'Capital mais próxima de onde nasceu', cidade)],
+    h('button', {class: 'principal'}, chamada));
+}
