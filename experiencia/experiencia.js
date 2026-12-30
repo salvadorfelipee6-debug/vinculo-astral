@@ -8,6 +8,7 @@ import {criarArea} from './area.js';
 import {EVENTOS} from './pessoas.js';
 import {campoData, isoDe} from './base.js';
 import {ceuDeFundo} from './base.js';
+import {comOrigem, rotuloOrigem} from './origem.js';
 
 const CHECKOUT = 'https://pay.kiwify.com.br/8oQROUY';
 const CHECKOUT_ANUAL = 'https://pay.kiwify.com.br/LtQ20i9';
@@ -45,13 +46,13 @@ function barra(passos) {
 }
 const abas = document.getElementById('abas');
 function marcarAba(nome) {
-  abas.hidden = !!s.risco || !(s.feitos[1] || (!plano && s.viuPainel));
+  abas.hidden = !!s.risco || !(s.feitos[1] || (!plano && s.viuPainel) || s.semTrilha);
   for (const b of abas.children) { b.toggleAttribute('aria-current', b.dataset.aba === nome); b.classList.toggle('tranca', plano < (PRECISA[b.dataset.aba] || 0)); }
   document.body.classList.toggle('com-abas', !abas.hidden);
 }
 const mostrar = (...nos) => {
   window.speechSynthesis?.cancel(); clearInterval(relogioLeque); document.querySelector('.story-full')?.remove(); document.body.style.overflow = ''; document.body.classList.remove('painel');
-  barra(s.seguranca && (!s.feitos[1] || abas.dataset.atual === 'trilha') ? Object.keys(s.feitos).length : null);
+  barra(s.seguranca && (abas.dataset.atual === 'trilha' || (!s.feitos[1] && !s.semTrilha)) ? Object.keys(s.feitos).length : null);
   marcarAba(abas.dataset.atual);
   tela.replaceChildren(h('div', {class: 'entra'}, ...nos)); window.scrollTo(0, 0);
 };
@@ -159,7 +160,7 @@ async function comprou() {
   let pago = !!(LOCAL && s.pagoTeste) || convidada();
   try {
     const r = await fetch('/api/session');
-    if (r.ok) { const {access} = await r.json(); s.tipo = access?.plan; salvar(); pago ||= access?.level >= 1; }
+    if (r.ok) { const {access, member} = await r.json(); s.tipo = access?.plan; s.nivel = access?.level; if (!s.nome && member?.name) s.nome = member.name.trim().split(/\s+/)[0]; salvar(); pago ||= access?.level >= 1; }
     else if (r.status === 401 && !LOCAL) { delete s.tipo; salvar(); }
   } catch {}
   plano = !pago ? 0 : s.tipo === 'clube' || s.tipo === 'admin' ? 2 : 1;
@@ -175,11 +176,12 @@ function livre() {
 function bloquear(nivel, nome) {
   const anual = nivel === 2;
   abrirModal(h('p', {class: 'rotulo'}, `🔒 ${nome}`), h('h2', null, anual ? 'Faz parte do plano anual' : 'Faz parte da trilha'),
-    h('p', null, anual ? 'Tudo da trilha e mais: jornada semanal, mapa completo, tarô, sonhos, meditações, lua e números, pós-término e diário de 21 dias. Uma etapa nova abre a cada 7 dias.'
+    h('p', null, anual ? (plano ? 'A sua trilha continua sua. O anual soma: ' : 'Tudo da trilha e mais: ') + 'jornada semanal, casas e aspectos do mapa, tarô, sonhos, meditações, lua e números, pós-término e diário de 21 dias.'
       : 'Os 7 passos, os planos de 7 e 21 dias, a ajuda com as mensagens, o cadastro dos seus vínculos, a compatibilidade completa (amor, trabalho, família e intimidade) e o céu da semana, do mês e do ano.'),
     h('p', null, h('b', null, anual ? 'R$ 118,80 por ano.' : 'R$ 27,90, uma vez só.'), ' 7 dias para pedir reembolso.'),
+    anual && h('p', null, 'A jornada e o mapa a fundo abrem na hora; pós-término e diário na semana 2; tarô, sonhos, meditações e lua na semana 3.' + (plano ? ' As semanas que você já tem de trilha contam.' : '')),
     anual && h('p', {class: 'suave'}, 'A assinatura renova a cada ano até você cancelar. No cartão parcelado há juros.'),
-    botao(anual ? 'Assinar o plano anual' : 'Liberar a trilha', () => { evento('checkout'); location.href = anual ? CHECKOUT_ANUAL : CHECKOUT; }, 'principal'),
+    botao(anual ? 'Assinar o anual · R$ 118,80 por ano' : 'Liberar a trilha · R$ 27,90', () => { evento('checkout'); location.href = comOrigem(anual ? CHECKOUT_ANUAL : CHECKOUT); }, 'principal'),
     botao('Já comprei', () => { modal.close(); jaComprei(); }));
 }
 
@@ -193,7 +195,7 @@ function entrada() {
   mostrar(titulo(DIRETA ? 'Ele sumiu depois de um dia bom?' : doMapa ? 'Abra o seu painel' : 'Seu mapa astral, na hora', DIRETA ? 'Antes de mandar a próxima mensagem, entre com seu e-mail.' : doMapa ? 'Seu mapa já está pronto. Falta só o e-mail.' : 'Só o seu e-mail. Sem senha e sem cadastro.'),
     h('form', {onsubmit: async e => {
       e.preventDefault();
-      const r = await api({email: email.value, entrada: DIRETA ? 'direta' : 'mapa'});
+      const r = await api({email: email.value, entrada: DIRETA ? 'direta' : 'mapa', origem: rotuloOrigem()});
       if (!r && !LOCAL) { aviso.textContent = 'Não consegui registrar agora. Tente de novo em instantes.'; return; }
       s.entrou = true; s.lead = r?.id || null; salvar(); DIRETA ? oferta() : s.visto?.mapa ? livre() : nascimento();
     }},
@@ -236,7 +238,7 @@ async function oferta() {
   mostrar(titulo('Antes de mandar a próxima mensagem', 'Para quem ainda tem contato com ele. Não é terapia.'),
     cartao(h('p', null, 'Hoje: a leitura do que vocês estão vivendo.'), h('p', null, 'Depois: um pedido pronto para falar com ele.'), h('p', null, 'No 7º passo: seu relatório.'),
       h('p', null, h('b', null, 'R$ 27,90, uma vez só.'), ' 7 dias para pedir reembolso.')),
-    principal('Liberar minha trilha', () => { evento('checkout'); location.href = CHECKOUT; }),
+    principal('Liberar minha trilha · R$ 27,90', () => { evento('checkout'); location.href = comOrigem(CHECKOUT); }),
     h('p', {class: 'suave'}, 'Depois de pagar, entre com o mesmo e-mail pelo link que você receber.'),
     LOCAL && botao('[teste local] simular pagamento', () => { s.pagoTeste = true; salvar(); inicio(); }),
     botao('Ver o que tem dentro', livre),
@@ -251,11 +253,17 @@ function inicio() {
   if (!s.seguranca && !s.boasvindas) {
     fixos.hidden = true;
     return mostrar(mesa(1, titulo(s.nome ? `${s.nome}, sua trilha está liberada` : 'Sua trilha está liberada', 'Compra confirmada.'),
-      h('p', null, 'São 7 passos, uns 5 minutos cada, no seu ritmo.'),
-      h('p', {class: 'suave'}, 'Agora vêm algumas perguntas e a sua primeira leitura. O que você responder fica só neste aparelho.'),
+      h('p', null, 'Uma pergunta e eu te levo para o lugar certo.'),
+      h('p', {class: 'suave'}, 'O que você responder fica só neste aparelho.'),
       h('p', {class: 'suave'}, 'Para voltar depois, toque em "Já comprei" e use o e-mail da compra.'),
-      principal('Começar o passo 1', () => { s.boasvindas = true; salvar(); inicio(); })));
+      principal('Começar', () => { s.boasvindas = true; salvar(); inicio(); })));
   }
+  if (s.situacao === undefined && !s.feitos[1]) {
+    return mostrar(mesa(1, titulo('Como você está no amor hoje?'), [['esfriou', 'Ele sumiu, esfriou ou está estranho'], ['bem', 'Estamos bem e quero entender a gente'], ['solta', 'Não tenho ninguém agora']].map(([k, o]) => botao(o, () => { s.situacao = k; salvar(); inicio(); }))));
+  }
+  // Quem não está num vai e volta não passa por 12 perguntas sobre ele para ver o que comprou.
+  const semTrilha = !s.querTrilha && !s.feitos[1] && ['bem', 'solta'].includes(s.situacao);
+  if (semTrilha && s.situacao === 'solta') { s.semTrilha = true; salvar(); return ir('hoje'); }
   if (!s.seguranca) {
     return mostrar(mesa(1, titulo('Antes de tudo', 'Com ele acontece alguma destas?'), h('p', null, 'Medo da reação, controle do celular ou das amizades, humilhação, ameaça, agressão, sexo sob pressão.'),
       ['Não', 'Sim', 'Prefiro não dizer'].map(o => botao(o, () => { s.seguranca = o; s.risco = o === 'Sim'; salvar(); inicio(); })),
@@ -265,11 +273,16 @@ function inicio() {
     return mostrar(mesa(1, titulo('Quer os signos junto?', 'Sem eles, nada fica faltando.'), botao('Quero', () => { s.signos = true; salvar(); inicio(); }), botao('Prefiro sem', () => { s.signos = false; salvar(); inicio(); })));
   }
   if (!s.apelido) {
-    const nome = h('input', {required: true, maxlength: 30, placeholder: 'Apelido dele'});
-    return mostrar(mesa(1, titulo('Como chamo ele aqui?'), h('form', {onsubmit: e => { e.preventDefault(); s.apelido = nome.value.trim() || 'ele'; salvar(); inicio(); }}, nome, h('button', {class: 'principal'}, 'Começar'))));
+    const nome = h('input', {type: 'text', required: true, maxlength: 30, placeholder: 'Apelido dele', 'aria-label': 'Apelido dele'});
+    return mostrar(mesa(1, titulo('Como chamo ele aqui?', 'Um apelido. Só você vê.'), h('form', {onsubmit: e => { e.preventDefault(); s.apelido = nome.value.trim() || 'ele'; salvar(); inicio(); }}, nome, h('button', {class: 'principal'}, 'Continuar'))));
   }
   if (s.signos && s.signoDele === undefined) {
     return mostrar(mesa(1, titulo(`Qual o signo de ${s.apelido}?`), h('div', {class: 'grade tres'}, [...SIGN_NAMES, 'Não sei'].map((o, i) => botao(o, () => { s.signoDele = i < 12 ? i : null; salvar(); inicio(); }, 'chip')))));
+  }
+  if (semTrilha) {
+    s.semTrilha = true; salvar();
+    if (s.viuPar) return ir('hoje');
+    s.viuPar = true; salvar(); abas.dataset.atual = 'hoje'; return area.compat();
   }
   const i = PERGUNTAS.findIndex(p => !s.r[p.k]);
   if (i >= 5 && !s.previa) {
@@ -315,7 +328,10 @@ function relato() {
 }
 function devolutiva() {
   const l = LEITURAS[leitura(s.r)], [a, b] = relato();
-  const fim = resposta => { s.soou = resposta; s.feitos[1] = Date.now(); s.nota1 = s.r.nota[0]; salvar(); evento('passo1'); ir('hoje'); };
+  const fim = resposta => {
+    s.soou = resposta; s.feitos[1] = Date.now(); s.nota1 = s.r.nota[0]; salvar(); evento('passo1'); abas.dataset.atual = 'trilha';
+    mostrar(titulo('Passo 1 feito', 'Você já tem a sua primeira leitura. Agora vale separar o que aconteceu do que você imaginou.'), h('p', {class: 'conquista'}, `✦ Conquista: ${CONQUISTAS[1]}`), ceu(2), seguinte(2), botao('Ver a minha área', () => ir('hoje'), 'link'), botaoLembrete());
+  };
   const x = acrescimo(s.r);
   const bloco = (rotulo, ...c) => [h('p', {class: 'rotulo'}, rotulo), ...c];
   const conferir = o => o === 'É isso' ? fim(o) : mostrar(titulo('Obrigada por dizer', 'A leitura vem das suas respostas. Se algo saiu torto, dá para refazer.'),
@@ -399,6 +415,7 @@ function painel() {
   mostrar(titulo(proximo ? (dias > 1 ? 'Que bom que você voltou' : 'Seu céu começou a acender') : 'Sua constelação está completa', proximo ? `Passo ${proximo} de 7: ${PASSOS[proximo]}. Uns 5 minutos.` : 'Os 7 passos estão virados. Toque em uma carta para rever.'),
     ceu(proximo), leque(cartas, (proximo || 7) - 1, abrir),
     proximo ? principal('Virar esta carta', () => comoEsta(proximo)) : principal('Ver meu percurso', () => percurso()),
+    !proximo && plano === 1 && conviteAnual(),
     retorno && cartao(h('h2', null, `Como está agora? (dia ${retorno})`), botao('Responder', () => comoEsta(null, retorno))),
     h('div', {class: 'grade'}, atalho(`${s.apelido} respondeu`, eleRespondeu), atalho(`${s.apelido} sumiu de novo`, sumiuDeNovo),
       atalho('Meu percurso', () => percurso()),
@@ -412,7 +429,9 @@ function painel() {
 const area = criarArea({h, botao, principal, cartao, mostrar, s, salvar, anotar, celular, painel: () => ir('trilha'), lembrete, ouvir, percurso: () => ir('eu'), travar, plano: () => plano, bloquear, meuMapa: () => s.data ? mapa() : nascimento(), abrirModal: (...n) => abrirModal(...n), fecharModal: () => modal.close()});
 function ir(nome) {
   if (plano < (PRECISA[nome] || 0)) return bloquear(PRECISA[nome], {pessoas: 'Vínculos', conversa: 'Conversa', trilha: 'Trilha', eu: 'Meu percurso'}[nome]);
+  if (nome === 'trilha' && !s.feitos[1]) { s.querTrilha = true; s.semTrilha = false; abas.dataset.atual = 'hoje'; salvar(); return inicio(); }
   abas.dataset.atual = nome;
+  if (nome === 'hoje' && plano === 2 && !s.boasAnual) return boasAnual();
   ({hoje: area.hoje, pessoas: area.pessoas, conversa: () => area.conversa(), ceu: () => area.ceuTela(), trilha: painel, eu: () => percurso()})[nome]();
 }
 for (const b of abas.children) b.onclick = () => ir(b.dataset.aba);
@@ -439,6 +458,8 @@ let saiu = 0;
 document.addEventListener('visibilitychange', () => { if (document.hidden) saiu = Date.now(); else if (s.pin && saiu && Date.now() - saiu > 60000) trancada(() => ir(abas.dataset.atual || 'hoje')); });
 function comoEsta(n, retorno) {
   const RESPOSTAS = [['Voltou', 'Que bom. É com ele por perto que dá para conversar de verdade.'], ['Continua sumido', 'Ainda sem resposta. Sinto que esteja assim.'], ['Ficamos e foi bom', 'Que bom que foi leve. Vale guardar para comparar.'], ['Brigamos', 'Briga cansa. Anote o fato antes que a memória misture.'], ['Mandei e me arrependi', 'Acontece. Mandar não apaga o que você já percebeu.'], ['Nada novo', 'Tudo bem.']];
+  const hoje = dia(Date.now());
+  if (!retorno && (dia(s.feitos[1]) === hoje || s.diario.some(d => d.tipo === 'como' && dia(d.quando) === hoje))) return passo(n);
   mostrar(mesa(n || 7, titulo(`Como está com ${s.apelido}?`), RESPOSTAS.map(([o, texto]) => botao(o, () => {
     anotar('como', o);
     const seguir = () => retorno ? (s.textos['retorno' + retorno] = o, salvar(), evento('retorno' + retorno), painel()) : passo(n);
@@ -477,8 +498,10 @@ function retornoPasso(n) {
     5: () => [cartao(h('p', {class: 'ciclo'}, `${s.apelido} esfria → eu ${t.eufaco} → na próxima, vou ${t.tentar}`), h('p', {class: 'suave'}, 'Essa parte é sua escolha, não sua culpa.'))],
     6: () => [cartao(h('p', null, 'Silêncio que aceito: ' + t.silencio), h('p', null, 'Preciso de: ' + t.conversa), h('p', null, 'Não aceito: ' + t.naoaceito))]
   }[n]();
-  mostrar(titulo('Feito'), h('p', {class: 'conquista'}, `✦ Conquista: ${CONQUISTAS[n]}`), corpo, principal('Voltar à trilha', painel), botaoLembrete());
+  mostrar(titulo('Feito'), h('p', {class: 'conquista'}, `✦ Conquista: ${CONQUISTAS[n]}`), corpo, seguinte(n + 1), botao('Voltar à trilha', painel, 'link'), botaoLembrete());
 }
+// Um botão só, com o nome do que vem agora.
+const seguinte = p => principal(`Passo ${p}: ${PASSOS[p]}`, () => comoEsta(p));
 function passo7() {
   mostrar(mesa(7, titulo('Antes do relatório', 'De 0 a 10, quanta agitação agora?'), h('div', {class: 'grade quatro'}, PERGUNTAS.at(-1).o.map(o => botao(o, () => { s.nota7 = Number(o); s.feitos[7] ||= Date.now(); salvar(); evento('passo7'); relatorio(); }, 'chip')))));
 }
@@ -500,8 +523,22 @@ function relatorio() {
     t.conversa && bloco('Seu critério', h('p', {class: 'suave'}, 'Preciso de'), h('p', {class: 'destaque'}, t.conversa), h('p', {class: 'suave'}, 'Não aceito'), h('p', {class: 'destaque'}, t.naoaceito)),
     s.nota7 != null && bloco('Sua agitação, de 0 a 10', par(s.nota1, 'no primeiro dia', s.nota7, 'hoje'), s.nota7 > s.nota1 && h('p', null, 'Algumas semanas são assim. Não é falha sua.')),
     perto + calado > 1 && bloco('O que seus registros mostram', par(perto, 'com ele por perto', calado, 'em silêncio'), h('p', {class: 'suave'}, 'É só a contagem do que você marcou. Compare com o seu critério.')),
-    [h('h2', null, 'Seu próximo passo'), opcoes, botao('Salvar ou imprimir', () => print(), 'link')]
+    [h('h2', null, 'Seu próximo passo'), opcoes, botao('Salvar ou imprimir', () => print(), 'link')],
+    completo && plano === 1 && [conviteAnual()]
   ].filter(Boolean), h('div', {class: 'saidas'}, principal('Ver meu percurso', () => percurso()))));
+}
+
+const conviteAnual = () => cartao(h('p', {class: 'rotulo'}, 'Para depois da trilha'), h('h2', null, 'Os 7 passos mostraram o padrão. E as próximas semanas?'),
+  h('p', null, 'O plano anual acompanha você: jornada semanal, tarô, sonhos, meditações e diário de 21 dias.'), botao('Conhecer o anual · R$ 118,80 por ano', () => bloquear(2, 'Plano anual')));
+// Primeira visita de quem assinou o anual: o que abriu e o que vem.
+const SEMANAS = [[1, 'Jornada semanal e mapa a fundo'], [2, 'Pós-término e diário de 21 dias'], [3, 'Tarô, sonhos, meditações, lua e números'], [4, 'Almanaque 2027 e consultor']];
+function boasAnual() {
+  s.boasAnual = true; salvar();
+  const nivel = s.nivel || 1;
+  mostrar(titulo(s.nome ? `${s.nome}, seu plano anual está ativo` : 'Seu plano anual está ativo', 'Tudo o que você já fez continua aqui.'),
+    cartao(h('h2', null, 'Aberto agora'), SEMANAS.filter(([n]) => n <= nivel).map(([, t]) => h('p', null, '✦ ' + t))),
+    nivel < 4 && cartao(h('h2', null, 'O que abre depois'), SEMANAS.filter(([n]) => n > nivel).map(([n, t]) => h('p', {class: 'suave'}, `Semana ${n}: ${t}`))),
+    principal('Abrir a jornada semanal', () => location.href = '../membros/#/jornada'), botao('Ver a minha área', () => ir('hoje'), 'link'));
 }
 
 // Tudo o que ela já fez, num lugar só. Sem sequência de dias para "não perder".
@@ -530,7 +567,7 @@ function percurso(aba = 'conquistas') {
     principal('Voltar ao início', () => ir('hoje')), feitos > 1 && botao('Abrir meu relatório', relatorio, 'volta'));
 }
 
-function abrirModal(...nos) { modal.replaceChildren(...nos, botao('Fechar', () => modal.close())); modal.showModal(); }
+function abrirModal(...nos) { modal.replaceChildren(...nos.filter(Boolean), botao('Fechar', () => modal.close())); if (!modal.open) modal.showModal(); }
 const contatos = () => [h('p', null, 'Ligue 180: violência contra a mulher.'), h('p', null, 'Ligue 190: perigo agora.'), h('p', null, 'CVV 188: conversar, de graça, a qualquer hora.')];
 function ajudaTela() {
   mostrar(titulo('Obrigada por contar', 'O que você descreveu merece um cuidado que esta trilha não dá. Você pode pedir o reembolso.'), cartao(contatos()));
@@ -560,5 +597,6 @@ if (token) {
   fetch('/api/session', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token})})
     .then(r => r.ok ? comprou().then(() => { s.entrou = true; salvar(); inicio(); }) : jaComprei('Esse link já foi usado ou venceu. Peça outro.'))
     .catch(() => jaComprei('Sem conexão. Peça o link de novo.'));
-} else if (new URLSearchParams(location.search).has('comprei')) comprou().then(pago => pago ? (s.entrou = true, salvar(), inicio()) : jaComprei());
+} else if (new URLSearchParams(location.search).has('anual')) comprou().then(() => { s.entrou = true; salvar(); livre(); if (plano < 2) bloquear(2, 'Plano anual'); });
+else if (new URLSearchParams(location.search).has('comprei')) comprou().then(pago => pago ? (s.entrou = true, salvar(), inicio()) : jaComprei());
 else comecar();

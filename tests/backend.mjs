@@ -79,3 +79,10 @@ test('upgrade para o anual vale na hora e não tira o que a trilha já tinha abe
   assert.equal((await event({...anual,webhook_event_type:'order_refunded',order_status:'refunded'})).status,200);
   a=await acesso();assert.equal(a.plan,'entrada');assert.equal(a.level,3);
 });
+test('contato guarda de qual anúncio veio, sem aceitar texto livre',async()=>{
+  const r=await fetch(base+'/api/lead',{method:'POST',headers:{'Content-Type':'application/json',Origin:base},body:JSON.stringify({email:`origem-${run}@example.test`,entrada:'cartas',origem:'meta/casinho <b>"x"</b>'})});
+  const {id}=await r.json();assert.ok(id);
+  const dir='.wrangler/state/v3/d1/miniflare-D1DatabaseObject',file=readdirSync(dir).find(x=>x.endsWith('.sqlite')&&x!=='metadata.sqlite');
+  const db=new DatabaseSync(`${dir}/${file}`);const passos=db.prepare('SELECT step FROM lead_events WHERE lead_id=?').all(id).map(x=>x.step);db.close();
+  assert.deepEqual(passos,['origem:meta/casinhobx/b']);
+});

@@ -187,7 +187,7 @@ function campo(i) {
   tela1(5, 'Para onde vai a sua leitura?', 'O e-mail identifica você se quiser continuar depois. É o único dado que guardamos.',
     h('form', {onsubmit: async e => {
       e.preventDefault();
-      const r = await api({email: mail.value, entrada: 'cartas'});
+      const r = await api({email: mail.value, entrada: 'cartas', origem: rotuloOrigem()});
       if (!r && !LOCAL) { aviso.textContent = 'Não consegui registrar agora. Tente de novo em instantes.'; return; }
       s.entrou = true; s.lead = r?.id || null; evento('porta' + s.porta); if (!DADOS_ANTES) evento('mapa'); adiante();
     }}, mail, h('label', null, idade, 'Tenho 18 anos ou mais'), h('button', {class: 'principal'}, DADOS_ANTES ? 'Ver minhas perguntas' : 'Ver meu resultado'), aviso));

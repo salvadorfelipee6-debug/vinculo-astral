@@ -1,6 +1,7 @@
 // O que as páginas grátis dividem: barra de abas, entrada só com e-mail e as opções pagas.
 import {h, estado, guardar, ceuDeFundo, campoData, isoDe} from '../experiencia/base.js';
 import {CAPITAIS} from '../experiencia/dados.js';
+import {comOrigem, rotuloOrigem} from '../experiencia/origem.js';
 
 export const CHECKOUT = 'https://pay.kiwify.com.br/8oQROUY', CHECKOUT_ANUAL = 'https://pay.kiwify.com.br/LtQ20i9';
 const ABAS = [['mapa', '✦', 'Mapa'], ['hoje', '☀', 'Hoje'], ['combinar', '♡', 'Nós dois'], ['calendario', '☾', 'Calendário'], ['lugares', '⌖', 'Lugares'], ['carta-do-dia', '✶', 'Carta']];
@@ -30,7 +31,7 @@ export function portao(titulo, itens, depois) {
       e.preventDefault();
       let id = null;
       try {
-        const r = await fetch('/api/lead', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email: email.value, entrada: 'mapa'})});
+        const r = await fetch('/api/lead', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email: email.value, entrada: 'mapa', origem: rotuloOrigem()})});
         if (!r.ok) throw 0;
         id = (await r.json()).id;
       } catch {
@@ -48,7 +49,7 @@ export function portao(titulo, itens, depois) {
 export function ofertas() {
   const opcao = (classe, nome, preco, nota, itens, link, chamada) => h('div', {class: 'preco ' + classe},
     h('h3', null, nome), h('p', {class: 'valor'}, preco, h('small', null, nota)), h('ul', null, itens.map(i => h('li', null, i))),
-    h('a', {class: classe ? 'principal pulsa' : 'principal', href: link, onclick: () => evento('checkout')}, chamada));
+    h('a', {class: classe ? 'principal pulsa' : 'principal', href: comOrigem(link), onclick: () => evento('checkout')}, chamada));
   return h('section', {class: 'ofertas'},
     h('h2', null, 'Quer ir além?'),
     opcao('melhor', 'Trilha', 'R$ 27,90', 'uma vez só', ['7 passos para entender o vai e volta', 'Trabalho, família e intimidade de vocês', 'Ajuda com as mensagens dele', 'Céu da semana, do mês e do ano'], CHECKOUT, 'Liberar a trilha'),
