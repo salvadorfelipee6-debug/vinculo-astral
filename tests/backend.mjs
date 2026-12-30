@@ -66,3 +66,16 @@ test('leitura de mensagem: exige acesso, aceite e respeita quando a IA está des
   assert.equal((await (await fetch(base+'/api/conversa',{headers:{Cookie}})).json()).disponivel,false);assert.equal((await pedir({texto:'oi',consentimento:true})).status,503);
   assert.equal((await pedir({imagem:'nao-e-imagem',consentimento:true})).status,400);assert.equal((await pedir({imagem:'/9j/AAAA',consentimento:true})).status,503);
 });
+test('upgrade para o anual vale na hora e não tira o que a trilha já tinha aberto',async()=>{
+  const mail=`upgrade-${run}@example.test`,sub='sub-up-'+run;
+  assert.equal((await event({...approved,order_id:'up-t-'+run,Customer:{email:mail}})).status,200);
+  const cookie=await signIn(mail),acesso=async()=>(await (await fetch(base+'/api/session',{headers:{Cookie:cookie}})).json()).access;
+  const dir='.wrangler/state/v3/d1/miniflare-D1DatabaseObject',file=readdirSync(dir).find(x=>x.endsWith('.sqlite')&&x!=='metadata.sqlite');
+  const db=new DatabaseSync(`${dir}/${file}`);db.prepare('UPDATE orders SET purchased_at=unixepoch()-? WHERE id=?').run(30*86400,'up-t-'+run);db.close();
+  assert.equal((await acesso()).plan,'entrada');
+  const anual={...approved,order_id:'up-c-'+run,Customer:{email:mail},Product:{product_id:'clube-teste'},subscription_id:sub,Subscription:{id:sub,start_date:new Date().toISOString(),customer_access:{access_until:new Date(Date.now()+86400000).toISOString()}}};
+  assert.equal((await event(anual)).status,200);
+  let a=await acesso();assert.equal(a.plan,'clube');assert.equal(a.level,3);assert.ok(a.nextUnlock>Date.now()/1000);
+  assert.equal((await event({...anual,webhook_event_type:'order_refunded',order_status:'refunded'})).status,200);
+  a=await acesso();assert.equal(a.plan,'entrada');assert.equal(a.level,3);
+});

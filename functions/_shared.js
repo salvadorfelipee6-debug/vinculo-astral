@@ -13,9 +13,18 @@ export async function memberFor(request, env) {
 export async function entitlement(env, member) {
   if (env.ADMIN_EMAIL && member.email.toLowerCase() === env.ADMIN_EMAIL.trim().toLowerCase()) return {level:4, plan:'admin'};
   const rows = await env.DB.prepare("SELECT plan,purchased_at FROM orders WHERE member_id=? AND status='active' AND plan='entrada' UNION ALL SELECT 'clube' AS plan,started_at AS purchased_at FROM subscriptions WHERE member_id=? AND status IN ('active','cancelled') AND access_until>?").bind(member.id,member.id,now()).all();
-  let best = {level:0,plan:null};
-  for (const order of rows.results) { const level = Math.min(order.plan === 'clube' ? 4 : 3, Math.max(1, 1 + Math.floor((now()-order.purchased_at)/604800))); if (level > best.level) best = {level,plan:order.plan,nextUnlock: level < (order.plan === 'clube' ? 4 : 3) ? order.purchased_at + level*604800 : null}; }
-  return best;
+  // Semanas contadas desde a compra, até o teto de cada plano.
+  const semanas = (desde, teto) => Math.min(teto, Math.max(1, 1 + Math.floor((now()-desde)/604800)));
+  let trilha = null, anual = null;
+  for (const o of rows.results) {
+    const teto = o.plan === 'clube' ? 4 : 3, atual = {level: semanas(o.purchased_at, teto), desde: o.purchased_at};
+    if (o.plan === 'clube') { if (!anual || atual.level > anual.level) anual = atual; }
+    else if (!trilha || atual.level > trilha.level) trilha = atual;
+  }
+  // Quem paga o anual passa a ser anual na hora, sem perder o que a trilha já tinha aberto.
+  if (anual) { const level = Math.max(anual.level, trilha?.level || 0); return {level, plan:'clube', nextUnlock: level < 4 ? anual.desde + level*604800 : null}; }
+  if (trilha) return {level: trilha.level, plan:'entrada', nextUnlock: trilha.level < 3 ? trilha.desde + trilha.level*604800 : null};
+  return {level:0, plan:null};
 }
 export async function requireMember(request, env, minLevel=1) { const member=await memberFor(request,env); if (!member) return {error:json({error:'Entre para continuar.'},401)}; const access=await entitlement(env,member); if (access.level < minLevel) return {error:json({error:'Conteúdo ainda não liberado.'},403)}; return {member,access}; }
 export function cookie(token, maxAge) { return `__Host-va_session=${token}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`; }
