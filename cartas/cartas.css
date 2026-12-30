@@ -201,3 +201,5 @@ summary{cursor:pointer;font-size:14px;color:var(--ouro);text-align:center}
 .area.fechada p{color:var(--nevoa);font-size:14px}
 @media (prefers-reduced-motion:reduce){.principal.pulsa{animation:none!important;box-shadow:0 0 0 3px #efd9a4}}
 .areas h2+.area,.conselho h2+.itens li:first-child{border-top:0}
+.entrar-area{display:block;margin:0 16px 6px;padding:12px 16px;border-radius:14px;border:1px solid var(--ouro);background:#dcb76e22;color:var(--ouro);font-weight:700;text-align:center;text-decoration:none}
+.pago .so-gratis{display:none}

@@ -102,6 +102,6 @@ export function blocoAreas(h, meu, dele, liberado, liberar) {
         h('h3', null, `${aberta ? '✦' : '🔒'} ${nome}`),
         h('p', null, aberta ? textos[k] : k === 3 ? 'A química de vocês dois: o que acende e o que esfria.' : k === 1 ? 'Como vocês funcionam juntos no dia a dia e no dinheiro.' : 'Como seria dividir casa, rotina e parentes.'));
     }),
-    !liberado && h('button', {type: 'button', class: 'principal pulsa', onclick: liberar}, 'Ver a compatibilidade completa'),
+    !liberado && h('button', {type: 'button', class: 'principal pulsa', onclick: liberar}, 'Ver a compatibilidade completa · R$ 27,90'),
     h('p', {class: 'suave'}, 'Leitura simbólica dos signos, para refletir.'));
 }

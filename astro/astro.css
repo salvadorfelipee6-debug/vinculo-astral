@@ -37,6 +37,6 @@
 .tarot .lado>span{width:62%}.tarot svg{display:block;width:100%;height:auto}.tarot b{font:600 24px 'Cormorant Garamond',Georgia,serif;color:var(--ouro)}.tarot small{letter-spacing:.2em;color:var(--nevoa)}
 .signo-grande{font-size:64px;line-height:1;color:var(--ouro);margin:6px 0;text-align:center}
 .atalhos-calc{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.pagina-astro main .atalhos-calc button{width:auto;margin:0;padding:8px 14px;font-size:14px}
-.trancados{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left}.trancados p{margin:0;padding:8px 12px;border-radius:14px;border:1px dashed #ffffff30;color:var(--nevoa);font-size:12px}
+.trancados{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left}.pagina-astro main .trancados button{width:auto;cursor:pointer;text-align:left;font:inherit;margin:0;background:none}.trancados button:hover{border-color:var(--ouro)!important}.trancados button{margin:0;padding:8px 12px;border-radius:14px;border:1px dashed #ffffff30;color:var(--nevoa);font-size:12px}
 @media (max-width:360px){.barra-astro a{font-size:10px}.faca{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.tarot>span{transition:none}}

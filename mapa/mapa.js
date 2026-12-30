@@ -5,6 +5,7 @@ import {CAPITAIS, SIGNOS} from '../experiencia/dados.js';
 import {h, estado, guardar, planoAtual, campoData, isoDe} from '../experiencia/base.js';
 import {SLUG} from '../signos/dados.js';
 import {casca, temEmail, portao, ofertas, evento} from '../astro/casca.js';
+import {MAIS} from './leituras.js';
 
 const tela = document.getElementById('tela');
 const PLANETAS = {sun: ['☉', 'Sol', 'quem você é'], moon: ['☽', 'Lua', 'o que você sente'], mercury: ['☿', 'Mercúrio', 'como você pensa e fala'], venus: ['♀', 'Vênus', 'como você ama'], mars: ['♂', 'Marte', 'como você age quando dói'],
@@ -79,7 +80,7 @@ function roda(m, lista) {
 const ficha = (glifo, titulo, sub, ...corpo) => h('details', {class: 'ficha'}, h('summary', null, h('span', {class: 'icone', 'aria-hidden': 'true'}, g(glifo)), h('span', null, h('b', null, titulo), h('small', null, sub)), h('i', {'aria-hidden': 'true'}, '›')), h('div', null, ...corpo));
 const casaDe = (m, p) => m.asc ? (p.idx - m.asc.idx + 12) % 12 : null;
 
-async function desenhar() {
+async function desenhar(acabouDeAbrir) {
   const s = estado();
   if (!s.data) return formulario(s);
   guardar({visto: {...s.visto, mapa: Date.now()}});
@@ -97,8 +98,8 @@ async function desenhar() {
     const [glifo, nome, tema] = PLANETAS[n], p = m[n], c = casaDe(m, p);
     const aberta = duvida(n);
     if (aberta) return ficha(glifo, `${nome} em ${aberta}`, `${tema} · depende da hora`, h('p', null, `Nesse dia ${nome === 'Lua' ? 'a Lua' : nome} mudou de signo. Só a hora de nascimento diz qual é o seu.`), h('button', {type: 'button', onclick: () => formulario(estado())}, 'Informar a hora'));
-    const frase = {sun: `No jeito de se mostrar, você é ${SIGNOS[p.idx][0]}.`, moon: `Por dentro, você ${SIGNOS[p.idx][1]}.`, venus: `No amor, você ${SIGNOS[p.idx][2]}.`, mars: `Quando algo aperta, você ${SIGNOS[p.idx][3]}.`}[n] || `É ${tema}: ${MODO[p.idx]}.`;
-    return ficha(glifo, `${nome} em ${SIGN_NAMES[p.idx]}`, `${tema} · ${onde(n)}`, h('p', null, frase), plano === 2 && c != null && h('p', {class: 'suave'}, `Na casa ${c + 1}, isso aparece em ${CASAS[c]}.`));
+    const frase = {sun: `No jeito de se mostrar, você é ${SIGNOS[p.idx][0]}.`, moon: `Por dentro, você ${SIGNOS[p.idx][1]}.`, venus: `No amor, você ${SIGNOS[p.idx][2]}.`, mars: `Quando algo aperta, você ${SIGNOS[p.idx][3]}.`}[n] || `${tema[0].toUpperCase() + tema.slice(1)}: ${MODO[p.idx]}.`;
+    return ficha(glifo, `${nome} em ${SIGN_NAMES[p.idx]}`, `${tema} · ${onde(n)}`, h('p', null, frase), MAIS[n] && h('p', null, MAIS[n][p.idx]), plano === 2 && c != null && h('p', {class: 'suave'}, `Na casa ${c + 1}, isso aparece em ${CASAS[c]}.`));
   };
 
   const hojeSobre = transits(natal(s.data, s.hora, CAPITAIS[s.cidade ?? 24]), natal(agora.toISOString().slice(0, 10), '12:00'));
@@ -118,7 +119,7 @@ async function desenhar() {
     NOMES.filter(n => !LIVRES.includes(n)).map(planeta),
     h('h2', null, 'Os aspectos do seu mapa'),
     plano === 2 ? h('div', {class: 'bloco'}, lista.slice(0, 12).map(a => h('p', null, h('b', null, `${PLANETAS[a.a][1]} e ${PLANETAS[a.b][1]} em ${a.tipo}: `), `${PLANETAS[a.a][2]} e ${PLANETAS[a.b][2]} ${TOM[a.tipo]}.`)))
-      : h('a', {class: 'ficha fechada', href: '../experiencia/'}, h('span', {class: 'icone', 'aria-hidden': 'true'}, '△'), h('span', null, h('b', null, `${lista.length} ligações entre os seus planetas`), h('small', null, 'casas e aspectos explicados · no plano anual')), h('i', {'aria-label': 'bloqueado'}, '🔒')),
+      : h('a', {class: 'ficha fechada', href: '../experiencia/?anual'}, h('span', {class: 'icone', 'aria-hidden': 'true'}, '△'), h('span', null, h('b', null, `${lista.length} ligações entre os seus planetas`), h('small', null, 'casas e aspectos explicados · plano anual, R$ 118,80 por ano')), h('i', {'aria-label': 'bloqueado'}, '🔒')),
     h('div', {class: 'cartao destino'}, h('p', {class: 'rotulo'}, 'Próximo passo'), h('h2', null, 'Agora use o mapa no seu dia'),
       h('a', {class: 'principal', href: '../hoje/'}, 'Ver o meu dia de hoje'),
       h('a', {class: 'secundario', href: '../combinar/'}, 'Ver a combinação de vocês dois'),
@@ -128,6 +129,8 @@ async function desenhar() {
   tela.replaceChildren(h('div', {class: 'entra mapa-grade'},
     h('section', {class: 'col-roda'}, h('p', {class: 'rotulo'}, s.nome ? `${s.nome}, este é o seu mapa` : 'Este é o seu mapa'),
       h('h1', null, m.asc ? `Ascendente em ${SIGN_NAMES[m.asc.idx]}` : `Sol em ${SIGN_NAMES[eu]}`),
+      // Antes da roda, o que o mapa diz dela em uma frase.
+      h('p', {class: 'frase-mapa'}, `Você se mostra ${SIGNOS[eu][0]}.${duvida('moon') ? '' : ` Por dentro, ${SIGNOS[m.moon.idx][1]}.`}`),
       desenho, legenda(desenho, m, lista),
       h('p', {class: 'legenda-planetas'}, NOMES.map(n => h('span', null, `${g(PLANETAS[n][0])} ${PLANETAS[n][1]}`))),
       h('div', {class: 'seus-dados'}, h('p', null, `${s.data.split('-').reverse().join('/')} · ${s.hora || 'sem hora'} · ${cidade.name}`), h('button', {type: 'button', onclick: () => formulario(estado())}, 'Corrigir meus dados'),
@@ -136,11 +139,13 @@ async function desenhar() {
       h('h2', null, 'Comece por aqui'),
       m.asc && ficha('↑', `Ascendente em ${SIGN_NAMES[m.asc.idx]}`, 'como você chega', h('p', null, `Quem acaba de te conhecer te vê ${SIGNOS[m.asc.idx][0]}.`)),
       PRIMEIROS.map(planeta),
-      completa ? resto() : [
-        h('div', {class: 'trancados'}, NOMES.filter(n => !PRIMEIROS.includes(n)).map(n => h('p', null, `🔒 ${PLANETAS[n][1]}: ${PLANETAS[n][2]}`))),
-        portao('Ver o mapa completo', ['Vênus e Marte: como você ama e como age', 'Os outros seis planetas explicados', 'Seus elementos e o céu de hoje no seu mapa', 'Horóscopo do dia, calendário e lugares'], () => desenhar())
+      completa ? [acabouDeAbrir && h('p', {class: 'liberado', role: 'status'}, '✓ Pronto: o mapa completo está liberado neste aparelho.'), resto()] : [
+        // O signo de cada um já aparece; tocar leva ao e-mail.
+        h('div', {class: 'trancados'}, NOMES.filter(n => !PRIMEIROS.includes(n)).map(n => h('button', {type: 'button', onclick: () => { const f = document.querySelector('.portao'); f.scrollIntoView({behavior: 'smooth'}); f.querySelector('input').focus({preventScroll: true}); }}, `🔒 ${PLANETAS[n][1]}${duvida(n) ? '' : ` em ${SIGN_NAMES[m[n].idx]}`}: ${PLANETAS[n][2]}`))),
+        portao('Ver o mapa completo', ['Vênus e Marte: como você ama e como age', 'Os outros seis planetas explicados', 'Seus elementos e o céu de hoje no seu mapa', 'Horóscopo do dia, calendário e lugares'], () => desenhar(true))
       ])));
-  window.scrollTo(0, 0);
+  const aviso = tela.querySelector('.liberado');
+  aviso ? aviso.scrollIntoView() : window.scrollTo(0, 0);
 }
 casca('mapa');
 desenhar();

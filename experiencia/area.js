@@ -3,6 +3,7 @@
 import {natal, moonSvg, SIGN_NAMES} from '../membros/astro.js';
 import * as ceu from './ceu.js';
 import {campoData, isoDe} from './base.js';
+import {blocoAreas} from '../signos/areas.js';
 import {criarPessoas} from './pessoas.js';
 import {criarPlanos} from './planos.js';
 import {SITUACOES, porId, lerMensagem, revisar, ATIVIDADES} from './guia.js';
@@ -64,6 +65,7 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
       ['◔', 'Esperar 10 min', 'Antes de mandar', esperar]]],
     [1, 'Sua trilha', 'Pagamento único.', 'R$ 27,90', [
       ['➊', 'Trilha de 7 passos', 'Entenda o vai e volta', () => painel()],
+      ['⚯', 'Nós dois', 'Amor, trabalho, família e intimidade', () => compat()],
       ['◎', 'Planos 7 e 21 dias', 'Esquecer ou aproximar', () => planos.ver()],
       ['✉', 'Ele mandou', 'O que dá para entender', () => conversa('dele')],
       ['✎', 'Antes de enviar', 'Revise a sua mensagem', () => conversa('minha')],
@@ -71,26 +73,30 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
       ['☺', 'Vínculos', 'Perfis, stories e histórico', () => gente.pessoas()],
       ['☾', 'Semana, mês e ano', 'Os melhores dias', () => ceuTela('semana')],
       ['★', 'Meu percurso', 'Conquistas e diário', () => percurso()]]],
-    [2, 'Plano anual', 'Uma etapa nova abre a cada 7 dias.', 'R$ 118,80 por ano', [
+    [2, 'Plano anual', 'O que ainda não abriu mostra a semana.', 'R$ 118,80 por ano', [
       ['❖', 'Jornada semanal', 'Uma etapa por vez', noAnual('jornada')],
       ['✺', 'Casas e aspectos', 'O mapa a fundo', () => meuMapa()],
-      ['♠', 'Tarô', 'Três cartas', noAnual('taro')],
-      ['☁', 'Sonhos', 'O que significam', noAnual('sonhos')],
-      ['♪', 'Meditar', 'Voz e sons', noAnual('sons')],
-      ['☽', 'Lua e números', 'De vocês dois', noAnual('lua')],
-      ['☍', 'Pós-término', 'Signo por signo', noAnual('termino')],
-      ['✍', 'Diário de 21 dias', 'Escreva o seu dia', noAnual('diario')]]]
+      ['♠', 'Tarô', 'Três cartas', noAnual('taro'), 3],
+      ['☁', 'Sonhos', 'O que significam', noAnual('sonhos'), 3],
+      ['♪', 'Meditar', 'Voz e sons', noAnual('sons'), 3],
+      ['☽', 'Lua e números', 'De vocês dois', noAnual('lua'), 3],
+      ['☍', 'Pós-término', 'Signo por signo', noAnual('termino'), 2],
+      ['✍', 'Diário de 21 dias', 'Escreva o seu dia', noAnual('diario'), 2]]]
   ];
   const abrir = (min, nome, fazer) => () => plano() < min ? bloquear(min, nome) : fazer();
-  const modulo = (min, [icone, nome, sub, fazer]) => {
-    const fechado = plano() < min;
-    return h('button', {type: 'button', class: fechado ? 'modulo fechado' : 'modulo', 'aria-label': fechado ? `${nome}, bloqueado` : null, onclick: abrir(min, nome, fazer)},
-      h('span', {class: 'icone', 'aria-hidden': 'true'}, icone + '\uFE0E'), h('b', null, nome), h('small', null, sub), fechado && h('i', {class: 'cadeado', 'aria-hidden': 'true'}, '🔒'));
+  const modulo = (min, [icone, nome, sub, fazer, semana]) => {
+    const fechado = plano() < min, espera = !fechado && min === 2 && semana > (s.nivel || 1);
+    const depois = () => abrirModal(h('h2', null, `Abre na semana ${semana}`), h('p', null, `${nome} libera quando a sua ${semana}ª semana começar. Uma etapa nova abre a cada 7 dias.`));
+    return h('button', {type: 'button', class: fechado || espera ? 'modulo fechado' : 'modulo', 'aria-label': fechado ? `${nome}, bloqueado` : espera ? `${nome}, abre na semana ${semana}` : null, onclick: espera ? depois : abrir(min, nome, fazer)},
+      h('span', {class: 'icone', 'aria-hidden': 'true'}, icone + '\uFE0E'), h('b', null, nome), h('small', null, sub), (fechado || espera) && h('i', {class: 'cadeado', 'aria-hidden': 'true'}, fechado ? '🔒' : `sem. ${semana}`));
   };
-  const grupo = ([min, titulo, nota, preco, itens]) => h('section', {class: 'bloco'},
-    h('h2', null, titulo, h('span', {class: plano() < min ? 'selo-plano' : 'selo-plano tem'}, plano() < min ? `🔒 ${preco}` : '✓ liberado')),
+  // Aberto só o grupo do plano dela; os outros ficam a um toque, sem encher a tela.
+  const grupo = ([min, titulo, nota, preco, itens]) => h('details', {class: 'bloco grupo', open: min === plano()},
+    h('summary', null, h('h2', null, titulo, h('span', {class: plano() < min ? 'selo-plano' : 'selo-plano tem'}, plano() < min ? `🔒 ${preco}` : '✓ liberado'))),
     nota && h('p', {class: 'suave'}, nota),
     h('div', {class: itens.length === 5 ? 'modulos cinco' : 'modulos'}, itens.map(i => modulo(min, i))));
+  // O grupo dela primeiro, depois o próximo que ela pode ter.
+  const emOrdem = () => [...GRUPOS].sort((a, b) => ((a[0] - plano() + 3) % 3) - ((b[0] - plano() + 3) % 3));
 
   function convite() {
     const n = plano();
@@ -98,7 +104,7 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
     return h('section', {class: 'cartao convite'}, h('p', {class: 'rotulo'}, n ? 'Quer continuar depois da trilha?' : 'Abra os cadeados'),
       h('h2', null, n ? 'Plano anual' : 'Trilha de 7 passos'),
       h('p', {class: 'suave'}, n ? 'Jornada semanal, tarô, sonhos, meditações e mapa completo.' : 'Leitura do que vocês vivem, conversa, vínculos, compatibilidade completa e os planos de 7 e 21 dias.'),
-      principal(n ? 'Ver o plano anual' : 'Liberar por R$ 27,90', () => bloquear(n + 1, n ? 'Plano anual' : 'Trilha de 7 passos')));
+      principal(n ? 'Ver o anual · R$ 118,80 por ano' : 'Liberar por R$ 27,90', () => bloquear(n + 1, n ? 'Plano anual' : 'Trilha de 7 passos')));
   }
 
   function contatos() {
@@ -119,24 +125,28 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
   // A ordem em que as coisas fazem sentido. Uma é a de agora; o resto espera a vez.
   function passos() {
     const n = plano(), trilha = [1, 2, 3, 4, 5, 6, 7].filter(x => s.feitos[x]).length;
-    return [
+    const lista = [
       {min: 0, t: 'Conheça o seu mapa', d: 'Como você sente e o que procura no amor. Leva 2 minutos.', ok: !!s.visto.mapa, acao: 'Ver meu mapa', ir: meuMapa},
       {min: 0, t: 'Veja o céu de hoje', d: 'Se o dia pede conversa ou pede espera.', ok: !!s.visto.ceu, acao: 'Ver o céu de hoje', ir: () => ceuTela('hoje')},
       {min: 0, t: 'Diga como você está', d: 'Um número de 0 a 10. Serve para comparar depois.', ok: s.diario.some(d => d.tipo === 'dia'), acao: 'Marcar agora', ir: () => document.querySelector('.checkin')?.scrollIntoView({behavior: 'smooth', block: 'center'})},
-      {min: 1, t: 'Entenda o que vocês vivem', d: n && trilha ? `Trilha: ${trilha} de 7 passos feitos.` : 'A trilha de 7 passos, uns 5 minutos cada.', ok: n > 0 && trilha === 7, acao: 'Fazer o próximo passo', ir: painel},
+      {min: 1, ele: true, t: 'Ver a compatibilidade de vocês', d: 'Amor, trabalho, família e intimidade, pelo signo de cada um.', ok: n > 0 && !!s.visto.compat, acao: 'Ver vocês dois', ir: compat},
+      {min: 1, ele: true, trilha: true, t: 'Entenda o que vocês vivem', d: n && trilha ? `Trilha: ${trilha} de 7 passos feitos.` : 'A trilha de 7 passos, uns 5 minutos cada.', ok: n > 0 && trilha === 7, acao: 'Fazer o próximo passo', ir: painel},
       {min: 1, t: 'Escolha para onde ir', d: 'Um plano de 7 ou 21 dias: seguir em frente ou se aproximar.', ok: n > 0 && !!s.plano, acao: 'Escolher meu plano', ir: planos.escolher},
-      {min: 1, t: 'Quando chegar mensagem', d: 'Cole o que ele mandou antes de responder.', ok: n > 0 && !!s.visto.conversa, acao: 'Abrir a conversa', ir: () => conversa('dele')},
+      {min: 1, ele: true, t: 'Quando chegar mensagem', d: 'Cole o que ele mandou antes de responder.', ok: n > 0 && !!s.visto.conversa, acao: 'Abrir a conversa', ir: () => conversa('dele')},
       {min: 2, t: 'Continue semana a semana', d: 'Jornada, tarô, sonhos e meditações.', ok: n === 2 && !!s.visto.jornada, acao: 'Abrir a jornada', ir: noAnual('jornada')}
     ];
+    if (s.situacao === 'solta') return lista.filter(p => !p.ele);
+    if (s.situacao === 'bem') lista.push(...lista.splice(lista.findIndex(p => p.trilha), 1));
+    return lista;
   }
   const daVez = lista => { const i = lista.findIndex(p => !p.ok && plano() >= p.min); return i >= 0 ? i : lista.findIndex(p => !p.ok); };
   function caminho() {
     const lista = passos(), atual = daVez(lista);
-    return h('section', {class: 'bloco caminho'}, h('h2', null, 'Seu caminho', h('span', {class: 'selo-plano tem'}, `${lista.filter(p => p.ok).length} de ${lista.length}`)),
+    return h('section', {class: 'bloco caminho'}, h('h2', null, 'O que fazer agora'),
       h('ol', null, lista.map((p, i) => {
         const fechado = plano() < p.min, agora = i === atual;
         return h('li', {class: [p.ok && 'feito', agora && 'agora', fechado && 'fechado'].filter(Boolean).join(' ')},
-          h('i', {class: 'num', 'aria-hidden': 'true'}, p.ok ? '✓' : fechado ? '🔒' : String(i + 1)),
+          h('i', {class: 'num', 'aria-hidden': 'true'}, p.ok ? '✓' : fechado ? '🔒' : '✦'),
           h('div', null, h('b', null, p.t), agora && h('small', null, p.d),
             agora && principal(fechado ? (p.min === 2 ? 'Liberar o plano anual' : 'Liberar por R$ 27,90') : p.acao, abrir(p.min, p.t, p.ir))),
           !agora && h('button', {type: 'button', class: 'ir', 'aria-label': `${fechado ? 'Ver' : 'Abrir'}: ${p.t}`, onclick: abrir(p.min, p.t, p.ir)}, '›'));
@@ -155,7 +165,7 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
       botao('Não sei', () => { const lista = passos(), p = lista[daVez(lista)] || lista[0]; resposta(p.t, p.d, op(p.min, p.acao, p.t, p.ir, 'principal'))(); }));
   }
   const nomePlano = () => ['gratuito', 'trilha', 'anual'][plano()];
-  const upgrade = classe => plano() < 2 && botao(plano() ? '✦ Fazer upgrade para o anual' : '✦ Fazer upgrade', () => bloquear(plano() + 1, plano() ? 'Plano anual' : 'Trilha de 7 passos'), classe);
+  const upgrade = classe => plano() < 2 && botao(plano() ? '✦ Fazer upgrade para o anual' : '✦ Liberar a trilha · R$ 27,90', () => bloquear(plano() + 1, plano() ? 'Plano anual' : 'Trilha de 7 passos'), classe);
 
   function hoje() {
     const g = signo(), agora = new Date(), tem = plano() >= 1;
@@ -174,7 +184,7 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
         h('div', {class: 'so-celular'}, tem && gente.fileira(), nivel(), upgrade('upgrade')),
         caminho(),
         tem && s.plano && planos.chamada(),
-        GRUPOS.map(grupo),
+        emOrdem().map(grupo),
         cartaoCheckin(),
         d && cartao(h('p', {class: 'selo-dia ' + d.tipo}, ceu.ROTULO[d.tipo]), h('h2', null, d.titulo), h('p', null, d.texto), botao(tem ? 'Ver semana, mês e ano' : '🔒 Ver semana, mês e ano', () => ceuTela('semana'), 'link')),
         cartao(h('h2', null, 'Três minutos para você'), h('p', null, atividade),
@@ -185,6 +195,22 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
         tem && botao(s.pin ? 'Trocar ou tirar a senha' : 'Colocar senha nesta área', travar, 'link so-celular')),
       h('aside', {class: 'col-lado'}, contatos(), convite())));
     document.body.classList.add('painel');
+  }
+
+  // ---------- Vocês dois, com o signo de cada um ----------
+  function compat() {
+    if (plano() < 1) return bloquear(1, 'Compatibilidade completa');
+    const g = signo();
+    if (g == null) {
+      const data = campoData('', {required: true});
+      return mostrar(h('h1', null, 'Quando você nasceu?'), h('p', {class: 'suave'}, 'É para saber o seu signo. Fica só neste aparelho.'),
+        h('form', {onsubmit: e => { e.preventDefault(); s.data = isoDe(data.value); salvar(); compat(); }}, data, h('button', {class: 'principal'}, 'Continuar')));
+    }
+    if (s.signoDele == null) return mostrar(h('h1', null, 'Qual é o signo dele?'),
+      h('div', {class: 'grade tres'}, SIGN_NAMES.map((n, i) => botao(n, () => { s.signoDele = i; s.signos = true; salvar(); compat(); }, 'chip'))), botao('Agora não', () => hoje(), 'link'));
+    vi('compat');
+    mostrar(h('h1', null, s.apelido ? `Você e ${s.apelido}` : 'Vocês dois'), blocoAreas(h, g, s.signoDele, true),
+      principal('Ver a minha área', () => hoje()), botao('Trocar o signo dele', () => { s.signoDele = null; salvar(); compat(); }, 'link'));
   }
 
   // ---------- Conversa ----------
@@ -299,5 +325,5 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
       botao('Usar sem astrologia', () => { s.signos = false; salvar(); hoje(); }, 'link'));
   }
 
-  return {hoje, conversa, ceuTela, nivel, pessoas: gente.pessoas, exportar: gente.exportar, fechar: gente.fechar};
+  return {hoje, compat, conversa, ceuTela, nivel, pessoas: gente.pessoas, exportar: gente.exportar, fechar: gente.fechar};
 }

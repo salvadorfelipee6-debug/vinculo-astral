@@ -80,3 +80,4 @@ main button.linha-signo.facil{border-left-color:var(--ouro)}main button.linha-si
 .seus-dados p{margin:0 0 8px}.seus-dados small{display:block;margin-top:8px;color:var(--nevoa)}
 main .seus-dados button:not([class]){width:auto;margin:0;padding:9px 18px;border-color:var(--ouro)}
 @media(min-width:900px){.col-roda{position:static}}
+.frase-mapa{font:600 21px/1.35 'Cormorant Garamond',Georgia,serif;margin:4px 0 10px}.liberado{color:var(--ouro);font-weight:700;border:1px solid var(--ouro);border-radius:14px;padding:10px 14px}

@@ -4,7 +4,8 @@ import {natal, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
 import {h, estado, guardar, planoAtual, campoData, isoDe} from '../experiencia/base.js';
 import {blocoAreas} from '../signos/areas.js';
 import {combinar} from '../signos/dados.js';
-import {casca, temEmail, portao, ofertas} from '../astro/casca.js';
+import {casca, temEmail, portao, ofertas, evento, CHECKOUT} from '../astro/casca.js';
+import {comOrigem} from '../experiencia/origem.js';
 
 const tela = document.getElementById('tela');
 let plano = 0;
@@ -28,11 +29,11 @@ function resultado(eu, ele, nomes) {
   const linha = (k, titulo) => h('p', null, h('b', null, `${titulo}: `), `${SIGN_NAMES[eu[k]]} e ${SIGN_NAMES[ele[k]]}. ${entre(eu[k], ele[k])}`);
   return [
     h('div', {class: 'cartao'}, h('p', {class: 'rotulo'}, `${SIGN_GLYPHS[eu[0]]} ${nomes[0]} e ${SIGN_GLYPHS[ele[0]]} ${nomes[1]}`), h('h2', null, c.titulo), h('p', null, c.resumo)),
-    blocoAreas(h, eu[0], ele[0], plano >= 1, () => { location.href = '../experiencia/'; }),
-    temEmail() ? [
-      h('div', {class: 'cartao'}, h('h2', null, 'O que puxa e onde pega'), h('p', null, c.puxa), h('p', null, c.pega), linha(1, 'Lua, o que cada um sente'), linha(2, 'Vênus, como cada um ama'), h('p', {class: 'suave'}, 'Sem a hora de nascimento, a Lua é aproximada.')),
-      plano < 1 && ofertas()
-    ] : portao('Ver o resto da combinação', ['O que puxa e onde pega', 'A Lua: o que cada um sente', 'Vênus: como cada um ama'], desenhar)
+    temEmail()
+      ? h('div', {class: 'cartao', id: 'resto'}, h('h2', null, 'O que puxa e onde pega'), h('p', null, c.puxa), h('p', null, c.pega), linha(1, 'Lua, o que cada um sente'), linha(2, 'Vênus, como cada um ama'), h('p', {class: 'suave'}, 'Sem a hora de nascimento, a Lua é aproximada.'))
+      : portao('Ver o resto da combinação', ['O que puxa e onde pega', 'A Lua: o que cada um sente', 'Vênus: como cada um ama'], () => { desenhar(); document.getElementById('resto')?.scrollIntoView({behavior: 'smooth'}); }),
+    blocoAreas(h, eu[0], ele[0], plano >= 1, () => { evento('checkout'); location.href = comOrigem(CHECKOUT); }),
+    temEmail() && plano < 1 && ofertas()
   ].flat().filter(Boolean);
 }
 

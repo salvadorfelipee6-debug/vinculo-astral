@@ -5,7 +5,8 @@ import {natal, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
 import {CAPITAIS, SIGNOS} from '../experiencia/dados.js';
 import {BARALHO, PERGUNTAS, PADROES, AO_VOLTAR, OBJETIVO, ELE, ELE_OPCOES, CARTAS, ORDEM, GANCHO_FINAL, IMPULSO, COM_CALMA} from './textos.js';
 import {desenho} from './arte.js';
-import {campoData, isoDe} from '../experiencia/base.js';
+import {campoData, isoDe, planoAtual} from '../experiencia/base.js';
+import {comOrigem, rotuloOrigem} from '../experiencia/origem.js';
 import {blocoAreas} from '../signos/areas.js';
 
 const CHECKOUT = 'https://pay.kiwify.com.br/8oQROUY';
@@ -19,6 +20,7 @@ let s = JSON.parse(localStorage.getItem(CHAVE) || '{}');
 const vindo = ['aries', 'touro', 'gemeos', 'cancer', 'leao', 'virgem', 'libra', 'escorpiao', 'sagitario', 'capricornio', 'aquario', 'peixes'].indexOf(new URLSearchParams(location.search).get('dele'));
 if (vindo >= 0) { s.dele = vindo; localStorage.setItem(CHAVE, JSON.stringify(s)); }
 const salvar = () => localStorage.setItem(CHAVE, JSON.stringify(s));
+let pago = 0; // quem já comprou não vê a oferta de novo
 const tela = document.getElementById('tela'), barras = document.getElementById('barras'), modal = document.getElementById('modal');
 
 function h(tag, attrs, ...filhos) {
@@ -70,7 +72,7 @@ function espalhar(cartas, ativo) {
 }
 function leque() {
   const n = BARALHO.length, porta = new URLSearchParams(location.search).get('porta');
-  let ativo = Math.max(0, BARALHO.findIndex(c => c.porta === porta));
+  let ativo = Math.max(0, BARALHO.findIndex(c => c.porta === porta)), tocou = false;
   const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cartas = BARALHO.map((c, i) => h('button', {type: 'button', class: 'carta', onclick: () => { if (arrastou) return; i === ativo ? escolher(i) : ir(i); }}, face(c.arte, c.rotulo, c.pergunta, 'toque para virar')));
   const pontos = BARALHO.map(() => h('i')), conta = h('span');
@@ -79,12 +81,12 @@ function leque() {
     pontos.forEach((p, i) => p.className = i === ativo ? 'on' : '');
     conta.textContent = `${ativo + 1} de ${n} · deslize`;
   }
-  const ir = i => { ativo = (i + n) % n; posicionar(); girar(); };
+  const ir = i => { tocou = true; parar(); ativo = (i + n) % n; posicionar(); };
   const parar = () => clearInterval(relogio);
-  const girar = () => { parar(); if (!parado) relogio = setInterval(() => { if (!document.hidden && !modal.open) { ativo = (ativo + 1) % n; posicionar(); } }, 3800); };
+  const girar = () => { parar(); if (!parado && !tocou) relogio = setInterval(() => { if (!document.hidden && !modal.open) { ativo = (ativo + 1) % n; posicionar(); } }, 3800); };
   let x = null, arrastou = false;
   const palco = h('div', {class: 'leque', 'aria-label': 'Cartas viradas', role: 'group',
-    onpointerdown: e => { x = e.clientX; arrastou = false; parar(); },
+    onpointerdown: e => { x = e.clientX; arrastou = false; tocou = true; parar(); },
     onpointerup: e => { const d = e.clientX - (x ?? e.clientX); x = null; if (Math.abs(d) > 40) { arrastou = true; ir(ativo + (d < 0 ? 1 : -1)); } else girar(); },
     onpointercancel: girar,
     onkeydown: e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { ir(ativo + (e.key === 'ArrowRight' ? 1 : -1)); cartas[ativo].focus(); } }
@@ -92,14 +94,14 @@ function leque() {
   // Parar ao chegar no botão evita que a carta troque na hora do toque.
   const virar = principal('Virar esta carta', () => escolher(ativo));
   virar.addEventListener('pointerenter', parar); virar.addEventListener('pointerdown', parar); virar.addEventListener('focus', parar);
-  mostrar(0, h('h1', null, 'Uma dessas cartas é a sua hoje'), h('p', null, 'Não sabemos o motivo exato de ele ter esfriado ou mudado. O que dá para ver é se vocês combinam, o que os astros dizem e se o seu comportamento pode ter pesado.'),
-    h('button', {type: 'button', class: 'atalho-par', onclick: compatibilidade}, '♡ Quer descobrir a compatibilidade do sexo dele com o seu?'),
+  mostrar(0, h('h1', null, vindo >= 0 ? `Ele é de ${SIGN_NAMES[vindo]}? Escolha a sua carta` : 'Uma dessas cartas é a sua hoje'), h('p', null, 'Não dá para saber o motivo de ele ter esfriado. Dá para ver se vocês combinam e o que você pode fazer agora.'),
+    h('button', {type: 'button', class: 'atalho-par', onclick: compatibilidade}, vindo >= 0 ? `♡ Ver de graça se você combina com ${SIGN_NAMES[vindo]}` : '♡ Só quer saber se vocês combinam? Veja o amor de graça'),
     h('ol', {class: 'passos'}, h('li', null, 'Escolha uma carta'), h('li', null, DADOS_ANTES ? 'Conte um pouco de você' : 'Responda 4 perguntas'), h('li', null, DADOS_ANTES ? 'Veja como agir' : CURTO ? 'Vire suas 3 cartas' : 'Veja seu signo e como agir')),
     palco, h('div', {class: 'escolha'},
       h('button', {type: 'button', 'aria-label': 'Carta anterior', onclick: () => ir(ativo - 1)}, '‹ Anterior'), conta,
       h('button', {type: 'button', 'aria-label': 'Próxima carta', onclick: () => ir(ativo + 1)}, 'Próxima ›')),
     h('div', {class: 'pontos'}, pontos), virar,
-    h('p', {class: 'suave'}, 'Grátis: 4 perguntas e 3 cartas. A trilha completa é paga, e só se você quiser.'));
+    h('p', {class: 'suave so-gratis'}, 'Grátis: 4 perguntas e 3 cartas. A trilha completa é paga, e só se você quiser.'));
   posicionar();
   porta && !parado ? (relogio = setTimeout(girar, 4000)) : girar();
 }
@@ -346,7 +348,7 @@ const listaSignos = (atual, rotulo) => h('select', {'aria-label': rotulo}, h('op
 // Depois do resultado: mostra o amor de graça e o resto com cadeado. Sem o signo dele, pergunta ali mesmo.
 function vocesDois(liberar) {
   const meu = meuSigno();
-  if (s.dele != null) return blocoAreas(h, meu, s.dele, false, liberar);
+  if (s.dele != null) return blocoAreas(h, meu, s.dele, pago > 0, liberar);
   const dele = listaSignos(null, 'Signo dele');
   dele.addEventListener('change', () => { s.dele = Number(dele.value); salvar(); dele.closest('.areas').replaceWith(vocesDois(liberar)); });
   return h('section', {class: 'areas'}, h('h2', null, 'Vocês combinam?'), h('p', null, 'Qual é o signo dele?'), dele);
@@ -355,11 +357,11 @@ function vocesDois(liberar) {
 function compatibilidade() {
   const meu = listaSignos(meuSigno(), 'Seu signo'), dele = listaSignos(s.dele, 'Signo dele');
   const saida = h('div');
-  const comprar = () => { evento('checkout'); location.href = CHECKOUT; };
+  const comprar = () => { evento('checkout'); location.href = comOrigem(CHECKOUT); };
   const ver = () => {
     if (meu.value === '' || dele.value === '') return;
     s.signoMeu = Number(meu.value); s.dele = Number(dele.value); delete s.eleResp; salvar();
-    saida.replaceChildren(blocoAreas(h, s.signoMeu, s.dele, false, comprar), h('p', {class: 'suave'}, 'A trilha completa: R$ 27,90, uma vez só. 7 dias para pedir reembolso.'));
+    saida.replaceChildren(blocoAreas(h, s.signoMeu, s.dele, pago > 0, comprar), pago ? '' : h('p', {class: 'suave'}, 'A trilha completa: R$ 27,90, uma vez só. 7 dias para pedir reembolso.'));
   };
   meu.addEventListener('change', ver); dele.addEventListener('change', ver);
   mostrar(0, h('h1', null, 'Vocês combinam?'), h('p', null, 'Escolha os dois signos. O amor você vê agora, de graça.'),
@@ -463,63 +465,32 @@ const amostra = () => h('div', {class: 'conselho amostra'}, h('h2', null, 'Uma a
 const NA_TRILHA = [
   ['Você vê', 'O que responder quando ele pede desculpa, fala “vamos com calma”, responde seco ou te culpa. E vocês dois no amor, no trabalho, na família e na intimidade.'],
   ['Você faz', '7 passos de uns 5 minutos, quase tudo com toques. Cola a mensagem dele para entender e revisa a sua antes de enviar.'],
-  ['Você recebe', 'Um pedido pronto para falar com ele, o seu relatório no 7º passo e um plano de 7 ou 21 dias.']
-];
-const RESUMO = [
-  ['Vocês dois', 'Amor, trabalho, família e intimidade, pelo seu signo e o dele.'],
-  ['Ele mandou mensagem?', 'Cole, veja o que dá para entender e escolha uma resposta. Também revisa o que você vai mandar.'],
-  ['Todo dia', 'O seu céu do dia, semana, mês e ano, como você está e uma atividade de 3 minutos.'],
-  ['7 passos e o seu relatório', 'Uns 5 minutos cada, no seu ritmo, com o seu percurso guardado.']
+  ['Você recebe', 'Um pedido pronto para falar com ele, o seu relatório no 7º passo, um plano de 7 ou 21 dias e o céu da semana, do mês e do ano.']
 ];
 // Tudo o que está listado existe na trilha (experiencia/); não anunciar o que ela não entrega.
-const ENTREGA = [
-  ['Vocês dois', 'Amor, trabalho, família e intimidade.'],
-  ['Ler a mensagem dele', 'O que dá para saber, o que falar e o que evitar.'],
-  ['Antes de enviar', 'Revisa o seu texto e segura por dez minutos.'],
-  ['Aconteceu isso', 'Dez situações com o que fazer e o que dizer.'],
-  ['Seu céu', 'Dia, semana, mês, ano e as viradas da lua.'],
-  ['Planos de 7 e 21 dias', 'Para seguir em frente ou se aproximar, um dia por vez.'],
-  ['7 passos guiados', 'Para entender o que acontece entre vocês.'],
-  ['Perfis e histórico', 'Quem você acompanha, com linha do tempo, stories dos signos e caminhos.']
-];
 function oferta() {
+  if (pago) return location.assign('../experiencia/?comprei');
   evento('oferta');
   levarParaTrilha();
   s.vista = 4; salvar();
   const link = (texto, fazer) => h('button', {type: 'button', class: 'link', onclick: fazer}, texto);
-  // As cartas que faltam passam sozinhas, uma legível no centro e as outras borradas.
-  const artes = ['flor', 'lua', 'olho', 'no', 'sol', 'flor', 'lua', 'sol'];
-  const viradas = ENTREGA.map(([t, d], i) => h('div', {class: 'carta'}, face(artes[i], '🔒 falta virar', t, d)));
-  let ativo = 0;
-  const comprar = texto => h('button', {type: 'button', class: 'principal pulsa', onclick: () => { evento('checkout'); location.href = CHECKOUT; }}, texto);
+  const comprar = () => h('button', {type: 'button', class: 'principal pulsa', onclick: () => { evento('checkout'); location.href = comOrigem(CHECKOUT); }}, 'Liberar a trilha · R$ 27,90');
+  const lista = itens => h('ul', {class: 'itens'}, itens.map(([t, d]) => h('li', null, h('b', null, t), h('span', null, d))));
   mostrar(TOTAL, h('h1', null, `${primeiroNome()}, e quando ele voltar?`),
     h('p', null, 'Você já sabe o seu padrão. A trilha é para a hora em que o celular apitar.'),
     amostra(),
-    h('div', {class: 'conselho'}, h('h2', null, 'Dentro da trilha'), h('ul', {class: 'itens'}, NA_TRILHA.map(([t, d]) => h('li', null, h('b', null, t), h('span', null, d))))),
-    comprar('Liberar a trilha · R$ 27,90'),
-    vocesDois(() => { evento('checkout'); location.href = CHECKOUT; }),
-    h('div', {class: 'leque viradas', 'aria-hidden': 'true'}, viradas),
+    h('div', {class: 'conselho'}, h('h2', null, 'Dentro da trilha'), lista(NA_TRILHA)),
+    comprar(),
+    h('p', {class: 'suave'}, 'Uma vez só, sem mensalidade · Pix, boleto ou cartão · 7 dias para pedir reembolso'),
     conversa(),
-    h('div', {class: 'conselho'}, h('h2', null, 'O que vem nas cartas'),
-      h('ul', {class: 'itens'}, RESUMO.map(([t, d]) => h('li', null, h('b', null, t), h('span', null, d))))),
-    h('div', {class: 'conselho'}, h('h2', null, 'Um exercício da parte paga'),
-      h('p', {class: 'suave'}, 'Passo 2 · exemplo com uma situação inventada'),
-      h('ul', {class: 'itens'}, [['O que ele fez', '"Respondeu depois de um dia: ok."'], ['O que eu imaginei', '"Cansou de mim."'], ['O que não dá para saber', 'O motivo. Dá para ver se ele puxa assunto nos próximos dias.']].map(([t, d]) => h('li', null, h('b', null, t), h('span', null, d))))),
-    h('div', {class: 'conselho'}, h('h2', null, 'Antes de pagar'),
-      h('ul', {class: 'itens'}, [
-        ['Liberação imediata', 'Assim que o pagamento é aprovado. No boleto, leva até 3 dias úteis.'],
-        ['Seu signo e o dele', 'Veja tudo sobre os dois: no amor, no trabalho, na família e na intimidade. E de cada pessoa que você cadastrar.'],
-        ['7 passos guiados', 'Uns 5 minutos cada, no seu ritmo. Você entende o vai e volta e sai com o seu relatório.'],
-        ['Quando ele escrever', 'O que dá para saber pela mensagem, o que falar e o que evitar.'],
-        ['Para não agir no impulso', 'Revisão da sua mensagem e planos de 7 e 21 dias, um hábito por dia.'],
-        ['Seu céu', 'Semana, mês e ano, com os melhores dias para conversar.'],
-        ['Acesso', 'Sem data para vencer e sem renovação.'],
-        ['Suas anotações', 'O e-mail recupera o seu acesso. As anotações ficam neste aparelho e podem se perder se você trocar de celular ou limpar o navegador.'],
-        ['Suporte', 'vinculoastralsuporte@gmail.com · resposta em até 1 dia útil.']
-      ].map(([t, d]) => h('li', null, h('b', null, t), h('span', null, d))))),
-    h('p', {class: 'preco'}, h('b', null, 'R$ 27,90'), 'pagamento único, sem mensalidade · Pix, boleto ou cartão'),
-    comprar('Virar as cartas que faltam'),
-    h('p', {class: 'suave'}, '7 dias para pedir reembolso. Para quem ainda tem contato com ele; não é terapia. Depois de pagar, entre com o e-mail usado na compra pelo link que você receber.'),
+    h('div', {class: 'conselho'}, h('h2', null, 'Antes de pagar'), lista([
+      ['Liberação', 'Assim que o pagamento é aprovado. No boleto, leva até 3 dias úteis.'],
+      ['Entrada', 'Por um link enviado ao e-mail usado na compra, sem senha.'],
+      ['Suas anotações', 'Ficam neste aparelho e podem se perder se você trocar de celular ou limpar o navegador.'],
+      ['Suporte', 'vinculoastralsuporte@gmail.com · resposta em até 1 dia útil.']])),
+    h('p', {class: 'preco'}, h('b', null, 'R$ 27,90'), 'pagamento único'),
+    comprar(),
+    h('p', {class: 'suave'}, 'Para quem ainda tem contato com ele; não é terapia.'),
     h('div', {class: 'links'},
       link('Voltar ao meu conselho', agir),
       link('Já comprei', () => location.href = '../experiencia/?comprei'),
@@ -528,8 +499,6 @@ function oferta() {
         const t = JSON.parse(localStorage.getItem('va-experiencia')); t.pagoTeste = true;
         localStorage.setItem('va-experiencia', JSON.stringify(t)); location.href = '../experiencia/';
       })));
-  espalhar(viradas, ativo);
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) relogio = setInterval(() => { if (!document.hidden && !modal.open) espalhar(viradas, ativo = (ativo + 1) % viradas.length); }, 5500);
 }
 
 document.getElementById('ajuda').onclick = () => {
@@ -540,3 +509,9 @@ document.getElementById('ajuda').onclick = () => {
 // Volta de onde parou; respostas incompletas recomeçam no leque.
 if (s.vista == null || !s.resp?.length) leque();
 else s.vista === 4 ? oferta() : s.vista === 3 ? agir() : revelar(s.vista);
+planoAtual().then(p => {
+  if (!p) return;
+  pago = p; document.body.classList.add('pago');
+  document.querySelector('main').before(h('a', {class: 'entrar-area', href: '../experiencia/?comprei'}, '✓ Sua trilha está liberada · Entrar na minha área ›'));
+  if (s.vista === 4) oferta();
+});

@@ -101,15 +101,21 @@ export function aspectos(mapa, nomes) {
 }
 // Aspectos entre o céu de um dia e o mapa de nascimento, do mais exato ao mais folgado.
 export function transits(birth, sky) {
-  const aspects = [[0, 'junto de', 'intensifica'], [60, 'em sextil com', 'favorece'], [90, 'em quadratura com', 'pede paciência com'], [120, 'em trígono com', 'flui com'], [180, 'em oposição a', 'coloca à prova']];
+  const maiuscula = t => t[0].toUpperCase() + t.slice(1);
+  const aspects = [
+    [0, 'junto de', (t, a) => `${maiuscula(t)} mexe direto com ${a}.`],
+    [60, 'em sextil com', (t, a) => `Bom momento: ${t} ajuda ${a}.`],
+    [90, 'em quadratura com', (t, a) => `Vá com calma: ${t} pode atritar com ${a}.`],
+    [120, 'em trígono com', (t, a) => `Flui fácil: ${t} combina com ${a}.`],
+    [180, 'em oposição a', (t, a) => `${maiuscula(t)} puxa para um lado e ${a} para outro. Não decida no impulso.`]];
   const moving = {sun: ['Sol', 'a sua disposição de aparecer'], moon: ['Lua', 'o humor do dia'], venus: ['Vênus', 'o jeito de dar e receber carinho'], mars: ['Marte', 'a iniciativa']};
-  const points = {sun: ['seu Sol', 'quem você é'], moon: ['sua Lua', 'o que você sente'], venus: ['sua Vênus', 'como você ama']};
+  const points = {sun: ['seu Sol', 'o seu jeito de ser'], moon: ['sua Lua', 'o que você está sentindo'], venus: ['sua Vênus', 'o seu jeito de amar']};
   const found = [];
   for (const [m, [mName, theme]] of Object.entries(moving)) for (const [p, [pName, area]] of Object.entries(points)) {
     const gap = Math.abs(((sky[m].lon - birth[p].lon + 540) % 360) - 180);
-    for (const [angle, link, verb] of aspects) {
+    for (const [angle, link, frase] of aspects) {
       const orb = Math.abs(gap - angle);
-      if (orb <= 5) found.push({orb, title: `${mName} ${link} ${pName}`, text: `Hoje ${theme} ${verb} ${area}.`});
+      if (orb <= 5) found.push({orb, title: `${mName} ${link} ${pName}`, text: frase(theme, area)});
     }
   }
   return found.sort((a, b) => a.orb - b.orb).slice(0, 3);
