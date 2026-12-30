@@ -101,9 +101,9 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
   function convite() {
     const n = plano();
     if (n === 2) return null;
-    return h('section', {class: 'cartao convite'}, h('p', {class: 'rotulo'}, n ? 'Quer continuar depois da trilha?' : 'Abra os cadeados'),
+    return h('section', {class: 'cartao convite'}, h('p', {class: 'rotulo'}, n ? 'Quer ir mais fundo?' : 'Abra os cadeados'),
       h('h2', null, n ? 'Plano anual' : 'Trilha de 7 passos'),
-      h('p', {class: 'suave'}, n ? 'Jornada semanal, tarô, sonhos, meditações e mapa completo.' : 'Leitura do que vocês vivem, conversa, vínculos, compatibilidade completa e os planos de 7 e 21 dias.'),
+      h('p', {class: 'suave'}, n ? 'Jornada semanal, tarô, sonhos, meditações e as casas e aspectos do seu mapa.' : 'Leitura do que vocês vivem, conversa, vínculos, compatibilidade completa e os planos de 7 e 21 dias.'),
       principal(n ? 'Ver o anual · R$ 118,80 por ano' : 'Liberar por R$ 27,90', () => bloquear(n + 1, n ? 'Plano anual' : 'Trilha de 7 passos')));
   }
 
