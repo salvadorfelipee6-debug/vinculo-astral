@@ -52,8 +52,8 @@ export function ofertas() {
     h('a', {class: classe ? 'principal pulsa' : 'principal', href: comOrigem(link), onclick: () => evento('checkout')}, chamada));
   return h('section', {class: 'ofertas'},
     h('h2', null, 'Quer ir além?'),
-    opcao('melhor', 'Trilha', 'R$ 27,90', 'uma vez só', ['7 passos para entender o vai e volta', 'Trabalho, família e intimidade de vocês', 'Ajuda com as mensagens dele', 'Céu da semana, do mês e do ano'], CHECKOUT, 'Liberar a trilha'),
-    opcao('', 'Plano anual', 'R$ 118,80', 'por ano, renova até cancelar', ['Tudo da trilha', 'Casas e aspectos do mapa explicados', 'Jornada semanal, tarô de três cartas, sonhos e meditações'], CHECKOUT_ANUAL, 'Assinar o anual'),
+    opcao('melhor', 'Trilha', 'R$ 27,90', 'uma vez só', ['7 passos para entender o vai e volta', 'Trabalho, família e intimidade de vocês', 'Ajuda com as mensagens dele', 'Céu da semana, do mês e do ano'], CHECKOUT, 'Liberar a trilha · R$ 27,90'),
+    opcao('', 'Plano anual', 'R$ 118,80', 'por ano, renova até cancelar', ['Tudo da trilha', 'Casas e aspectos do mapa explicados', 'Jornada semanal, tarô de três cartas, sonhos e meditações'], CHECKOUT_ANUAL, 'Assinar o anual · R$ 118,80 por ano'),
     h('p', {class: 'suave'}, 'A trilha é para quem está ficando, namorando ou num vai e volta. Sem ninguém agora? O mapa, o dia e o calendário continuam de graça.'),
     h('p', {class: 'suave'}, '7 dias para pedir reembolso. Já comprou? ', h('a', {href: '../experiencia/?comprei'}, 'Entrar')));
 }

@@ -184,7 +184,7 @@ async function viewExplore() {
   const lock = n => access.level < n;
   return [head('Explorar', 'Tudo o que você pode abrir, quando quiser.'), h('div', {className: 'tiles'},
     tile('#/quiz', '❖', 'Quiz', 'Como você se apega', false),
-    tile('../combinar/', '∞', 'Vocês dois', 'Vocês dois', false),
+    tile('../combinar/', '∞', 'Vocês dois', 'Pelas datas de nascimento', false),
     tile('#/termino', '☍︎', 'Pós-término', lock(2) ? 'Semana 2' : 'Signo por signo', lock(2)),
     tile('#/diario', '✎︎', 'Diário', lock(2) ? 'Semana 2' : '21 dias', lock(2)),
     tile('#/taro', '✶︎', 'Tarô', lock(3) ? 'Semana 3' : 'Três cartas', lock(3)),

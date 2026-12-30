@@ -15,6 +15,7 @@ const CHECKOUT_ANUAL = 'https://pay.kiwify.com.br/LtQ20i9';
 // Abas que pedem a trilha paga. O plano dela: 0 de graça, 1 trilha, 2 anual.
 const PRECISA = {pessoas: 1, conversa: 1, trilha: 1, eu: 1};
 let plano = 0;
+let querTrilha = false; // vale só nesta visita: quem desistir das perguntas volta para a área
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const DIRETA = new URLSearchParams(location.search).get('entrada') === 'direta';
 const CHAVE = 'va-experiencia';
@@ -178,8 +179,8 @@ function bloquear(nivel, nome) {
   abrirModal(h('p', {class: 'rotulo'}, `🔒 ${nome}`), h('h2', null, anual ? 'Faz parte do plano anual' : 'Faz parte da trilha'),
     h('p', null, anual ? (plano ? 'A sua trilha continua sua. O anual soma: ' : 'Tudo da trilha e mais: ') + 'jornada semanal, casas e aspectos do mapa, tarô, sonhos, meditações, lua e números, pós-término e diário de 21 dias.'
       : 'Os 7 passos, os planos de 7 e 21 dias, a ajuda com as mensagens, o cadastro dos seus vínculos, a compatibilidade completa (amor, trabalho, família e intimidade) e o céu da semana, do mês e do ano.'),
-    h('p', null, h('b', null, anual ? 'R$ 118,80 por ano.' : 'R$ 27,90, uma vez só.'), ' 7 dias para pedir reembolso.'),
     anual && h('p', null, 'A jornada e o mapa a fundo abrem na hora; pós-término e diário na semana 2; tarô, sonhos, meditações e lua na semana 3.' + (plano ? ' As semanas que você já tem de trilha contam.' : '')),
+    h('p', null, h('b', null, anual ? 'R$ 118,80 por ano.' : 'R$ 27,90, uma vez só.'), ' 7 dias para pedir reembolso.'),
     anual && h('p', {class: 'suave'}, 'A assinatura renova a cada ano até você cancelar. No cartão parcelado há juros.'),
     botao(anual ? 'Assinar o anual · R$ 118,80 por ano' : 'Liberar a trilha · R$ 27,90', () => { evento('checkout'); location.href = comOrigem(anual ? CHECKOUT_ANUAL : CHECKOUT); }, 'principal'),
     botao('Já comprei', () => { modal.close(); jaComprei(); }));
@@ -262,7 +263,7 @@ function inicio() {
     return mostrar(mesa(1, titulo('Como você está no amor hoje?'), [['esfriou', 'Ele sumiu, esfriou ou está estranho'], ['bem', 'Estamos bem e quero entender a gente'], ['solta', 'Não tenho ninguém agora']].map(([k, o]) => botao(o, () => { s.situacao = k; salvar(); inicio(); }))));
   }
   // Quem não está num vai e volta não passa por 12 perguntas sobre ele para ver o que comprou.
-  const semTrilha = !s.querTrilha && !s.feitos[1] && ['bem', 'solta'].includes(s.situacao);
+  const semTrilha = !querTrilha && !s.feitos[1] && ['bem', 'solta'].includes(s.situacao);
   if (semTrilha && s.situacao === 'solta') { s.semTrilha = true; salvar(); return ir('hoje'); }
   if (!s.seguranca) {
     return mostrar(mesa(1, titulo('Antes de tudo', 'Com ele acontece alguma destas?'), h('p', null, 'Medo da reação, controle do celular ou das amizades, humilhação, ameaça, agressão, sexo sob pressão.'),
@@ -429,7 +430,7 @@ function painel() {
 const area = criarArea({h, botao, principal, cartao, mostrar, s, salvar, anotar, celular, painel: () => ir('trilha'), lembrete, ouvir, percurso: () => ir('eu'), travar, plano: () => plano, bloquear, meuMapa: () => s.data ? mapa() : nascimento(), abrirModal: (...n) => abrirModal(...n), fecharModal: () => modal.close()});
 function ir(nome) {
   if (plano < (PRECISA[nome] || 0)) return bloquear(PRECISA[nome], {pessoas: 'Vínculos', conversa: 'Conversa', trilha: 'Trilha', eu: 'Meu percurso'}[nome]);
-  if (nome === 'trilha' && !s.feitos[1]) { s.querTrilha = true; s.semTrilha = false; abas.dataset.atual = 'hoje'; salvar(); return inicio(); }
+  if (nome === 'trilha' && !s.feitos[1]) { querTrilha = true; s.semTrilha = false; abas.dataset.atual = 'hoje'; salvar(); return inicio(); }
   abas.dataset.atual = nome;
   if (nome === 'hoje' && plano === 2 && !s.boasAnual) return boasAnual();
   ({hoje: area.hoje, pessoas: area.pessoas, conversa: () => area.conversa(), ceu: () => area.ceuTela(), trilha: painel, eu: () => percurso()})[nome]();
@@ -597,6 +598,6 @@ if (token) {
   fetch('/api/session', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token})})
     .then(r => r.ok ? comprou().then(() => { s.entrou = true; salvar(); inicio(); }) : jaComprei('Esse link já foi usado ou venceu. Peça outro.'))
     .catch(() => jaComprei('Sem conexão. Peça o link de novo.'));
-} else if (new URLSearchParams(location.search).has('anual')) comprou().then(() => { s.entrou = true; salvar(); livre(); if (plano < 2) bloquear(2, 'Plano anual'); });
+} else if (new URLSearchParams(location.search).has('anual')) comprou().then(() => { livre(); if (plano < 2) bloquear(2, 'Plano anual'); });
 else if (new URLSearchParams(location.search).has('comprei')) comprou().then(pago => pago ? (s.entrou = true, salvar(), inicio()) : jaComprei());
 else comecar();
