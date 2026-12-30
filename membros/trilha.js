@@ -45,7 +45,6 @@ export function makeTrail(ctx) {
   const {api, material, saved, save, h, toast, member, access, today, club} = ctx;
 
   const p = (text, cls) => h('p', cls ? {className: cls} : null, text);
-  const meter = (label, n) => [h('div', {className: 'meter'}, h('span', null, label), h('b', null, n + '%')), h('div', {className: 'bar'}, h('i', {style: `width:${n}%`}))];
   const block = (title, ...kids) => h('article', {className: 'card'}, title && h('h3', null, title), ...kids);
 
   // ---- tipos de tela ----
@@ -110,7 +109,7 @@ export function makeTrail(ctx) {
         const a = natal(d.mine).sun.idx, sa = base.signs[a], sb = base.signs[d.otherSign];
         const c = compatibility(a, Number(d.otherSign), [sa.element, sb.element].sort().join('+'));
         return [...list,
-          show('Vocês dois', `${sa.name} e ${sb.name}`, [p(c.aspect, 'tag'), meter('Química', c.chem), meter('Conversa', c.comm), meter('Estabilidade', c.stab), p('Comparação pelo signo solar e elemento. Serve para refletir, não para decidir por vocês.', 'muted')]),
+          show('Vocês dois', `${sa.name} e ${sb.name}`, [p(c.aspect, 'tag'), p('Comparação pelo signo solar e elemento. Serve para refletir, não para decidir por vocês.', 'muted')]),
           show('Vocês dois', 'O que aproxima', [p(c.hook, 'quote')]),
           show('Vocês dois', 'Onde costuma atritar', [p(c.friction, 'quote')]),
           show('Vocês dois', `Como chegar em ${sb.name}`, [p(sb.how_to_conquer), p('O que afasta: ' + sb.turns_off, 'muted')])];
@@ -284,7 +283,7 @@ export function makeTrail(ctx) {
       if (next) parts.push(h('a', {className: 'button primary wide', href: '#/etapa/' + next.id}, `Próxima: ${next.cta}`), h('a', {className: 'button wide', href: '#/hoje'}, 'Parar por hoje'));
       else {
         if (date && !last) parts.push(p(`A semana ${stage.week + 1} abre ${date}. Até lá, a leitura do dia e o diário continuam com você.`, 'muted'));
-        if (last && access().plan === 'entrada') parts.push(block('Quer continuar o ano?', p('O Clube anual abre o seu 2027 e o consultor. São R$ 118,80 cobrados uma vez por ano.', 'muted'), h('a', {className: 'button', href: club}, 'Conhecer o Clube')));
+        if (last && access().plan === 'entrada') parts.push(block('Quer continuar o ano?', p('O plano anual abre o seu 2027 e o consultor. São R$ 118,80 por ano, com renovação até você cancelar.', 'muted'), h('a', {className: 'button', href: club}, 'Conhecer o plano anual')));
         parts.push(h('a', {className: 'button primary wide', href: '#/hoje'}, 'Ir para o meu dia'), h('a', {className: 'button wide', href: '#/jornada'}, 'Ver o que já fiz'));
       }
       root.replaceChildren(h('div', {className: 'step-done'}, parts)); focusTitle();

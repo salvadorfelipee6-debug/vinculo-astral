@@ -1,5 +1,6 @@
 import {SIGN_NAMES, SIGN_GLYPHS, natal, moonNow, moonSvg, compatibility, transits} from './astro.js';
-import {QUIZ, attachment, lifePath, phaseOf, STAGES, makeTrail, nextStage, weeksOf, unlockDate, draft, clearDraft} from './trilha.js';
+import {CAPITAIS} from '../experiencia/dados.js';
+import {QUIZ, attachment, lifePath, STAGES, makeTrail, nextStage, weeksOf, unlockDate, draft, clearDraft} from './trilha.js';
 
 const CLUB_URL = 'https://pay.kiwify.com.br/LtQ20i9';
 const $ = s => document.querySelector(s);
@@ -14,7 +15,15 @@ async function api(path, method = 'GET', body) {
   return data;
 }
 async function material(key) { if (!cache.has(key)) cache.set(key, (await api('materials?item=' + key)).item); return cache.get(key); }
-async function saved(key) { const v = (await api('responses?key=' + key)).value; if (!v) return null; try { return JSON.parse(v); } catch { return v; } }
+// Quem vem da área nova já disse a data e o signo dele: não perguntar de novo.
+const local = (() => { try { return JSON.parse(localStorage.getItem('va-experiencia') || '{}'); } catch { return {}; } })();
+const signoDele = Number.isInteger(local.signoDele) ? local.signoDele : null;
+async function fromHome() {
+  if (!local.data) return null;
+  const base = await material('dados-base'), nome = CAPITAIS[local.cidade ?? 24]?.name;
+  return {date: local.data, time: local.hora || '', city: Math.max(0, base.capitals.findIndex(c => c.name === nome))};
+}
+async function saved(key) { const v = (await api('responses?key=' + key)).value; if (!v) return key === 'mapa' ? fromHome() : null; try { return JSON.parse(v); } catch { return v; } }
 const save = (key, value) => api('responses', 'PUT', {key, value: typeof value === 'string' ? value : JSON.stringify(value)});
 
 // Todo texto entra como nó de texto, nunca como HTML.
@@ -39,37 +48,11 @@ const link = (href, cls, ...kids) => h('a', {href, className: cls}, ...kids);
 const tile = (href, glyph, title, sub, locked) => link(href, 'card' + (locked ? ' locked' : ''), h('span', {className: 'glyph', 'aria-hidden': 'true'}, glyph), h('span', null, h('strong', null, title), h('small', null, sub)));
 const field = (label, input) => { input.id ||= 'f' + Math.random().toString(36).slice(2, 8); return [h('label', {htmlFor: input.id}, label), input]; };
 const select = (options, value, props = {}) => { const s = h('select', props, options.map(([v, t]) => h('option', {value: v}, t))); if (value !== undefined && value !== null) s.value = value; return s; };
-const meter = (label, n) => [h('div', {className: 'meter'}, h('span', null, label), h('b', null, n + '%')), h('div', {className: 'bar'}, h('i', {style: `width:${n}%`}))];
 const today = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Sao_Paulo'}).format(new Date());
 
 function lockCard(week) {
-  if (access.plan === 'entrada' && week > 3) return h('article', {className: 'card locked'}, h('h3', null, 'Ainda não disponível'), h('p', null, 'Esta parte não faz parte da sua compra.'), link('#/jornada', 'button', 'Ver minha jornada'));
+  if (access.plan === 'entrada' && week > 3) return h('article', {className: 'card locked'}, h('h3', null, 'Faz parte do plano anual'), h('p', null, 'A sua trilha continua sua. Para abrir esta parte, veja o plano anual na sua área.'), link('../experiencia/', 'button', 'Ver na minha área'));
   return h('article', {className: 'card locked'}, h('h3', null, `Libera na semana ${week}`), h('p', null, 'Uma etapa nova abre a cada 7 dias a partir da sua compra.'), link('#/jornada', 'button', 'Ver minha jornada'));
-}
-
-// ---------- Hoje ----------
-async function viewToday() {
-  const [data, base, birth, progress] = await Promise.all([api('today'), material('dados-base'), saved('mapa'), api('progress')]);
-  const done = new Set(progress.items), next = nextStage(access, done), kept = draft();
-  const sky = birth?.date ? transits(natal(birth.date, birth.time, base.capitals[birth.city]), natal(today(), '12:00')) : null;
-  const moon = moonNow(), phase = phaseOf(base, moon.angle);
-  const signIdx = SIGN_NAMES.indexOf(member.sign), day = Math.floor(Date.now() / 86400000);
-  const first = (member.name || '').split(' ')[0];
-  const sameWeek = next && STAGES.filter(s => s.week === next.week);
-  const date = unlockDate(access);
-  const main = next
-    ? link('#/etapa/' + next.id, 'card feature next', h('p', {className: 'tag'}, `Semana ${next.week} · etapa ${sameWeek.indexOf(next) + 1} de ${sameWeek.length} · ${next.minutes} min`), h('h2', null, next.title), h('p', null, next.why), h('span', {className: 'button primary wide'}, kept?.id === next.id ? 'Continuar de onde parei' : done.size ? next.cta : 'Começar a minha jornada'))
-    : link('#/diario', 'card feature next', h('p', {className: 'tag'}, date ? `Próximas etapas: ${date}` : 'Jornada completa'), h('h2', null, access.level >= 2 ? 'Escreva o dia de hoje' : 'Você fez tudo o que abriu'), h('p', null, access.level >= 2 ? 'Três linhas no diário já mostram um padrão.' : 'Volte quando a próxima semana abrir. A leitura do dia muda toda manhã.'), access.level >= 2 && h('span', {className: 'button primary wide'}, 'Abrir o diário'));
-  return [
-    h('section', {className: 'sky short'},
-      link('/', 'brand', 'vínculo ', h('em', null, 'astral')),
-      h('div', {className: 'sky-moon'}, h('div', {svg: moonSvg(moon.angle, 64)}), h('span', null, moon.name)),
-      h('h1', null, first ? `Olá, ${first[0].toUpperCase() + first.slice(1)}.` : 'Olá.'),
-      h('p', null, new Intl.DateTimeFormat('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'}).format(new Date()))),
-    main,
-    signIdx >= 0 && card(`${SIGN_GLYPHS[signIdx]} ${member.sign} hoje`, h('p', {className: 'quote'}, base.oracles[(day + signIdx) % base.oracles.length]),
-      h('details', null, h('summary', null, 'Ler o céu de hoje'), data.reading && h('p', null, data.reading), sky && sky.map(t => h('p', null, h('b', null, t.title), h('br'), t.text)), h('p', null, h('b', null, moon.name + '. '), phase.desc)))
-  ];
 }
 
 // ---------- boas-vindas: a primeira tela depois da compra ----------
@@ -79,14 +62,14 @@ async function viewWelcome() {
   const seen = () => localStorage.setItem('va_bemvindo', '1');
   return [h('section', {className: 'welcome step-body'},
     h('p', {className: 'brand'}, 'vínculo ', h('em', null, 'astral')),
-    h('p', {className: 'tag'}, access.plan === 'entrada' ? 'Compra confirmada · Coleção completa' : 'Compra confirmada · Clube anual'),
+    h('p', {className: 'tag'}, access.plan === 'entrada' ? 'Compra confirmada · Trilha' : 'Compra confirmada · Plano anual'),
     h('h1', null, first ? `Que bom ter você aqui, ${first[0].toUpperCase() + first.slice(1)}.` : 'Que bom ter você aqui.'),
     h('p', null, 'Você não precisa ver tudo hoje. A jornada anda uma etapa por vez, e em cada uma você responde, descobre algo e segue.'),
     h('h2', null, 'Sua primeira semana'),
     h('ol', {className: 'plan'}, stages.map(s => h('li', null, h('strong', null, s.title), h('small', null, `${s.why} ${s.minutes} min.`)))),
     h('p', {className: 'muted'}, date ? `A semana 2 abre ${date}. O que você escrever é só seu e pode ser apagado em Eu.` : 'O que você escrever é só seu e pode ser apagado em Eu.'),
     h('a', {href: '#/etapa/s1-1', className: 'button primary wide', onclick: seen}, 'Começar a primeira etapa'),
-    h('button', {className: 'link', onclick: () => { seen(); if (location.hash === '#/boasvindas') location.hash = '#/hoje'; else route(); }}, 'Antes quero olhar o app'))];
+    h('button', {className: 'link', onclick: () => { seen(); if (location.hash === '#/boasvindas') location.hash = '#/jornada'; else route(); }}, 'Antes quero ver todas as etapas'))];
 }
 
 // ---------- Jornada ----------
@@ -151,7 +134,7 @@ async function viewSynastry() {
   const [base, stored, people] = await Promise.all([material('dados-base'), saved('mapa'), api('profiles')]);
   const list = people.items.filter(p => p.birth_date);
   const mine = h('input', {type: 'date', required: true, value: stored?.date || ''});
-  const other = h('input', {type: 'date', required: true});
+  const other = h('input', {type: 'date', required: true, value: local.dataDele || ''});
   const who = list.length ? select([['', 'Digitar uma data'], ...list.map(p => [p.birth_date, p.name])], '', {onchange: e => { other.value = e.target.value; }}) : null;
   const out = h('div');
   return [head('Sinastria', 'Compare o seu Sol, Lua e Vênus com os de outra pessoa.'),
@@ -159,7 +142,7 @@ async function viewSynastry() {
       const a = natal(mine.value), b = natal(other.value), sa = base.signs[a.sun.idx], sb = base.signs[b.sun.idx];
       const c = compatibility(a.sun.idx, b.sun.idx, [sa.element, sb.element].sort().join('+'));
       const line = (n, label) => h('p', null, h('b', null, label + ': '), `Sol em ${SIGN_NAMES[n.sun.idx]}, Lua em ${SIGN_NAMES[n.moon.idx]}, Vênus em ${SIGN_NAMES[n.venus.idx]}.`);
-      out.replaceChildren(card(`${sa.name} e ${sb.name}`, h('p', {className: 'tag'}, c.aspect), h('p', {className: 'score'}, c.overall + '%'), meter('Química', c.chem), meter('Conversa', c.comm), meter('Estabilidade', c.stab)),
+      out.replaceChildren(card(`${sa.name} e ${sb.name}`, h('p', {className: 'tag'}, c.aspect), h('p', null, 'Comparação simbólica pelo signo. Serve para refletir, não para decidir por vocês.')),
         card('O que aproxima', h('p', null, c.hook)), card('Onde atrita', h('p', null, c.friction)),
         card(`Como chegar em ${sb.name}`, h('p', null, sb.how_to_conquer), h('p', {className: 'muted'}, 'O que afasta: ' + sb.turns_off)),
         card('Posições', line(a, 'Você'), line(b, 'A outra pessoa')));
@@ -201,24 +184,23 @@ async function viewExplore() {
   const lock = n => access.level < n;
   return [head('Explorar', 'Tudo o que você pode abrir, quando quiser.'), h('div', {className: 'tiles'},
     tile('#/quiz', '❖', 'Quiz', 'Como você se apega', false),
-    tile('#/sinastria', '∞', 'Sinastria', 'Vocês dois', false),
+    tile('../combinar/', '∞', 'Vocês dois', 'Vocês dois', false),
     tile('#/termino', '☍︎', 'Pós-término', lock(2) ? 'Semana 2' : 'Signo por signo', lock(2)),
     tile('#/diario', '✎︎', 'Diário', lock(2) ? 'Semana 2' : '21 dias', lock(2)),
     tile('#/taro', '✶︎', 'Tarô', lock(3) ? 'Semana 3' : 'Três cartas', lock(3)),
     tile('#/sonhos', '☁︎', 'Sonhos', lock(3) ? 'Semana 3' : 'O que significam', lock(3)),
     tile('#/sons', '♪', 'Meditar', lock(3) ? 'Semana 3' : 'Voz e sons', lock(3)),
     tile('#/lua', '☽︎', 'Lua e números', lock(3) ? 'Semana 3' : 'De vocês dois', lock(3)),
-    tile('#/almanaque', '✦︎', 'Almanaque 2027', lock(4) ? 'Clube' : 'Ano e calendário', lock(4)),
+    tile('#/almanaque', '✦︎', 'Almanaque 2027', lock(4) ? 'Anual, semana 4' : 'Ano e calendário', lock(4)),
     tile('#/acordo', '♡︎', 'Nosso acordo', 'O combinado a dois', false),
     tile('#/biblioteca', '❐', 'Biblioteca', 'Os volumes para ler', false),
-    tile('#/consultor', '✧︎', 'Consultor IA', lock(4) ? 'Clube' : 'Pergunte', lock(4)))];
+    tile('#/consultor', '✧︎', 'Consultor IA', lock(4) ? 'Anual, semana 4' : 'Pergunte', lock(4)))];
 }
 async function viewBreakup() {
   const data = await material('termino'), out = h('div');
-  const pick = select(data.map((s, i) => [i, s.name]), Math.max(0, SIGN_NAMES.indexOf(member.sign)), {onchange: () => draw()});
+  const pick = select(data.map((s, i) => [i, s.name]), signoDele ?? Math.max(0, SIGN_NAMES.indexOf(member.sign)), {onchange: () => draw()});
   const draw = () => { const s = data[pick.value], b = s.breakup;
-    out.replaceChildren(card(`${s.name}: os primeiros dias`, h('p', null, b.first_7_days)), card('Termômetro', meter('Orgulho', b.pride), meter('Saudade', b.nostalgia), meter('Abertura para voltar', b.return_chance)),
-      card('O que não escrever', h('p', null, b.never_text)), card('Sinais de abertura', h('p', null, b.signs_return), h('p', {className: 'muted'}, 'Porta fechada: ' + b.signs_closed)),
+    out.replaceChildren(card(`${s.name}: os primeiros dias`, h('p', null, b.first_7_days)), card('O que não escrever', h('p', null, b.never_text)), card('Sinais de abertura', h('p', null, b.signs_return), h('p', {className: 'muted'}, 'Porta fechada: ' + b.signs_closed)),
       card('Três mensagens maduras', b.mature_texts.map(t => h('p', null, `“${t}”`))), card('Para encerrar bem', h('p', null, b.closure_tip))); };
   draw();
   return [head('Depois do término', 'Como cada signo costuma reagir, sem promessas de volta.'), field('Signo da outra pessoa', pick), out];
@@ -295,7 +277,7 @@ async function viewSounds() {
 async function viewMoon() {
   const [sym, base, stored] = await Promise.all([material('dados-simbolos'), material('dados-base'), saved('mapa')]);
   const year = access.level >= 4 ? await material('dados-ano') : null;
-  const a = h('input', {type: 'date', required: true, value: stored?.date || ''}), b = h('input', {type: 'date'}), out = h('div');
+  const a = h('input', {type: 'date', required: true, value: stored?.date || ''}), b = h('input', {type: 'date', value: local.dataDele || ''}), out = h('div');
   const person = (date, who) => {
     const m = moonNow(new Date(date + 'T15:00:00Z')), phase = base.moonPhases.find(p => m.angle >= p.range[0] && m.angle < p.range[1]) || base.moonPhases[0];
     const n = lifePath(date), num = sym.numerologyLifePath[n], [y, mo, d] = date.split('-').map(Number), animal = sym.chineseZodiac[((y - 1900) % 12 + 12) % 12];
@@ -341,7 +323,7 @@ async function viewLibrary() {
       out.replaceChildren(card(null, h('p', {className: 'tag'}, `Página ${at + 1} de ${pages.length}`), pages[at].map(line => h('p', null, line))), h('div', {className: 'row'}, h('button', {disabled: at === 0, onclick: () => { at--; draw(); }}, 'Anterior'), h('button', {className: 'primary', disabled: at === pages.length - 1, onclick: () => { at++; draw(); }}, 'Próxima'))); out.scrollIntoView(); };
     draw();
   };
-  return [head('Biblioteca', 'Leia aqui mesmo. A página em que parou fica marcada neste aparelho.'), ...volumes.map(([key, title, week]) => access.level >= week ? card(title, h('button', {onclick: guard(() => read(key))}, 'Ler')) : h('article', {className: 'card locked'}, h('h3', null, title), h('p', {className: 'muted'}, access.plan === 'entrada' && week > 3 ? 'Faz parte do Clube.' : `Libera na semana ${week}.`))), out];
+  return [head('Biblioteca', 'Leia aqui mesmo. A página em que parou fica marcada neste aparelho.'), ...volumes.map(([key, title, week]) => access.level >= week ? card(title, h('button', {onclick: guard(() => read(key))}, 'Ler')) : h('article', {className: 'card locked'}, h('h3', null, title), h('p', {className: 'muted'}, access.plan === 'entrada' && week > 3 ? 'Faz parte do plano anual.' : `Libera na semana ${week}.`))), out];
 }
 async function viewAdvisor() {
   if (access.level < 4) return [head('Consultor IA'), lockCard(4)];
@@ -380,7 +362,7 @@ async function viewMe() {
   const load = async () => { const d = await api('profiles'); list.replaceChildren(...d.items.map(p => card(p.name, h('p', {className: 'muted'}, `${p.relationship === 'par' ? 'Par' : 'Amizade'}${p.birth_date ? ' · ' + p.birth_date.split('-').reverse().join('/') : ''}`), h('button', {'aria-label': `Excluir ${p.name}`, onclick: guard(async () => { if (!confirm(`Excluir os dados de ${p.name}?`)) return; await api('profiles', 'DELETE', {id: p.id}); await load(); toast('Pessoa excluída.'); })}, 'Excluir')))); };
   await load();
   const reminder = await reminderCard();
-  return [head('Eu', access.plan === 'entrada' ? 'Plano: coleção completa.' : access.plan === 'clube' ? 'Plano: Clube anual.' : ''),
+  return [head('Eu', access.plan === 'entrada' ? 'Plano: trilha.' : access.plan === 'clube' ? 'Plano: anual.' : ''),
     card('Meus dados', h('form', {onsubmit: guard(async () => { await api('member', 'PATCH', {name: name.value, sign: sign.value}); member.name = name.value.trim(); member.sign = sign.value; toast('Dados salvos.'); })}, field('Nome', name), field('Meu signo', sign), h('button', {className: 'primary'}, 'Salvar dados'))),
     reminder,
     h('h2', null, 'Pessoas'), list,
@@ -390,15 +372,11 @@ async function viewMe() {
 }
 
 // ---------- rotas ----------
-const ROUTES = {boasvindas: [viewWelcome, 1], hoje: [viewToday, 1], jornada: [viewJourney, 1], mapa: [viewMap, 1], sinastria: [viewSynastry, 1], quiz: [viewQuiz, 1], explorar: [viewExplore, 1], acordo: [viewAgreement, 1], biblioteca: [viewLibrary, 1], termino: [viewBreakup, 2], diario: [viewDiary, 2], taro: [viewTarot, 3], sonhos: [viewDreams, 3], sons: [viewSounds, 3], lua: [viewMoon, 3], almanaque: [viewAlmanac, 4], consultor: [viewAdvisor, 1], eu: [viewMe, 0]};
-const TAB = {hoje: 'hoje', jornada: 'jornada', mapa: 'mapa', sinastria: 'mapa', eu: 'eu'};
+const ROUTES = {boasvindas: [viewWelcome, 1], jornada: [viewJourney, 1], mapa: [viewMap, 1], sinastria: [viewSynastry, 1], quiz: [viewQuiz, 1], explorar: [viewExplore, 1], acordo: [viewAgreement, 1], biblioteca: [viewLibrary, 1], termino: [viewBreakup, 2], diario: [viewDiary, 2], taro: [viewTarot, 3], sonhos: [viewDreams, 3], sons: [viewSounds, 3], lua: [viewMoon, 3], almanaque: [viewAlmanac, 4], consultor: [viewAdvisor, 1], eu: [viewMe, 0]};
+const TAB = {jornada: 'jornada', eu: 'eu'};
 const trail = makeTrail({api, material, saved, save, h, toast, today, club: CLUB_URL, member: () => member, access: () => access});
 // Quem usa uma ferramenta por fora da trilha também avança nela.
 const mark = id => { if (access.level >= Number(id[1])) api('progress', 'PUT', {item: id, done: true}).catch(() => {}); };
-async function nextCard() {
-  const next = nextStage(access, new Set((await api('progress')).items));
-  return next && link('#/etapa/' + next.id, 'card feature next', h('p', {className: 'tag'}, 'Sua próxima etapa'), h('h3', null, next.title), h('span', {className: 'button primary wide'}, next.cta));
-}
 let turn = 0;
 async function route() {
   if (!member) return;
@@ -406,7 +384,9 @@ async function route() {
   const step = path === 'etapa' ? STAGES.find(s => s.id === arg) : null;
   let name = step ? 'etapa' : ROUTES[path] ? path : 'hoje';
   const mine = ++turn;
-  if (name === 'hoje' && access.level > 0 && !draft() && !localStorage.getItem('va_bemvindo')) {
+  // A casa é a área nova; aqui ficam só a jornada e as ferramentas.
+  if (name === 'hoje') return location.replace('../experiencia/');
+  if (name === 'jornada' && access.level > 0 && !draft() && !localStorage.getItem('va_bemvindo')) {
     const done = await api('progress').then(r => r.items).catch(() => null);
     if (done && !done.length) name = 'boasvindas';
     if (mine !== turn) return;
@@ -420,14 +400,13 @@ async function route() {
   const wait = setTimeout(() => { if (mine === turn) $('#view').replaceChildren(h('div', {className: 'loading', role: 'status'}, 'Abrindo…')); }, 150);
   let nodes;
   try {
-    if (access.level === 0 && week > 0) nodes = [head('Acesso inativo', 'Não encontramos uma compra ativa neste e-mail.'), link('mailto:salvador.felipee6@gmail.com', 'button primary', 'Falar com o suporte')];
+    if (access.level === 0 && week > 0) nodes = [head('Acesso inativo', 'Não encontramos uma compra ativa neste e-mail.'), link('mailto:vinculoastralsuporte@gmail.com', 'button primary', 'Falar com o suporte')];
     else if (week > access.level) nodes = [head('Ainda não liberado'), lockCard(week)];
     else if (step) {
       const done = new Set((await api('progress')).items);
       nodes = [await trail.run(step.id, done)];
     } else {
       nodes = await view();
-      if (!['boasvindas', 'hoje', 'jornada', 'eu', 'explorar'].includes(name)) nodes = [nodes, await nextCard()];
     }
   } catch (error) {
     if (error.status === 401) { clearTimeout(wait); return showLogin('Sua sessão terminou. Peça um novo link.'); }
@@ -460,6 +439,8 @@ if (token) {
 try {
   const session = await api('session');
   member = session.member; access = session.access;
+  member.name ||= local.nome || '';
+  if (!member.sign && local.data) member.sign = SIGN_NAMES[natal(local.data, '12:00').sun.idx];
   $('#app').hidden = false; $('#menu').hidden = false;
   await route();
 } catch { showLogin(notice); }
