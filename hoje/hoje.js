@@ -2,7 +2,7 @@
 import {natal, transits, SIGN_NAMES} from '../membros/astro.js';
 import * as ceu from '../experiencia/ceu.js';
 import {h, estado, guardar} from '../experiencia/base.js';
-import {CAPITAIS} from '../experiencia/dados.js';
+import {cidadeDe} from '../experiencia/cidades.js';
 import {casca, temEmail, portao, ofertas, formNascimento} from '../astro/casca.js';
 
 // Uma entrada por casa, na ordem de ceu.js: [também faça, evite, evite, amor, trabalho, você]
@@ -38,7 +38,7 @@ function desenhar() {
   if (!s.data) return tela.replaceChildren(h('div', {class: 'entra estreito'}, h('p', {class: 'rotulo'}, 'De graça, sem cadastro'), h('h1', null, 'Como está o seu dia?'), h('p', {class: 'suave'}, 'Calculo o céu de hoje sobre o seu nascimento. Fica só neste aparelho.'), formNascimento(desenhar, {chamada: 'Ver meu dia'})));
   const agora = new Date(), signo = natal(s.data, '12:00').sun.idx, d = ceu.dia(agora, signo);
   const casa = (natal(ceu.iso(d.data), '12:00').moon.idx - signo + 12) % 12, [faca, ev1, ev2, amor, trabalho, voce] = DIA[casa];
-  const toques = transits(natal(s.data, s.hora, CAPITAIS[s.cidade ?? 24]), natal(ceu.iso(agora), '12:00'));
+  const toques = transits(natal(s.data, s.hora, cidadeDe(s)), natal(ceu.iso(agora), '12:00'));
   const lista = (classe, titulo, itens) => h('div', {class: classe}, h('h3', null, titulo), itens.map(i => h('p', null, i)));
   tela.replaceChildren(h('div', {class: 'entra estreito'},
     h('p', {class: 'rotulo'}, `${SIGN_NAMES[signo]} · ${agora.toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'})}`),

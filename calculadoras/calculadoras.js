@@ -1,7 +1,8 @@
 // Calculadoras grátis: signo, ascendente, Lua, Vênus e Marte. Sem cadastro.
 import {natal, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
 import {h, estado} from '../experiencia/base.js';
-import {CAPITAIS, SIGNOS} from '../experiencia/dados.js';
+import {SIGNOS} from '../experiencia/dados.js';
+import {cidadeDe} from '../experiencia/cidades.js';
 import {casca, formNascimento} from '../astro/casca.js';
 
 const CALCS = {
@@ -18,7 +19,7 @@ function desenhar(calcular) {
   const [ponto, nome, sobre, frase] = CALCS[atual], s = estado();
   const saida = h('div', {role: 'status'});
   if (calcular && s.data) {
-    const p = natal(s.data, s.hora, CAPITAIS[s.cidade ?? 24])[ponto];
+    const p = natal(s.data, s.hora, cidadeDe(s))[ponto];
     saida.append(p ? h('div', {class: 'cartao'}, h('p', {class: 'signo-grande'}, SIGN_GLYPHS[p.idx]), h('h2', null, `${nome}: ${SIGN_NAMES[p.idx]}`), h('p', null, frase(p.idx)),
       !s.hora && ponto === 'moon' && h('p', {class: 'suave'}, 'Sem a hora, confira: a Lua muda de signo a cada dois dias e meio.'), h('a', {class: 'principal', href: '../mapa/'}, 'Ver meu mapa completo'))
       : h('div', {class: 'cartao'}, h('h2', null, 'Falta a hora'), h('p', null, 'O ascendente muda a cada duas horas. A hora está na certidão de nascimento.')));

@@ -11,26 +11,6 @@
 a.principal,a.secundario{display:block;box-sizing:border-box;text-align:center;text-decoration:none;margin-top:12px}
 main a.principal{color:#241a3d;font-size:16px}
 main a.secundario{padding:13px;border-radius:99px;border:1px solid #ffffff40;color:var(--lua);font-size:15px}
-.mandala{margin:6px auto;max-width:460px}.mandala svg{display:block;width:100%}
-.mandala circle{fill:none;stroke:#dcb76e66}.mandala circle.fora{fill:#f3e6d31a;stroke:var(--ouro)}
-.mandala .div{stroke:#dcb76e55}.mandala .casa{stroke:#ffffff26}.mandala .marca{stroke:var(--ouro);stroke-width:2}.mandala .eixo{stroke:var(--lua);stroke-width:2}
-.mandala .asp{stroke-width:1;opacity:.6}.mandala .asp.facil{stroke:#8fb8ff}.mandala .asp.tenso{stroke:var(--rosa)}
-.mandala .bola{fill:#1d1f48;stroke:var(--ouro)}
-.mandala text{text-anchor:middle;dominant-baseline:central;font-family:"Segoe UI Symbol",serif}
-.mandala .signo{fill:#f4dfa8;font-size:19px}.mandala .planeta{fill:var(--lua);font-size:13px}.mandala .num{fill:var(--nevoa);font:10px system-ui,sans-serif}.mandala .eixo-nome{fill:var(--lua);font:700 9px system-ui,sans-serif}
-.legenda-planetas{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:12px;color:var(--nevoa)}
-/* Cartões creme, como a referência: contraste contra o azul da noite. */
-.ficha{display:block;text-align:left;margin-top:8px;border-radius:16px;background:linear-gradient(120deg,#f6ecda,#e9dcef);color:#232044;text-decoration:none}
-.ficha summary,a.ficha{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;list-style:none}
-.ficha summary::-webkit-details-marker{display:none}
-.ficha .icone{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#2c2f66;color:#f4dfa8;font:22px/1 "Segoe UI Symbol",serif}
-.ficha summary>span:nth-child(2),a.ficha>span:nth-child(2){flex:1;display:flex;flex-direction:column}
-.ficha b{font:600 20px/1.2 'Cormorant Garamond',Georgia,serif}.ficha small{font-size:12.5px;color:#565080}
-.ficha i{font-style:normal;font-size:20px;transition:transform .2s}.ficha[open] summary i{transform:rotate(90deg)}
-.ficha>div{padding:0 16px 14px 70px}.ficha p{margin:4px 0}.ficha .suave{color:#565080}
-.pagina-astro main a.ficha{color:#232044;font-size:16px}
-.ficha.fechada{background:#ffffff0d;border:1px dashed #ffffff40;color:var(--lua)}
-.pagina-astro main a.ficha.fechada{color:var(--lua)}.ficha.fechada small{color:var(--nevoa)}
 .luas{list-style:none;display:flex;justify-content:space-between;gap:4px;margin:12px 0 0;padding:10px 0 0;border-top:1px solid #ffffff1f}
 .luas li{flex:1;display:flex;flex-direction:column;align-items:center;font-size:11px}.luas li span{font:22px/1.4 "Segoe UI Symbol",serif;color:var(--ouro)}.luas li.hoje{background:#dcb76e26;border-radius:10px}.luas small{color:var(--nevoa)}
 .destino{margin-top:22px;text-align:center}
@@ -58,26 +38,10 @@ main button.linha-signo.facil{border-left-color:var(--ouro)}main button.linha-si
 #previsao{margin-top:20px}
 @media(min-width:900px){
   .pagina-astro main{max-width:1100px}
-  .mapa-grade{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:34px;align-items:start}
-  .col-roda{position:sticky;top:10px}.col-texto{text-align:left}
   .signo-grade{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}.signo-grade .col-orbita{position:sticky;top:10px}
   .todos{grid-template-columns:repeat(4,1fr)}
   #previsao,.pagina-astro .destino{max-width:640px;margin-left:auto;margin-right:auto}
 }
 @media(prefers-reduced-motion:reduce){.giro,.no span{animation:none}}
-.ficha summary{color:#232044;text-align:left}.ficha summary b,.pagina-astro a.ficha b{color:inherit;font-family:'Cormorant Garamond',Georgia,serif}.ficha>div{text-align:left}
 
-.pagina-astro .col-texto>h2{margin:22px 0 4px}.pagina-astro .col-texto>h2:first-child{margin-top:0}
-.mandala{max-width:520px}
-.mandala .asp line{stroke-width:1.5;opacity:.75}.mandala .asp.facil{stroke:#8fb8ff;fill:#8fb8ff}.mandala .asp.tenso{stroke:var(--rosa);fill:var(--rosa)}.mandala .asp.junto{display:none}
-.mandala .asp circle{stroke:none;opacity:1}
-.mandala .asp.facil circle{fill:#8fb8ff}.mandala .asp.tenso circle{fill:var(--rosa)}
-.mandala.foco .asp{opacity:.1}.mandala.foco .asp.on{opacity:1}.mandala.foco .asp.on line{stroke-width:2.5;opacity:1}
-.mandala .ponto{cursor:pointer}.mandala .ponto.on .bola{fill:var(--ouro)}.mandala .ponto.on .planeta{fill:#241a3d}.mandala .ponto:focus-visible .bola{stroke:var(--lua);stroke-width:3}
-.cores{display:flex;justify-content:center;gap:16px;font-size:12px;margin:4px 0}.cores .facil{color:#8fb8ff}.cores .tenso{color:var(--rosa)}
-.ligacoes{min-height:52px;font-size:14px}.ligacoes p{margin:3px 0}.ligacoes .facil{color:#b9d2ff}.ligacoes .tenso{color:#f5c3d0}
-.seus-dados{margin-top:12px;padding:12px;border-radius:16px;border:1px solid #ffffff26;background:#ffffff0a;font-size:14px}
-.seus-dados p{margin:0 0 8px}.seus-dados small{display:block;margin-top:8px;color:var(--nevoa)}
-main .seus-dados button:not([class]){width:auto;margin:0;padding:9px 18px;border-color:var(--ouro)}
-@media(min-width:900px){.col-roda{position:static}}
-.frase-mapa{font:600 21px/1.35 'Cormorant Garamond',Georgia,serif;margin:4px 0 10px}.liberado{color:var(--ouro);font-weight:700;border:1px solid var(--ouro);border-radius:14px;padding:10px 14px}
+.liberado{color:var(--ouro);font-weight:700;border:1px solid var(--ouro);border-radius:14px;padding:10px 14px}

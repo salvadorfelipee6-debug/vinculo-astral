@@ -2,7 +2,7 @@
 // nascendo, se pondo, no alto ou no fundo do céu.
 import {completo, julian} from '../membros/astro.js';
 import {h, estado, guardar} from '../experiencia/base.js';
-import {CAPITAIS} from '../experiencia/dados.js';
+import {cidadeDe} from '../experiencia/cidades.js';
 import {casca, temEmail, portao, ofertas, formNascimento} from '../astro/casca.js';
 import {PLANETAS, linhas, perto} from './linhas.js';
 
@@ -44,7 +44,7 @@ function desenhar() {
   const s = estado();
   if (!s.data || !s.hora) return tela.replaceChildren(h('div', {class: 'entra estreito'}, h('p', {class: 'rotulo'}, 'De graça'), h('h1', null, 'Seu mapa de lugares'),
     h('p', {class: 'suave'}, s.data ? 'Aqui a hora é necessária: cada quatro minutos deslocam as linhas cerca de 100 km.' : 'Onde no mundo os seus planetas ficam mais fortes. Precisa da hora de nascimento.'), formNascimento(desenhar, {chamada: 'Ver meus lugares'})));
-  const casaN = CAPITAIS[s.cidade ?? 24], ls = linhas(completo(s.data, s.hora, casaN), julian(s.data, s.hora, casaN));
+  const casaN = cidadeDe(s), ls = linhas(completo(s.data, s.hora, casaN), julian(s.data, s.hora, casaN));
   const lista = perto(ls), liberado = temEmail();
   const item = l => h('div', {class: 'cartao'}, h('p', {class: 'rotulo'}, `${PLANETAS[l.planeta].nome} ${l.nomeAngulo} · a ${l.km} km`), h('h2', null, l.cidade), h('p', null, l.texto));
   tela.replaceChildren(h('div', {class: 'entra estreito'}, h('p', {class: 'rotulo'}, 'Astrocartografia'), h('h1', null, 'Seu mapa de lugares'), mapa(ls, casaN),

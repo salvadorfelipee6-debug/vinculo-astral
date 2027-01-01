@@ -1,0 +1,91 @@
+/* As três telas do mapa, conforme os desenhos aprovados: dados, céu e leitura. */
+.pagina-mapa main{max-width:460px;padding:8px 16px 24px}
+.pagina-mapa .entra{animation:surge .5s ease-out}@keyframes surge{from{opacity:0;transform:translateY(10px)}}
+.pagina-mapa button.texto,.pagina-mapa .rodape-mapa a{display:inline-block;width:auto;margin:0;padding:12px 8px;border:0;background:none;color:var(--lilas);font:500 15px var(--sans);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.rodape-mapa{margin:8px 0 0;text-align:center;color:var(--ouro);font-size:12px}
+.cabeca{display:grid;grid-template-columns:44px 1fr 44px;align-items:start;gap:6px}
+
+/* 1. Dados */
+.form-mapa{position:relative;text-align:center;padding-top:6px}
+.form-mapa>:not(.disco,.roda-fundo,.constelacao){position:relative;z-index:1}
+.disco,.roda-fundo{position:absolute;color:#e2b273;pointer-events:none}.disco svg,.roda-fundo svg,.emblema svg{display:block;width:100%;height:100%}
+.disco{right:-84px;top:92px;width:170px;height:170px;opacity:.95}
+.roda-fundo{left:-200px;top:430px;width:330px;height:330px;color:#b98aa0;opacity:.2}
+.form-mapa .c1{right:-70px;top:300px;width:120px;height:150px}.form-mapa .c2{right:-60px;top:560px;width:110px;height:140px;opacity:.5}.form-mapa .c3{left:-80px;top:330px;width:110px;height:130px;opacity:.6}
+.chamada{margin:4px 0 0;color:var(--ouro);font:italic 400 19px var(--serifa)}
+.pagina-mapa .form-mapa h1{margin:6px 0 10px;font-size:clamp(38px,11.6vw,50px);line-height:1.05;white-space:nowrap}
+.com-traco{position:relative;display:inline-block}.com-traco .traco{position:absolute;left:-6px;bottom:-7px;width:calc(100% - 4px)}
+.form-mapa .explica{max-width:300px;margin:0 auto 18px;color:var(--nevoa);font-size:16px;line-height:1.5;text-wrap:balance}.form-mapa .explica b{color:var(--lua);font-weight:500}
+.form-mapa form{max-width:400px;margin:0 auto;padding:14px 20px 20px;text-align:left;box-shadow:0 0 46px #2a187066}
+.form-mapa label{display:block;margin:12px 0 6px;color:var(--lua);font:500 15px var(--sans)}
+.linha-rotulo{display:flex;align-items:center;justify-content:space-between}.pilula{margin-top:8px;padding:3px 11px;border-radius:99px;border:1px solid #7b5fb8;background:#4a3796a6;color:#d6c8f5;font-size:12.5px}
+.caixa{position:relative}.caixa>.ic{position:absolute;z-index:1;left:14px;top:13px;color:var(--ouro-claro);pointer-events:none}.caixa.depois>.ic{left:auto;right:14px}
+.pagina-mapa main .caixa input{width:100%;height:50px;margin:0;padding:0 16px 0 50px;border-radius:13px;border:1px solid #a78aa9;background:linear-gradient(180deg,#171055c9,#140d49c9);color:var(--creme);font:400 17px var(--sans);text-align:left}
+.pagina-mapa main .caixa.depois input{padding:0 50px 0 16px}.caixa input::placeholder{color:#9b84cf;opacity:1}
+.pagina-mapa main .caixa input:focus{border-color:var(--ouro-claro);outline:none;box-shadow:0 0 0 2px #ffdf9e55}
+.dica{margin:8px 0 0;color:var(--nevoa);font-size:13.5px}.dica span{color:var(--ouro)}.dica b{color:var(--lua);font-weight:500}
+.noite main .form-mapa .principal{margin-top:20px;min-height:56px;font-size:23px}
+.seguro{display:flex;align-items:center;justify-content:center;gap:12px;margin:18px 0 0;color:var(--nevoa);font-size:14px;line-height:1.35;text-align:left}.seguro .ic{width:27px;height:27px;color:var(--ouro)}
+
+/* 2. O céu dela */
+.ceu-dela{text-align:center}
+.ceu-dela .voluta{width:min(150px,100%)}
+.pagina-mapa .ceu-dela h1{margin:-4px 0 0;line-height:1}.ceu-dela h1 em{display:block;font-size:clamp(32px,9.4vw,40px);overflow-wrap:anywhere}.ceu-dela h1 span{display:block;color:#f3d3a4;font-size:clamp(20px,5.8vw,25px);margin-top:-5px}.ceu-dela h1 .sem-nome{font-size:clamp(28px,8vw,36px);padding-top:4px}
+.quando,.abaixo{color:var(--nevoa);font-size:13.5px}.quando{margin:4px 0 0}.quando i,.abaixo i,.astro small i{margin:0 6px;color:var(--ouro);font-style:normal}
+.roda-ceu{position:relative;width:min(88%,380px,39dvh);min-width:248px;margin:0 auto}.roda-ceu svg{display:block;width:100%;height:auto;filter:drop-shadow(0 0 9px #e9a95a3d)}
+.roda-ceu .ponto{cursor:pointer}.roda-ceu .ponto:focus{outline:none}.roda-ceu .ponto:focus-visible .alvo{stroke:#fff3da;stroke-width:3}.roda-ceu .ponto.on .alvo{fill:#ffdf9e38;stroke:#ffdf9e;stroke-width:2}
+.roda-ceu.foco .asp{opacity:.1}.roda-ceu.foco .asp.on{opacity:1;stroke-width:3.2}
+.conta-planeta{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);width:max-content;max-width:190px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 14px 2px;border-radius:16px;border:1px solid #c9975c;background:#110b3ef2;font-size:13px;line-height:1.3}.conta-planeta[hidden]{display:none}
+.conta-planeta b{color:var(--creme);font:400 18px/1.15 var(--serifa)}.conta-planeta small{color:var(--nevoa);margin-bottom:3px}.conta-planeta .facil,.conta-planeta .junto{color:#f0c98d}.conta-planeta .tenso{color:#c8a6fb}.pagina-mapa .conta-planeta button.texto{padding:10px 22px}
+.dica-roda{margin:-6px 0 6px;color:var(--nevoa);font-size:12px}.dica-roda .facil{color:#f0c98d}.dica-roda .tenso{color:#c8a6fb}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pagina-mapa main button.astro{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;width:auto;margin:0;padding:4px 4px 7px;border:0;border-radius:15px;background:linear-gradient(170deg,#2c1f74b8,#110c40d1);color:var(--lua);font:400 14px var(--sans);cursor:pointer}
+.astro::before{border-radius:15px}.astro b{color:#f0c793;font:400 clamp(18px,5.4vw,22px)/1.15 var(--serifa)}.astro b.duplo{font-size:15px;line-height:1.2}.astro small{color:var(--nevoa);font-size:11.5px;white-space:nowrap}.astro small i{margin:0 3px}
+.noite .astro-icone{width:36px;height:36px;border-radius:50%;border:1px solid #a9774a66;color:var(--ouro-claro);margin-bottom:0}.noite .astro-icone svg{width:23px;height:23px}.noite .m-sun svg{width:29px;height:29px}.astro-icone.m-sun{color:#ffc77d;background:radial-gradient(#e9892f66,transparent 70%)}.astro-icone.m-moon{color:#e3e6ff;background:radial-gradient(#8a96ff4d,transparent 70%)}.astro-icone.m-moon path{fill:#c9cff5}
+.pagina-mapa .entre-fios{display:flex;align-items:center;gap:10px;margin:8px 0 3px;font-size:20px;white-space:nowrap}.entre-fios::before,.entre-fios::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#c9975c)}.entre-fios::after{transform:scaleX(-1)}
+.elementos-barras p{display:grid;grid-template-columns:26px 48px 1fr 42px;align-items:center;gap:10px;margin:0 0 3px;text-align:left;font-size:15px}
+.noite .bolinha{width:26px;height:26px;border-radius:50%;border:1px solid #a9774a88;background:#150e4a99;color:#ffc98a}.noite .bolinha svg{width:17px;height:17px}.agua .bolinha{color:#d3b6ff}.fogo .bolinha{background:radial-gradient(#d86a2a80,#150e4a99)}
+.elementos-barras p>i{height:9px;border-radius:9px;border:1px solid #6a5396;background:#150e4a99}.elementos-barras p>i b{position:relative;display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#9b5a4a,#f0a25c 60%,#ffe0a3)}
+.elementos-barras p>i b::after{content:'';position:absolute;right:-2px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#fff3d6;box-shadow:0 0 7px 2px #ffcf87}
+.elementos-barras .ar i b{background:linear-gradient(90deg,#8d8467,#ffe7a8)}.elementos-barras .agua i b{background:linear-gradient(90deg,#8d62d8,#e6a9b4)}.elementos-barras small{color:#f0c793;font:400 17px var(--serifa);text-align:right}.elementos-barras b[style="width:0%"]::after{display:none}
+.noite main .ler{justify-content:space-between;margin-top:8px;min-height:50px;padding-top:6px;padding-bottom:6px}.abaixo{margin:10px 0 0}
+.guardados{width:min(360px,calc(100% - 32px));padding:22px;border:0;color:var(--lua);background:linear-gradient(165deg,#2a1c6ef5,#100b3cfa);text-align:left;font:400 15px/1.5 var(--sans)}.guardados::backdrop{background:#03031ccc}
+.guardados .redondo{position:absolute;right:12px;top:12px}.guardados h2{margin:4px 56px 8px 0;font-size:26px}.guardados ul{list-style:none;margin:14px 0 0;padding:0}.guardados li a{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid #7b5fb866;color:var(--lua);font-size:16px;text-decoration:none}.guardados li small{color:var(--ouro);width:44px}.guardados li .ic{margin-left:auto;width:18px;height:18px;color:var(--lilas)}
+.guardados .principal{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin:14px 0 6px;border:1px solid #ffe7b8;border-radius:99px;background:radial-gradient(70% 130% at 50% 40%,#ffdf9f,#eec07a 42%,#c98f4a 100%);color:#15103f;font:500 18px var(--serifa);cursor:pointer}
+
+/* 3. A leitura */
+.leitura{position:relative;text-align:left}
+.leitura .cabeca{align-items:center;position:relative;z-index:2}
+.passos-leitura{display:flex;justify-content:center;align-items:center;gap:9px}.passos-leitura i{width:7px;height:7px;border-radius:9px;background:#6c55ab}.passos-leitura .foi{background:#b98a55}.passos-leitura .on{width:24px;background:linear-gradient(90deg,#e0a558,#ffdf9e);box-shadow:0 0 9px #f0b86a88}
+.onde{display:flex;align-items:center;gap:10px;margin:16px 0 0;color:#e6b871;font:400 14.5px var(--sans);letter-spacing:.045em}.onde::after{content:none}
+.emblema{position:absolute;right:-12px;top:52px;width:146px;height:146px;color:#dca864;pointer-events:none}
+.leitura .c1{right:96px;top:38px;width:90px;height:100px;opacity:.5;transform:rotate(-38deg)}
+.pagina-mapa .leitura h1{position:relative;z-index:1;max-width:calc(100% - 130px);min-height:116px;margin:12px 0 18px;padding-top:8px;border-top:0;font-size:clamp(30px,8.9vw,38px);line-height:1.08;text-wrap:pretty;outline:none}
+.leitura h1::before{content:'';position:absolute;left:0;top:-2px;width:34px;height:1px;background:#c9975c}
+.texto-pagina{padding:18px 18px 16px;margin-bottom:12px;font-size:16px;line-height:1.55}.texto-pagina p{margin:0 0 14px}.texto-pagina>:last-child{margin-bottom:0}
+.texto-pagina .fio{width:100%;max-width:260px;height:14px;margin-bottom:8px}.texto-pagina .fecho em{color:var(--lilas);font-weight:500}.texto-pagina b{color:var(--creme);font-weight:600}.texto-pagina h2{margin:0 0 8px;font-size:21px}
+.leitura blockquote{margin:0 0 12px;padding:20px 30px 16px;text-align:center}.leitura blockquote p{margin:0 0 10px;color:var(--creme);font:400 23px/1.25 var(--serifa);text-wrap:balance}.leitura blockquote em{display:block;text-wrap:balance}
+.aspas{position:absolute;left:16px;top:4px;color:#f0c793;font:400 46px/1 var(--serifa)}
+.atalhos-leitura{display:grid;gap:8px}
+.pagina-mapa main .atalhos-leitura a{display:flex;align-items:center;gap:13px;min-height:60px;padding:8px 14px 8px 9px;border-radius:17px;color:var(--lua);text-decoration:none}.atalhos-leitura a::before{border-radius:17px;opacity:.75}
+.atalhos-leitura span:not(.ic){flex:1;display:flex;flex-direction:column;line-height:1.2}.atalhos-leitura small{font-size:13.5px}.atalhos-leitura b{color:#f0c793;font:400 19px/1.2 var(--serifa)}.atalhos-leitura>a>.ic:last-child{width:18px;height:18px;color:var(--lilas)}
+.noite .quadro{width:44px;height:44px;border-radius:13px;border:1px solid #6a5396;background:#150e4a80;color:var(--ouro-claro)}.noite .quadro svg{width:25px;height:25px}
+.pagina-mapa .luas{border-top:0;padding:0;margin-top:0}.pagina-mapa .luas .ic{color:var(--ouro);width:26px;height:26px;margin-bottom:3px}.pagina-mapa .luas li{font-size:12px;padding:6px 0}.pagina-mapa .luas b{font-weight:500}.pagina-mapa .luas li.hoje{background:#ecbb6c24}
+.leitura .liberado{margin:0 0 12px;color:var(--ouro-claro);font-size:15px;font-weight:500}
+.leitura .portao{margin-top:0}
+
+/* Em tela baixa, o botão da leitura sobe para antes dos elementos: a primeira ação aparece sem rolar. */
+.previa-mapa{display:block;width:auto;max-width:100%;max-height:46dvh;margin:14px auto 0;border-radius:14px;border:1px solid #c9975c}
+@media(max-height:780px) and (max-width:899px){.lado-texto{display:flex;flex-direction:column}.lado-texto>*{order:3}.lado-texto>.tres{order:1}.lado-texto>.ler,.lado-texto>.abaixo{order:2}.noite main .ler{margin-top:12px}.abaixo{margin:8px 0 2px}}
+@media(max-width:359px){.pagina-mapa main{padding-left:12px;padding-right:12px}.elementos-barras p{gap:7px}.emblema{width:130px;height:130px}.disco{width:130px;height:130px}.astro small{font-size:10.5px}}
+@media(min-width:700px){
+  .disco{right:-250px;top:40px;width:300px;height:300px}.roda-fundo{left:-330px;top:330px;width:430px;height:430px}.form-mapa .c1{right:-240px;top:380px;width:190px;height:220px}.form-mapa .c2{right:-130px;top:600px;width:150px;height:180px}.form-mapa .c3{left:-260px;top:90px;width:190px;height:220px}
+  .pagina-mapa .leitura{max-width:620px;margin:0 auto}.emblema{right:-20px;width:210px;height:210px}.leitura .c1{right:190px;top:60px;width:130px;height:140px}.pagina-mapa .leitura h1{max-width:390px;min-height:140px;font-size:46px}.leitura blockquote p{font-size:28px}.texto-pagina{font-size:17px;padding:24px}
+}
+@media(min-width:900px){
+  .pagina-mapa main{max-width:1080px}
+  .form-mapa{max-width:520px;margin:0 auto}
+  .ceu-dela{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:0 46px;align-items:center}.ceu-dela>.cabeca,.ceu-dela>.quando{grid-column:1/-1}.ceu-dela>.cabeca{max-width:640px;width:100%;margin:0 auto}
+  .roda-ceu{width:min(100%,540px,66dvh)}.conta-planeta{font-size:15px;max-width:240px}
+}
+@media(prefers-reduced-motion:reduce){.pagina-mapa .entra{animation:none}}

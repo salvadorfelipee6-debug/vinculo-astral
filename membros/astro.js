@@ -8,14 +8,21 @@ function sunLon(jd) {
   const T = (jd - 2451545) / 36525;
   const L0 = norm(280.46646 + 36000.76983 * T + 0.0003032 * T * T);
   const M = norm(357.52911 + 35999.05029 * T - 0.0001537 * T * T) * RAD;
-  return norm(L0 + (1.914602 - 0.004817 * T) * Math.sin(M) + 0.019993 * Math.sin(2 * M) + 0.000289 * Math.sin(3 * M));
+  const O = (125.04 - 1934.136 * T) * RAD;
+  return norm(L0 - 0.00569 - 0.00478 * Math.sin(O) + (1.914602 - 0.004817 * T) * Math.sin(M) + 0.019993 * Math.sin(2 * M) + 0.000289 * Math.sin(3 * M));
 }
+// Os 46 maiores termos da longitude da Lua (Meeus, tabela 47.A): [D, M, M', F, seno em milionésimos de grau].
+const LUA = [[0,0,1,0,6288774],[2,0,-1,0,1274027],[2,0,0,0,658314],[0,0,2,0,213618],[0,1,0,0,-185116],[0,0,0,2,-114332],[2,0,-2,0,58793],[2,-1,-1,0,57066],[2,0,1,0,53322],[2,-1,0,0,45758],[0,1,-1,0,-40923],[1,0,0,0,-34720],[0,1,1,0,-30383],[2,0,0,-2,15327],[0,0,1,2,-12528],[0,0,1,-2,10980],[4,0,-1,0,10675],[0,0,3,0,10034],[4,0,-2,0,8548],[2,1,-1,0,-7888],[2,1,0,0,-6766],[1,0,-1,0,-5163],[1,1,0,0,4987],[2,-1,1,0,4036],[2,0,2,0,3994],[4,0,0,0,3861],[2,0,-3,0,3665],[0,1,-2,0,-2689],[2,0,-1,2,-2602],[2,-1,-2,0,2390],[1,0,1,0,-2348],[2,-2,0,0,2236],[0,1,2,0,-2120],[0,2,0,0,-2069],[2,-2,-1,0,2048],[2,0,1,-2,-1773],[2,0,0,2,-1595],[4,-1,-1,0,1215],[0,0,2,2,-1110],[3,0,-1,0,-892],[2,1,1,0,-810],[4,-1,-2,0,759],[0,2,-1,0,-713],[2,2,-1,0,-700],[2,1,-2,0,691],[2,-1,0,-2,596]];
+// O relógio da efeméride anda cerca de um minuto na frente do UTC nas décadas de quem usa o site.
+const TD = 57 / 86400;
 function moonLon(jd) {
-  const T = (jd - 2451545) / 36525;
-  const Lp = norm(218.3164477 + 481267.88123421 * T), D = norm(297.8501921 + 445267.1114034 * T) * RAD;
-  const M = norm(357.5291092 + 35999.0502909 * T) * RAD, Mp = norm(134.9633964 + 477198.8675055 * T) * RAD;
-  const F = norm(93.272095 + 483202.0175233 * T) * RAD;
-  return norm(Lp + 6.288774 * Math.sin(Mp) + 1.274027 * Math.sin(2 * D - Mp) + 0.658314 * Math.sin(2 * D) + 0.213618 * Math.sin(2 * Mp) - 0.185116 * Math.sin(M) - 0.114332 * Math.sin(2 * F));
+  const T = (jd + TD - 2451545) / 36525, E = 1 - 0.002516 * T;
+  const Lp = 218.3164477 + 481267.88123421 * T - 0.0015786 * T * T, D = norm(297.8501921 + 445267.1114034 * T - 0.0018819 * T * T) * RAD;
+  const M = norm(357.5291092 + 35999.0502909 * T) * RAD, Mp = norm(134.9633964 + 477198.8675055 * T + 0.0087414 * T * T) * RAD;
+  const F = norm(93.272095 + 483202.0175233 * T - 0.0036539 * T * T) * RAD, O = (125.04 - 1934.136 * T) * RAD;
+  let soma = 3958 * Math.sin((119.75 + 131.849 * T) * RAD) + 1962 * Math.sin(Lp * RAD - F);
+  for (const [d, m, mp, f, seno] of LUA) soma += seno * E ** Math.abs(m) * Math.sin(d * D + m * M + mp * Mp + f * F);
+  return norm(Lp + soma / 1e6 - 0.00478 * Math.sin(O));
 }
 // Elementos orbitais aproximados do JPL (E. M. Standish), válidos de 1800 a 2050: [valor em J2000, variação por século]
 // ordem: semieixo, excentricidade, inclinação, longitude média, longitude do periélio, nodo ascendente
@@ -52,6 +59,9 @@ function ascLon(jd, lat, lon) {
   return norm(Math.atan2(Math.cos(lst), -Math.sin(lst) * Math.cos(eps) - Math.tan(lat * RAD) * Math.sin(eps)) / RAD);
 }
 const place = lon => ({lon: norm(lon), idx: Math.floor(norm(lon) / 30), deg: Math.floor(norm(lon) % 30)});
+
+// 22°18′: graus e minutos dentro do signo. Só para Sol, Lua e ascendente, que são calculados com essa precisão.
+export const graus = p => { const g = p.lon % 30, inteiro = Math.floor(g); return `${String(inteiro).padStart(2, '0')}°${String(Math.floor((g - inteiro) * 60 + 1e-6)).padStart(2, '0')}′`; };
 
 // Fuso da capital, com o horário de verão que valia na data do nascimento.
 const ZONES = {AC:'America/Rio_Branco',AM:'America/Manaus',RO:'America/Porto_Velho',RR:'America/Boa_Vista',MT:'America/Cuiaba',MS:'America/Campo_Grande',PA:'America/Belem',AP:'America/Belem',TO:'America/Araguaina',MA:'America/Fortaleza',PI:'America/Fortaleza',CE:'America/Fortaleza',RN:'America/Fortaleza',PB:'America/Fortaleza',PE:'America/Recife',AL:'America/Maceio',SE:'America/Maceio',BA:'America/Bahia'};

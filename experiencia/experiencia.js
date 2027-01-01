@@ -1,7 +1,8 @@
 // Entrada por e-mail → mapa grátis → oferta → 7 passos. ?entrada=direta pula o mapa grátis.
 // As respostas ficam só neste aparelho; o servidor recebe apenas o e-mail e o passo alcançado.
 import {natal, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
-import {CAPITAIS, SIGNOS, PERGUNTAS, LEITURAS} from './dados.js';
+import {SIGNOS, PERGUNTAS, LEITURAS} from './dados.js';
+import {campoCidade, escolhaDe} from './cidades.js';
 import {acrescimo} from './leitura.js';
 import {desenho} from '../cartas/arte.js';
 import {criarArea} from './area.js';
@@ -240,9 +241,11 @@ function jaComprei(aviso, pagou) {
 function nascimento() {
   const data = campoData(s.data, {required: true});
   const hora = h('input', {type: 'time', value: s.hora});
-  const cidade = h('select', null, CAPITAIS.map((c, i) => h('option', {value: i, selected: i === (s.cidade ?? 24)}, c.name)));
-  mostrar(titulo('Quando você nasceu?'), h('form', {onsubmit: e => { e.preventDefault(); Object.assign(s, {data: isoDe(data.value), hora: hora.value, cidade: Number(cidade.value)}); salvar(); mapa(); }},
-    h('label', null, 'Data'), data, h('label', null, 'Hora, se souber'), hora, h('label', null, 'Capital mais próxima da sua cidade'), cidade, h('button', {class: 'principal'}, 'Calcular meu mapa')), botao('Já comprei', () => jaComprei(), 'link'));
+  const cidade = campoCidade(s);
+  mostrar(titulo('Quando você nasceu?'), h('form', {onsubmit: e => { e.preventDefault();
+    if (hora.value && !cidade.valor()) { cidade.campo.setCustomValidity('Escolha a cidade: o ascendente depende dela.'); cidade.campo.reportValidity(); return; }
+    Object.assign(s, {data: isoDe(data.value), hora: hora.value, ...(cidade.valor() && escolhaDe(cidade.valor()))}); salvar(); mapa(); }},
+    h('label', null, 'Data'), data, h('label', null, 'Hora, se souber'), hora, h('label', null, 'Cidade onde nasceu'), cidade.campo, cidade.lista, h('button', {class: 'principal'}, 'Calcular meu mapa')), botao('Já comprei', () => jaComprei(), 'link'));
 }
 // O mapa tem página própria. Ela lê a mesma data de nascimento guardada aqui.
 function mapa() {

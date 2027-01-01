@@ -1,151 +1,195 @@
-// Seu mapa astral: a roda completa, os planetas em cartões e o convite para o painel.
+// Seu mapa astral em três momentos: os dados, o céu dela e a leitura página por página.
 // Tudo é calculado no aparelho. A data de nascimento não sai daqui.
-import {completo, aspectos, transits, natal, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
-import {CAPITAIS, SIGNOS} from '../experiencia/dados.js';
+import {completo, aspectos, transits, natal, graus, SIGN_NAMES} from '../membros/astro.js';
 import {h, estado, guardar, planoAtual, campoData, isoDe} from '../experiencia/base.js';
+import {campoCidade, cidadeDe, escolhaDe} from '../experiencia/cidades.js';
 import {SLUG} from '../signos/dados.js';
-import {casca, temEmail, portao, ofertas, evento} from '../astro/casca.js';
-import {MAIS} from './leituras.js';
+import {casca, temEmail, portao, ofertas, evento, campoHora, horaDe} from '../astro/casca.js';
+import {icone, signo, fio, voluta, traco, laco, disco, rodaFundo, constelacao, emblema} from '../astro/icones.js';
+import {PLANETAS, TEMAS, PAGINA_DE, pagina, porcento, casaDe} from './paginas.js';
+import {roda, tom} from './roda.js';
+import {imagem, enviar} from './guardar.js';
 
-const tela = document.getElementById('tela');
-const PLANETAS = {sun: ['☉', 'Sol', 'quem você é'], moon: ['☽', 'Lua', 'o que você sente'], mercury: ['☿', 'Mercúrio', 'como você pensa e fala'], venus: ['♀', 'Vênus', 'como você ama'], mars: ['♂', 'Marte', 'como você age quando dói'],
-  jupiter: ['♃', 'Júpiter', 'onde você cresce'], saturn: ['♄', 'Saturno', 'onde você se cobra'], uranus: ['♅', 'Urano', 'onde você quer liberdade'], neptune: ['♆', 'Netuno', 'onde você idealiza'], pluto: ['♇', 'Plutão', 'o que te transforma']};
-const NOMES = Object.keys(PLANETAS), LIVRES = ['sun', 'moon', 'venus', 'mars'], PRIMEIROS = ['sun', 'moon'];
-const MODO = ['de um jeito direto e rápido', 'com calma e pé no chão', 'com curiosidade e muita conversa', 'com sensibilidade e proteção', 'com calor e expressão', 'com atenção aos detalhes', 'buscando equilíbrio', 'com intensidade e reserva', 'com abertura e vontade de aventura', 'com seriedade e paciência', 'de um jeito livre e próprio', 'com intuição e empatia'];
-const CASAS = ['você e a sua presença', 'dinheiro e o que você valoriza', 'conversa e vizinhança', 'casa e família', 'prazer, namoro e criação', 'rotina e saúde', 'relacionamentos', 'intimidade e mudanças', 'estudos e horizontes', 'trabalho e reconhecimento', 'amigos e projetos', 'descanso e o que fica guardado'];
+const tela = document.getElementById('tela'), NOMES = Object.keys(PLANETAS), TOTAL = TEMAS.length, LIVRES = 2;
+const ELEMENTOS = [['Fogo', 'fogo'], ['Terra', 'terra'], ['Ar', 'ar'], ['Água', 'agua']];
 const TOM = {conjunção: 'andam juntos, um reforça o outro', sextil: 'se ajudam quando você aproveita', quadratura: 'puxam para lados diferentes e pedem ajuste', trígono: 'fluem sem esforço', oposição: 'se equilibram como numa gangorra'};
-const ELEMENTOS = [['Fogo', 'ação e impulso'], ['Terra', 'segurança e constância'], ['Ar', 'conversa e ideias'], ['Água', 'emoção e intuição']];
-const g = x => x + '\uFE0E';
-
-function formulario(dados) {
-  const hoje = new Date().toISOString().slice(0, 10);
-  const nome = h('input', {type: 'text', maxlength: 30, value: dados.nome, placeholder: 'Como quer ser chamada', 'aria-label': 'Seu nome'});
-  const data = campoData(dados.data, {required: true});
-  const hora = h('input', {type: 'time', value: dados.hora});
-  const cidade = h('select', null, CAPITAIS.map((c, i) => h('option', {value: i, selected: i === (dados.cidade ?? 24)}, c.name)));
-  tela.replaceChildren(h('div', {class: 'entra estreito'}, h('p', {class: 'rotulo'}, 'De graça, sem cadastro'), h('h1', null, 'Seu mapa astral'),
-    h('p', {class: 'suave'}, 'Os dez planetas, o ascendente, os seus elementos e o céu de hoje sobre o seu mapa.'),
-    h('form', {class: 'cartao', onsubmit: e => { e.preventDefault(); guardar({nome: nome.value.trim() || undefined, data: isoDe(data.value), hora: hora.value, cidade: Number(cidade.value)}); desenhar(); }},
-      h('label', {class: 'campo'}, 'Nome (se quiser)', nome), h('label', {class: 'campo'}, 'Data de nascimento', data),
-      h('label', {class: 'campo'}, 'Hora, se souber', hora), h('small', {class: 'suave'}, 'Está na certidão. Sem ela não dá para saber o ascendente nem as casas.'),
-      h('label', {class: 'campo'}, 'Capital mais próxima de onde nasceu', cidade), h('button', {class: 'principal'}, 'Ver meu mapa')),
-    h('p', {class: 'suave'}, 'O cálculo é feito no seu aparelho. Seus dados de nascimento não são enviados.')));
+const EXPLICA = {conjunção: 'junto de', sextil: 'se ajuda com', trígono: 'flui com', quadratura: 'em tensão com', oposição: 'de frente para'};
+const ATALHO = {sun: ['sun', 'Quem você é'], moon: ['moon', 'Suas emoções'], venus: ['amor', 'Seu jeito de amar'], mercury: ['fala', 'Sua comunicação'], mars: ['mars', 'Quando algo aperta'], jupiter: ['cresce', 'Onde você cresce'], uranus: ['uranus', 'A sua geração']};
+const ir = onde => { location.hash = onde; };
+function recado(texto) {
+  document.querySelector('.recado')?.remove();
+  const el = h('p', {class: 'recado', role: 'status'}, texto);
+  document.body.append(el); setTimeout(() => el.remove(), 3200);
 }
 
-const tom = a => a.tipo === 'quadratura' || a.tipo === 'oposição' ? 'tenso' : a.tipo === 'conjunção' ? 'junto' : 'facil';
-const EXPLICA = {conjunção: 'junto de', sextil: 'se ajudam com', trígono: 'flui com', quadratura: 'em tensão com', oposição: 'de frente para'};
-// Toque num planeta: só as linhas dele ficam acesas, e embaixo aparece o que elas são.
-function legenda(el, m, lista) {
-  const caixa = h('div', {class: 'ligacoes', role: 'status'});
+// ---------- 1. Os dados ----------
+function formulario() {
+  const s = estado();
+  const caixa = (nome, campo, depois) => h('div', {class: depois ? 'caixa depois' : 'caixa'}, icone(nome), campo);
+  const nome = h('input', {type: 'text', maxlength: 30, value: s.nome, placeholder: 'Ex.: Ana', autocomplete: 'given-name', id: 'nome'});
+  const data = campoData(s.data, {required: true, id: 'data'}), hora = campoHora(s.hora, {id: 'hora'}), cidade = campoCidade(s, {id: 'cidade'});
+  const enviarForm = e => {
+    e.preventDefault();
+    if (hora.value && !cidade.valor()) { cidade.campo.setCustomValidity('Escolha a cidade: o ascendente depende dela.'); cidade.campo.reportValidity(); return; }
+    guardar({nome: nome.value.trim() || undefined, data: isoDe(data.value), hora: horaDe(hora.value), ...(cidade.valor() && escolhaDe(cidade.valor()))});
+    ir('ceu');
+  };
+  hora.addEventListener('input', () => { if (!hora.value && !cidade.campo.value) cidade.campo.setCustomValidity(''); });
+  tela.replaceChildren(h('div', {class: 'form-mapa entra'},
+    disco(), rodaFundo(), constelacao(0, 'c1'), constelacao(1, 'c2'), constelacao(2, 'c3'),
+    fio(), h('p', {class: 'chamada'}, 'De graça, sem cadastro'),
+    h('h1', null, 'Seu mapa ', h('span', {class: 'com-traco'}, h('em', null, 'astral'), traco())),
+    h('p', {class: 'explica'}, 'Descubra seu ', h('b', null, 'Sol, sua Lua e seu ascendente'), ' e o que isso diz do seu jeito de amar.'),
+    h('form', {class: 'vidro', onsubmit: enviarForm},
+      h('label', {for: 'nome'}, 'Como quer ser chamada'), caixa('pessoa', nome),
+      h('label', {for: 'data'}, 'Data de nascimento'), caixa('data', data, true),
+      h('div', {class: 'linha-rotulo'}, h('label', {for: 'hora'}, 'Hora, se souber'), h('span', {class: 'pilula'}, 'Opcional')), caixa('hora', hora, true),
+      h('p', {class: 'dica'}, h('span', {'aria-hidden': 'true'}, '✦'), ' Está na certidão. Sem ela, ', h('b', null, 'sem ascendente'), '.'),
+      h('label', {for: 'cidade'}, 'Cidade onde nasceu'), caixa('busca', cidade.campo, true), cidade.lista,
+      h('button', {class: 'principal'}, 'Ver meu mapa', icone('noite'))),
+    h('p', {class: 'seguro'}, icone('escudo'), h('span', null, 'Cálculo no seu aparelho.', h('br'), 'Seus dados não são enviados.')),
+    s.data && h('p', {class: 'rodape-mapa'}, h('button', {type: 'button', class: 'texto', onclick: () => ir('ceu')}, 'Voltar ao meu céu'))));
+}
+
+// ---------- o que as telas 2 e 3 precisam ----------
+function calcular() {
+  const s = estado(), cidade = cidadeDe(s), m = completo(s.data, s.hora, cidade);
+  // Sem a hora, o que muda no correr do dia fica em aberto: a Lua anda uns 13 graus por dia.
+  const duvida = n => { if (s.hora) return null; const a = completo(s.data, '00:00', cidade)[n].idx, b = completo(s.data, '23:59', cidade)[n].idx; return a !== b ? [a, b] : null; };
+  return {s, cidade, m, duvida, lista: aspectos(m, s.hora ? NOMES : NOMES.filter(n => n !== 'moon'))};
+}
+const guardadas = () => (estado().paginas || []).filter(n => n >= 1 && n <= TOTAL).sort((a, b) => a - b);
+
+// ---------- 2. O céu dela ----------
+// Toque num planeta: as linhas dele acendem e o meio da roda conta o que são.
+function toqueNaRoda(caixa, m, lista) {
+  const balao = h('div', {class: 'conta-planeta', role: 'status', hidden: true});
   let atual = null;
   const mostrar = n => {
     atual = atual === n ? null : n;
-    el.classList.toggle('foco', !!atual);
-    el.querySelectorAll('.asp').forEach(x => x.classList.toggle('on', x.dataset.a === atual || x.dataset.b === atual));
-    el.querySelectorAll('.ponto').forEach(x => x.classList.toggle('on', x.dataset.p === atual));
-    if (!atual) return caixa.replaceChildren(h('p', {class: 'suave'}, 'Toque em um planeta da roda para ver com quem ele se liga.'));
-    const dele = lista.filter(a => a.a === atual || a.b === atual);
-    caixa.replaceChildren(h('p', null, h('b', null, `${PLANETAS[atual][1]} em ${SIGN_NAMES[m[atual].idx]}`)),
-      ...(dele.length ? dele.map(a => { const o = a.a === atual ? a.b : a.a; return h('p', {class: tom(a)}, `${EXPLICA[a.tipo]} ${PLANETAS[o][1]} (${a.tipo})`); }) : [h('p', {class: 'suave'}, 'Sem ligações fortes com os outros.')]));
+    caixa.classList.toggle('foco', !!atual);
+    caixa.querySelectorAll('.asp').forEach(x => x.classList.toggle('on', x.dataset.a === atual || x.dataset.b === atual));
+    caixa.querySelectorAll('.ponto').forEach(x => x.classList.toggle('on', x.dataset.p === atual));
+    balao.hidden = !atual; if (!atual) return;
+    const dele = lista.filter(a => a.a === atual || a.b === atual).slice(0, 3);
+    balao.replaceChildren(h('b', null, `${PLANETAS[atual][0]} em ${SIGN_NAMES[m[atual].idx]}`), h('small', null, PLANETAS[atual][1]),
+      ...dele.map(a => h('span', {class: tom(a)}, `${EXPLICA[a.tipo]} ${PLANETAS[a.a === atual ? a.b : a.a][0]}`)),
+      h('button', {type: 'button', class: 'texto', onclick: () => ir('p' + PAGINA_DE[atual])}, 'Ler'));
   };
-  el.querySelectorAll('.ponto').forEach(x => { x.addEventListener('click', () => mostrar(x.dataset.p)); x.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mostrar(x.dataset.p); } }); });
-  mostrar(null);
-  return [h('p', {class: 'cores'}, h('span', {class: 'facil'}, 'azul: fluem'), h('span', {class: 'tenso'}, 'rosa: pedem ajuste')), caixa];
+  const svg = caixa.querySelector('svg');
+  // Os planetas são pequenos no celular: vale o mais próximo do dedo.
+  svg.addEventListener('click', e => {
+    let perto = null, menor = 34;
+    caixa.querySelectorAll('.ponto').forEach(x => { const r = x.querySelector('.alvo').getBoundingClientRect(), d = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); if (d < menor) { menor = d; perto = x.dataset.p; } });
+    perto ? mostrar(perto) : atual && mostrar(atual);
+  });
+  svg.addEventListener('keydown', e => { const p = e.target.closest?.('.ponto'); if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); mostrar(p.dataset.p); } });
+  caixa.append(balao);
 }
 
-// A roda: signos por fora, casas no meio (com hora) e linhas de aspecto no centro.
-function roda(m, lista) {
-  const base = m.asc ? m.asc.lon : 0;
-  const xy = (lon, r) => { const a = (180 + lon - base) * Math.PI / 180; return [+(200 + r * Math.cos(a)).toFixed(1), +(200 - r * Math.sin(a)).toFixed(1)]; };
-  const linha = (lon, de, ate, classe) => { const [x1, y1] = xy(lon, de), [x2, y2] = xy(lon, ate); return `<line class="${classe}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; };
-  const texto = (lon, r, t, classe) => { const [x, y] = xy(lon, r); return `<text class="${classe}" x="${x}" y="${y}">${t}</text>`; };
-  let svg = '<circle class="fora" cx="200" cy="200" r="194"/><circle cx="200" cy="200" r="160"/><circle cx="200" cy="200" r="96"/>';
-  SIGN_GLYPHS.forEach((s, i) => svg += linha(i * 30, 160, 194, 'div') + texto(i * 30 + 15, 177, s, 'signo'));
-  if (m.asc) for (let i = 0; i < 12; i++) { const ini = (m.asc.idx + i) * 30; svg += linha(ini, 96, 160, 'casa') + texto(ini + 15, 106, i + 1, 'num'); }
-  for (const a of lista) if (a.tipo !== 'conjunção') { const [x1, y1] = xy(m[a.a].lon, 92), [x2, y2] = xy(m[a.b].lon, 92); svg += `<g class="asp ${tom(a)}" data-a="${a.a}" data-b="${a.b}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><circle cx="${x1}" cy="${y1}" r="2.5"/><circle cx="${x2}" cy="${y2}" r="2.5"/></g>`; }
-  // Planetas vizinhos alternam de altura para não se cobrirem.
-  let antes = -99, degrau = 0;
-  for (const n of [...NOMES].sort((a, b) => m[a].lon - m[b].lon)) {
-    degrau = m[n].lon - antes < 11 ? (degrau + 1) % 3 : 0; antes = m[n].lon;
-    const [x, y] = xy(m[n].lon, 145 - degrau * 19);
-    svg += linha(m[n].lon, 153, 160, 'marca') + `<g class="ponto" data-p="${n}" role="button" tabindex="0" aria-label="${PLANETAS[n][1]}"><circle class="bola" cx="${x}" cy="${y}" r="11"/><text class="planeta" x="${x}" y="${y}">${g(PLANETAS[n][0])}</text></g>`;
-  }
-  if (m.asc) svg += linha(m.asc.lon, 160, 198, 'eixo') + texto(m.asc.lon - 5, 188, 'ASC', 'eixo-nome');
-  if (m.mc) svg += linha(m.mc.lon, 160, 198, 'eixo') + texto(m.mc.lon + 5, 188, 'MC', 'eixo-nome');
-  const el = h('div', {class: 'mandala'});
-  el.innerHTML = `<svg viewBox="0 0 400 400" role="group" aria-label="Roda do seu mapa astral">${svg}</svg>`;
-  return el;
+function caixaDeGuardados(dados) {
+  const lista = guardadas(), caixa = h('dialog', {class: 'vidro guardados', 'aria-label': 'Guardados'});
+  const fechar = () => caixa.close();
+  caixa.append(h('button', {type: 'button', class: 'redondo', 'aria-label': 'Fechar', onclick: fechar}, icone('fechar')), h('h2', null, 'Guardados'),
+    h('p', null, 'O seu mapa já fica guardado neste aparelho. É só voltar aqui.'),
+    h('button', {type: 'button', class: 'principal', onclick: async e => {
+      const botao = e.currentTarget; botao.disabled = true;
+      const url = await imagem(dados);
+      if (!url) { botao.disabled = false; botao.after(h('p', {role: 'alert'}, 'Não consegui montar a imagem neste navegador.')); return; }
+      // Dentro do Instagram o botão de baixar costuma falhar calado. Com a imagem na tela, ela toca e segura.
+      botao.replaceWith(h('img', {class: 'previa-mapa', src: url, alt: 'Imagem do seu mapa astral'}), h('a', {class: 'principal', href: url, download: 'meu-mapa-astral.png'}, icone('baixar'), 'Baixar'), h('p', {class: 'suave', role: 'status'}, 'Se não baixar, toque e segure na imagem.'));
+      caixa.addEventListener('close', () => setTimeout(() => URL.revokeObjectURL(url), 30000));
+    }}, icone('baixar'), 'Fazer a imagem do mapa'),
+    lista.length ? h('ul', null, lista.map(n => h('li', null, h('a', {href: '#p' + n, onclick: fechar}, h('small', null, `${n} de ${TOTAL}`), TEMAS[n - 1], icone('abrir')))))
+      : h('p', {class: 'suave'}, 'Na leitura, toque no marcador da página que quiser reler. Ela aparece aqui.'));
+  caixa.addEventListener('click', e => { if (e.target === caixa) fechar(); });
+  caixa.addEventListener('close', () => caixa.remove());
+  document.body.append(caixa); caixa.showModal();
 }
 
-const ficha = (glifo, titulo, sub, ...corpo) => h('details', {class: 'ficha'}, h('summary', null, h('span', {class: 'icone', 'aria-hidden': 'true'}, g(glifo)), h('span', null, h('b', null, titulo), h('small', null, sub)), h('i', {'aria-hidden': 'true'}, '›')), h('div', null, ...corpo));
-const casaDe = (m, p) => m.asc ? (p.idx - m.asc.idx + 12) % 12 : null;
-
-async function desenhar(acabouDeAbrir) {
-  const s = estado();
-  if (!s.data) return formulario(s);
+let contou = false;
+function ceu() {
+  const dados = calcular(), {s, cidade, m, duvida, lista} = dados;
   guardar({visto: {...s.visto, mapa: Date.now()}});
-  evento('mapa');
-  const cidade = CAPITAIS[s.cidade ?? 24], m = completo(s.data, s.hora, cidade), agora = new Date();
-  // Sem a hora, o que muda no correr do dia fica em aberto: a Lua anda uns 13 graus por dia.
-  const duvida = n => { if (s.hora) return null; const a = completo(s.data, '00:00', cidade)[n].idx, b = completo(s.data, '23:59', cidade)[n].idx; return a !== b ? `${SIGN_NAMES[a]} ou ${SIGN_NAMES[b]}` : null; };
-  const lista = aspectos(m, s.hora ? NOMES : NOMES.filter(n => n !== 'moon'));
-  const desenho = roda(m, lista);
-  // Sol, Lua e ascendente sem cadastro; o resto do mapa, com o e-mail. Casas e aspectos são do anual.
-  const plano = await planoAtual(), completa = temEmail() || plano > 0;
-  const onde = n => `${SIGN_NAMES[m[n].idx]} ${m[n].deg}°${casaDe(m, m[n]) != null ? ` · casa ${casaDe(m, m[n]) + 1}` : ''}`;
-
-  const planeta = n => {
-    const [glifo, nome, tema] = PLANETAS[n], p = m[n], c = casaDe(m, p);
-    const aberta = duvida(n);
-    if (aberta) return ficha(glifo, `${nome} em ${aberta}`, `${tema} · depende da hora`, h('p', null, `Nesse dia ${nome === 'Lua' ? 'a Lua' : nome} mudou de signo. Só a hora de nascimento diz qual é o seu.`), h('button', {type: 'button', onclick: () => formulario(estado())}, 'Informar a hora'));
-    const frase = {sun: `No jeito de se mostrar, você é ${SIGNOS[p.idx][0]}.`, moon: `Por dentro, você ${SIGNOS[p.idx][1]}.`, venus: `No amor, você ${SIGNOS[p.idx][2]}.`, mars: `Quando algo aperta, você ${SIGNOS[p.idx][3]}.`}[n] || `${tema[0].toUpperCase() + tema.slice(1)}: ${MODO[p.idx]}.`;
-    return ficha(glifo, `${nome} em ${SIGN_NAMES[p.idx]}`, `${tema} · ${onde(n)}`, h('p', null, frase), MAIS[n] && h('p', null, MAIS[n][p.idx]), plano === 2 && c != null && h('p', {class: 'suave'}, `Na casa ${c + 1}, isso aparece em ${CASAS[c]}.`));
+  if (!contou) { contou = true; evento('mapa'); }
+  const caixa = h('div', {class: 'roda-ceu'}); caixa.innerHTML = roda(m, lista); toqueNaRoda(caixa, m, lista);
+  const conta = ELEMENTOS.map((_, e) => [...NOMES, 'asc'].filter(n => m[n] && m[n].idx % 4 === e).length), pct = porcento(conta);
+  const dia = new Date(s.data + 'T12:00:00').toLocaleDateString('pt-BR', {day: 'numeric', month: 'long', year: 'numeric'});
+  const ponto = () => h('i', {'aria-hidden': 'true'}, '•');
+  const cartao = (n, nome, p) => {
+    const ou = n !== 'asc' && duvida(n), falta = n === 'asc' && !p;
+    return h('button', {type: 'button', class: 'vidro astro', onclick: () => falta ? ir('dados') : ir('p' + PAGINA_DE[n])}, icone(n === 'sun' ? 'sol' : n, 'astro-icone m-' + n, n === 'sun' ? 1.1 : 1.6),
+      h('span', null, nome), h('b', {class: ou || falta ? 'duplo' : ''}, falta ? 'Falta a hora' : ou ? `${SIGN_NAMES[ou[0]]} ou ${SIGN_NAMES[ou[1]]}` : SIGN_NAMES[p.idx]),
+      h('small', null, falta ? 'Informar' : ou ? 'depende da hora' : s.hora ? [graus(p), ponto(), `Casa ${casaDe(m, p) + 1}`] : `perto de ${p.deg}°`));
   };
+  tela.replaceChildren(h('div', {class: 'ceu-dela entra'},
+    h('div', {class: 'cabeca'},
+      h('button', {type: 'button', class: 'redondo', 'aria-label': 'Guardados', onclick: () => caixaDeGuardados(dados)}, icone('marcar')),
+      h('div', null, voluta(), h('h1', null, s.nome ? [h('em', null, `${s.nome},`), h('span', null, 'esse é o seu céu')] : h('span', {class: 'sem-nome'}, 'Esse é o seu céu'))),
+      h('button', {type: 'button', class: 'redondo', 'aria-label': 'Enviar para uma amiga', onclick: async () => { const r = await enviar(dados); if (r) recado(r); }}, icone('enviar'))),
+    h('p', {class: 'quando'}, dia, ponto(), s.hora || 'sem hora', (s.hora || s.local || s.cidade != null) && [ponto(), cidade.name.replace(/ \(..\)$/, '')]),
+    h('div', {class: 'lado-roda'}, caixa, h('p', {class: 'dica-roda'}, 'Toque em um planeta. ', h('span', {class: 'facil'}, 'Dourado flui'), ', ', h('span', {class: 'tenso'}, 'lilás pede ajuste'), '.')),
+    h('div', {class: 'lado-texto'},
+      h('div', {class: 'tres'}, cartao('sun', 'Sol', m.sun), cartao('moon', 'Lua', m.moon), cartao('asc', 'Ascendente', m.asc)),
+      h('h2', {class: 'entre-fios'}, h('span', null, 'Equilíbrio dos ', h('em', null, 'Elementos'))),
+      h('div', {class: 'elementos-barras'}, ELEMENTOS.map(([nome, ic], e) => h('p', {class: ic}, icone(ic, 'bolinha'), h('span', null, nome), h('i', {'aria-hidden': 'true'}, h('b', {style: `width:${pct[e]}%`})), h('small', null, `${pct[e]}%`)))),
+      h('button', {type: 'button', class: 'principal ler', onclick: () => ir('p1')}, h('span', {'aria-hidden': 'true'}, '✧'), h('span', null, 'Ler minha interpretação'), icone('seta')),
+      h('p', {class: 'abaixo'}, 'Interpretação personalizada', ponto(), `${TOTAL} páginas`),
+      h('p', {class: 'rodape-mapa'}, h('button', {type: 'button', class: 'texto', onclick: () => ir('dados')}, 'Corrigir meus dados')))));
+}
 
-  const hojeSobre = transits(natal(s.data, s.hora, CAPITAIS[s.cidade ?? 24]), natal(agora.toISOString().slice(0, 10), '12:00'));
+// ---------- 3. A leitura, página por página ----------
+function oDiaDeHoje({s, cidade, m, lista}, plano) {
+  const agora = new Date(), toques = transits(natal(s.data, s.hora, cidade), natal(agora.toISOString().slice(0, 10), '12:00')), eu = m.sun.idx;
   const luas = Array.from({length: 5}, (_, i) => { const d = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + i, 12), l = natal(d.toISOString().slice(0, 10), '12:00').moon.idx;
-    return h('li', {class: i ? '' : 'hoje'}, h('span', {'aria-hidden': 'true'}, SIGN_GLYPHS[l]), h('b', null, i ? d.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'}) : 'Hoje'), h('small', null, SIGN_NAMES[l])); });
-  const conta = ELEMENTOS.map((_, e) => [...NOMES, 'asc'].filter(n => m[n] && m[n].idx % 4 === e).length), total = conta.reduce((a, b) => a + b, 0), forte = conta.indexOf(Math.max(...conta));
-  const eu = m.sun.idx;
-
-  const resto = () => [
-    ['venus', 'mars'].map(planeta),
-    h('h2', null, 'Seus elementos'),
-    h('div', {class: 'bloco'}, h('p', null, `Predomina ${ELEMENTOS[forte][0]}: ${ELEMENTOS[forte][1]}.`), h('div', {class: 'elementos'}, ELEMENTOS.map(([nome], e) => h('p', null, h('span', null, nome), h('i', null, h('b', {style: `width:${conta[e] / total * 100}%`})), h('small', null, String(conta[e])))))),
-    h('h2', null, 'O céu de hoje no seu mapa'),
-    h('div', {class: 'bloco'}, hojeSobre.length ? hojeSobre.map(t => h('p', null, h('b', null, t.title + '. '), t.text)) : h('p', null, 'Hoje nenhum planeta rápido toca forte o seu mapa. Dia de seguir o seu ritmo.'),
-      h('ol', {class: 'luas', 'aria-label': 'A Lua nos próximos dias'}, luas)),
-    h('h2', null, 'Os outros planetas'),
-    NOMES.filter(n => !LIVRES.includes(n)).map(planeta),
-    h('h2', null, 'Os aspectos do seu mapa'),
-    plano === 2 ? h('div', {class: 'bloco'}, lista.slice(0, 12).map(a => h('p', null, h('b', null, `${PLANETAS[a.a][1]} e ${PLANETAS[a.b][1]} em ${a.tipo}: `), `${PLANETAS[a.a][2]} e ${PLANETAS[a.b][2]} ${TOM[a.tipo]}.`)))
-      : h('a', {class: 'ficha fechada', href: '../experiencia/?anual'}, h('span', {class: 'icone', 'aria-hidden': 'true'}, '△'), h('span', null, h('b', null, `${lista.length} ligações entre os seus planetas`), h('small', null, 'casas e aspectos explicados · plano anual, R$ 118,80 por ano')), h('i', {'aria-label': 'bloqueado'}, '🔒')),
-    h('div', {class: 'cartao destino'}, h('p', {class: 'rotulo'}, 'Próximo passo'), h('h2', null, 'Agora use o mapa no seu dia'),
-      h('a', {class: 'principal', href: '../hoje/'}, 'Ver o meu dia de hoje'),
-      h('a', {class: 'secundario', href: '../combinar/'}, 'Ver a combinação de vocês dois'),
-      h('a', {class: 'secundario', href: `../signos/?eu=${SLUG[eu]}`}, `Ver com quem ${SIGN_NAMES[eu]} combina`)),
+    return h('li', {class: i ? '' : 'hoje'}, signo(l), h('b', null, i ? d.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'}) : 'Hoje'), h('small', null, SIGN_NAMES[l])); });
+  return [
+    h('div', {class: 'vidro texto-pagina'}, toques.length ? toques.map(t => h('p', null, h('b', null, t.title + '. '), t.text)) : h('p', null, 'Hoje nenhum planeta rápido toca forte o seu mapa. Dia de seguir o seu ritmo.'),
+      h('p', {class: 'fecho'}, 'A Lua nos próximos dias:'), h('ol', {class: 'luas'}, luas)),
+    h('div', {class: 'vidro texto-pagina'}, h('h2', null, 'Como os seus planetas conversam'),
+      plano === 2 ? lista.slice(0, 12).map(a => h('p', null, h('b', null, `${PLANETAS[a.a][0]} e ${PLANETAS[a.b][0]} em ${a.tipo}: `), `${PLANETAS[a.a][1]} e ${PLANETAS[a.b][1]} ${TOM[a.tipo]}.`))
+        : [h('p', null, `O seu mapa tem ${lista.length} ligações entre os planetas. Casas e ligações explicadas uma por uma fazem parte do plano anual.`), h('a', {class: 'secundario', href: '../experiencia/?anual'}, 'Ver o plano anual · R$ 118,80 por ano')]),
+    h('a', {class: 'principal', href: '../combinar/'}, 'Ver a combinação de vocês dois', icone('seta')),
+    h('a', {class: 'secundario', href: '../hoje/'}, 'Ver o meu dia de hoje'),
+    h('a', {class: 'secundario', href: `../signos/?eu=${SLUG[eu]}`}, `Ver com quem ${SIGN_NAMES[eu]} combina`),
     plano < 1 && ofertas()
   ];
-  tela.replaceChildren(h('div', {class: 'entra mapa-grade'},
-    h('section', {class: 'col-roda'}, h('p', {class: 'rotulo'}, s.nome ? `${s.nome}, este é o seu mapa` : 'Este é o seu mapa'),
-      h('h1', null, m.asc ? `Ascendente em ${SIGN_NAMES[m.asc.idx]}` : `Sol em ${SIGN_NAMES[eu]}`),
-      // Antes da roda, o que o mapa diz dela em uma frase.
-      h('p', {class: 'frase-mapa'}, `Você se mostra ${SIGNOS[eu][0]}.${duvida('moon') ? '' : ` Por dentro, ${SIGNOS[m.moon.idx][1]}.`}`),
-      desenho, legenda(desenho, m, lista),
-      h('p', {class: 'legenda-planetas'}, NOMES.map(n => h('span', null, `${g(PLANETAS[n][0])} ${PLANETAS[n][1]}`))),
-      h('div', {class: 'seus-dados'}, h('p', null, `${s.data.split('-').reverse().join('/')} · ${s.hora || 'sem hora'} · ${cidade.name}`), h('button', {type: 'button', onclick: () => formulario(estado())}, 'Corrigir meus dados'),
-        !m.asc && h('small', null, 'Com a hora aparecem o ascendente, as 12 casas e a Lua exata.'))),
-    h('section', {class: 'col-texto'},
-      h('h2', null, 'Comece por aqui'),
-      m.asc && ficha('↑', `Ascendente em ${SIGN_NAMES[m.asc.idx]}`, 'como você chega', h('p', null, `Quem acaba de te conhecer te vê ${SIGNOS[m.asc.idx][0]}.`)),
-      PRIMEIROS.map(planeta),
-      completa ? [acabouDeAbrir && h('p', {class: 'liberado', role: 'status'}, '✓ Pronto: o mapa completo está liberado neste aparelho.'), resto()] : [
-        // O signo de cada um já aparece; tocar leva ao e-mail.
-        h('div', {class: 'trancados'}, NOMES.filter(n => !PRIMEIROS.includes(n)).map(n => h('button', {type: 'button', onclick: () => { const f = document.querySelector('.portao'); f.scrollIntoView({behavior: 'smooth'}); f.querySelector('input').focus({preventScroll: true}); }}, `🔒 ${PLANETAS[n][1]}${duvida(n) ? '' : ` em ${SIGN_NAMES[m[n].idx]}`}: ${PLANETAS[n][2]}`))),
-        portao('Ver o mapa completo', ['Vênus e Marte: como você ama e como age', 'Os outros seis planetas explicados', 'Seus elementos e o céu de hoje no seu mapa', 'Horóscopo do dia, calendário e lugares'], () => desenhar(true))
-      ])));
-  const aviso = tela.querySelector('.liberado');
-  aviso ? aviso.scrollIntoView() : window.scrollTo(0, 0);
+}
+
+async function leitura(n, acabouDeAbrir) {
+  const dados = calcular(), {m, duvida} = dados, plano = await planoAtual(), aberta = n <= LIVRES || temEmail() || plano > 0;
+  if (location.hash !== '#p' + n) return;
+  const p = pagina(n, m, {duvida, casas: plano === 2}), salva = guardadas().includes(n);
+  const marcar = h('button', {type: 'button', class: 'redondo', 'aria-label': 'Guardar esta página', 'aria-pressed': String(salva), onclick: () => {
+    const agora = !guardadas().includes(n); guardar({paginas: agora ? [...guardadas(), n] : guardadas().filter(x => x !== n)});
+    marcar.setAttribute('aria-pressed', String(agora)); recado(agora ? 'Página guardada. Ela fica no marcador do seu céu.' : 'Página retirada dos guardados.');
+  }}, icone('marcar'));
+  const titulo = h('h1', {tabindex: -1}, p.titulo.map(([t, ouro]) => ouro ? h('em', null, t) : t));
+  tela.replaceChildren(h('div', {class: 'leitura entra'},
+    h('div', {class: 'cabeca'}, h('button', {type: 'button', class: 'redondo', 'aria-label': 'Voltar ao meu céu', onclick: () => ir('ceu')}, icone('fechar')),
+      h('div', {class: 'passos-leitura', role: 'img', 'aria-label': `Página ${n} de ${TOTAL}`}, TEMAS.map((_, i) => h('i', {class: i + 1 === n ? 'on' : i + 1 < n ? 'foi' : ''}))), marcar),
+    constelacao(0, 'c1'), emblema(p.emblema),
+    h('p', {class: 'onde'}, h('span', {'aria-hidden': 'true'}, '✦'), `${n} de ${TOTAL} · ${p.tema}`), titulo,
+    acabouDeAbrir && h('p', {class: 'liberado', role: 'status'}, 'Pronto: as 8 páginas estão liberadas neste aparelho.'),
+    !aberta ? portao('Continue a sua leitura', ['Vênus, Mercúrio e Marte: como você ama, fala e age', 'Onde você cresce e onde se cobra demais', 'O céu de hoje no seu mapa', 'Horóscopo do dia, calendário e lugares'], () => leitura(n, true))
+      : n === TOTAL ? oDiaDeHoje(dados, plano) : [
+        h('div', {class: 'vidro texto-pagina'}, p.paragrafos.map(t => h('p', null, t)), p.destaque && [fio(), h('p', {class: 'fecho'}, p.destaque[0] + ' ', h('em', null, p.destaque[1]))],
+          p.semHora && h('p', {class: 'fecho'}, n === 1 && !duvida('sun') ? 'Com a hora do nascimento aparece também o seu ascendente. ' : '', h('button', {type: 'button', class: 'texto', onclick: () => ir('dados')}, 'Informar a hora'))),
+        h('blockquote', {class: 'vidro ouro'}, h('span', {class: 'aspas', 'aria-hidden': 'true'}, '“'), h('p', null, p.frase[0], ' ', h('em', null, p.frase[1])), laco()),
+        h('nav', {class: 'atalhos-leitura', 'aria-label': 'Ir para outra página'}, p.atalhos.map(a => h('a', {class: 'vidro', href: '#p' + PAGINA_DE[a]}, icone(ATALHO[a][0], 'quadro'), h('span', null, h('small', null, ATALHO[a][1]), h('b', null, a === 'uranus' ? 'Urano, Netuno e Plutão' : `${PLANETAS[a][0]}${duvida(a) ? '' : ` em ${SIGN_NAMES[m[a].idx]}`}`)), icone('abrir')))),
+        h('button', {type: 'button', class: 'principal', onclick: () => ir('p' + (n + 1))}, 'Continuar', icone('seta'))],
+    h('p', {class: 'rodape-mapa'}, n > 1 && [h('a', {href: '#p' + (n - 1)}, 'Página anterior'), ' '], h('span', {'aria-hidden': 'true'}, '✦'), ' ', h('a', {href: '../carta-do-dia/'}, 'Ver a carta de hoje'))));
+  window.scrollTo(0, 0); titulo.focus({preventScroll: true});
+}
+
+function desenhar() {
+  document.querySelector('.recado')?.remove();
+  const onde = location.hash.slice(1), n = /^p([1-9])$/.test(onde) ? Number(onde[1]) : 0;
+  if (!estado().data || onde === 'dados') formulario();
+  else if (n && n <= TOTAL) { leitura(n); return; }
+  else ceu();
+  window.scrollTo(0, 0);
 }
 casca('mapa');
+window.addEventListener('hashchange', desenhar);
 desenhar();

@@ -51,7 +51,7 @@ function entrada() {
 function nascimento() {
   const data = h('input', {type: 'date', required: true, max: new Date().toISOString().slice(0, 10), value: s.data});
   const cidade = h('select', null, CAPITAIS.map((c, i) => h('option', {value: i, selected: i === (s.cidade ?? 24)}, c.name)));
-  cartao('papel', 0, h('h1', null, 'Quando você nasceu?'), h('form', {onsubmit: e => { e.preventDefault(); s.data = data.value; s.cidade = Number(cidade.value); salvar(); gratis(0); }},
+  cartao('papel', 0, h('h1', null, 'Quando você nasceu?'), h('form', {onsubmit: e => { e.preventDefault(); s.data = data.value; if (Number(cidade.value) !== s.cidade) s.local = null; s.cidade = Number(cidade.value); salvar(); gratis(0); }},
     h('label', null, 'Data'), data, h('label', null, 'Capital mais próxima'), cidade, h('button', {class: 'cheio'}, 'Continuar')));
 }
 const mapa = () => natal(s.data, '', CAPITAIS[s.cidade]);

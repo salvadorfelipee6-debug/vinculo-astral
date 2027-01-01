@@ -1,0 +1,47 @@
+/* Tema da noite, tirado dos desenhos aprovados em 01/01/2027: céu azul-noite, vidro lilás e dourado. Use com class="noite" no body. */
+.noite{--ouro:#ecbb6c;--ouro-claro:#ffdf9e;--creme:#fbead6;--lua:#ece5fb;--nevoa:#b9a8e6;--lilas:#c9a2f7;--serifa:'Newsreader',Georgia,serif;--sans:'Commissioner',system-ui,sans-serif;
+  background:#04041f;color:var(--lua);font-family:var(--sans);font-variant-numeric:lining-nums}
+.noite #ceu-fundo{height:100lvh;background:linear-gradient(#04041f40,#04041f40),url(ceu.webp) center/cover}
+@media(min-aspect-ratio:1/1){.noite #ceu-fundo{background-image:linear-gradient(#04041f40,#04041f40),url(ceu-largo.webp)}}
+.noite #ceu-fundo i:nth-of-type(n+26){display:none}
+.noite>header{display:none}
+.noite main{padding-top:14px;font-family:var(--sans)}
+.noite main .atalhos-calc button,.noite main select{min-height:44px}
+.noite .rotulo{color:var(--ouro);font:italic 400 18px var(--serifa)}
+.noite main :where(input:not([type=checkbox]),select,textarea){border:1px solid #8f78bd;border-radius:13px;background:#150e4ab8;color:var(--creme)}
+.cidades-achadas{list-style:none;margin:6px 0 0;padding:4px;border-radius:13px;border:1px solid #7b5fb8;background:#171055;text-align:left}.cidades-achadas[hidden]{display:none}
+.cidades-achadas li{padding:12px;border-radius:9px;color:var(--lua);font-size:16px;cursor:pointer}.cidades-achadas li:hover,.cidades-achadas li[aria-selected=true]{background:#ecbb6c2b}.cidades-achadas .nada{color:var(--nevoa);font-size:14px;cursor:default}
+.noite footer{color:#9c8ccb}.noite footer a{color:var(--nevoa)}
+.noite h1,.noite h2{font-family:var(--serifa);font-weight:400;color:var(--creme);letter-spacing:-.012em}
+.noite em{font-style:italic;color:var(--ouro)}
+.noite h1 em,.dourado{background:linear-gradient(100deg,#d99c50,#ffdc9c 45%,#e0a558);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding:.28em .12em .2em 0;margin-right:-.12em}
+.noite .ic{display:inline-grid;place-items:center;width:24px;height:24px;flex:none}.noite .ic svg,.fio svg,.voluta svg,.traco svg,.laco svg{display:block;width:100%;height:100%}
+.fio,.voluta,.traco,.laco{display:block;margin:0 auto;color:var(--ouro)}
+.fio{width:190px;height:12px}.voluta{width:150px;height:17px}.traco{width:110px;height:9px}.laco{width:96px;height:10px}
+/* Vidro: fundo translúcido e um contorno que vai do lilás ao dourado. */
+.vidro{position:relative;border-radius:22px;background:linear-gradient(165deg,#281b6bb8,#110c40d1 60%,#190f4ecc)}
+.vidro::before{content:'';position:absolute;inset:0;padding:1px;border-radius:inherit;pointer-events:none;background:linear-gradient(150deg,#e3bd8d,#8a68cf 22%,#6a4fb4 55%,#a982e6 80%,#e3bd8d);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.vidro.ouro{background:linear-gradient(165deg,#3a2458b8,#170f45d6 60%)}.vidro.ouro::before{background:linear-gradient(140deg,#ffdf9e,#c98f4c 30%,#a9774a 60%,#ffdf9e)}
+/* Botão dourado. */
+.noite main .principal,.noite main a.principal,.noite main .ofertas a.principal{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:54px;margin-top:16px;padding:10px 22px;border:1px solid #ffe7b8;border-radius:99px;
+  background:radial-gradient(70% 130% at 50% 40%,#ffdf9f,#eec07a 42%,#c98f4a 100%);box-shadow:0 0 20px #e9b05f66,inset 0 1px 0 #fff4d8;color:#15103f;font:500 21px/1.15 var(--serifa);text-align:center;text-decoration:none;cursor:pointer}
+.noite main .ofertas a.principal{font-size:19px;padding-inline:12px}
+.noite main .principal:hover{filter:brightness(1.06)}.noite main .principal .ic{width:26px;height:26px}
+.noite main a.secundario{border-color:#8f6fc4;background:#1b125899;color:var(--lua);font-family:var(--sans)}
+.noite :is(button,a,input,select,summary):focus-visible,.noite .ponto:focus-visible{outline:2px solid var(--ouro-claro);outline-offset:3px}
+.redondo{display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #c9975c;background:#0c0a37b3;color:var(--ouro-claro);cursor:pointer}
+.noite main button.redondo{width:44px;margin:0;padding:0;background:#0c0a37b3;border:1px solid #c9975c;border-radius:50%;color:var(--ouro-claro)}
+.redondo .ic{width:20px;height:20px}.redondo[aria-pressed=true] .ic svg{fill:var(--ouro)}
+.constelacao{position:absolute;color:#d9a866;pointer-events:none;opacity:.75}.constelacao svg{display:block;width:100%;height:100%}
+/* O cartão antigo das outras páginas, no mesmo vidro. */
+.noite .cartao{border:1px solid #8a68cf;border-radius:22px;background:linear-gradient(165deg,#281b6bc4,#110c40dd 60%);box-shadow:none}.noite .cartao::after{display:none}
+/* Entrada por e-mail e preços, no mesmo vidro. */
+.noite .portao,.noite .preco{border:1px solid #c9975c;border-radius:22px;background:linear-gradient(165deg,#34247eb8,#130e46d6 60%);box-shadow:none;color:var(--lua)}
+.noite .preco{border-color:#7c5fc2}.noite .preco.melhor{border-color:var(--ouro);background:linear-gradient(165deg,#3a2458c4,#170f45d6 60%)}
+.noite .portao h2,.noite .ofertas h2{color:var(--creme);font-size:26px}.noite .portao li,.noite .preco li{font-size:15px}.noite .preco h3{margin-bottom:6px;font:500 16px var(--sans);color:var(--ouro)}.noite .preco .valor{font-family:var(--serifa);font-weight:400;color:var(--creme)}.noite .valor small{font-family:var(--sans)}
+.noite main .portao input[type=email]{background:#120d42b0;border:1px solid #9d80c9;border-radius:14px;min-height:50px;color:var(--creme);text-align:left;font-size:17px}
+.noite .portao .aceite{font-size:14px;color:var(--lua);min-height:44px}
+.noite .suave{color:var(--nevoa)}.noite main a{color:var(--lilas)}
+/* Aviso curto que some sozinho. */
+.recado{width:max-content;position:fixed;z-index:40;left:50%;bottom:96px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:12px 20px;border-radius:99px;border:1px solid var(--ouro);background:#150f4af2;color:var(--creme);font:500 14px var(--sans);text-align:center}
+@media (prefers-reduced-motion:no-preference){.noite .principal{transition:filter .2s}}
