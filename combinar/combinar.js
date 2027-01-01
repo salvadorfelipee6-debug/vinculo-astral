@@ -26,12 +26,12 @@ const entre = (a, b) => TOQUE[Math.min((a - b + 12) % 12, (b - a + 12) % 12)] ||
 // nomes: [de quem é o primeiro trio, de quem é o segundo]
 function resultado(eu, ele, nomes) {
   const c = combinar(eu[0], ele[0]);
-  const linha = (k, titulo) => h('p', null, h('b', null, `${titulo}: `), `${SIGN_NAMES[eu[k]]} e ${SIGN_NAMES[ele[k]]}. ${entre(eu[k], ele[k])}`);
+  const linha = (k, titulo) => ele[k] != null && h('p', null, h('b', null, `${titulo}: `), `${SIGN_NAMES[eu[k]]} e ${SIGN_NAMES[ele[k]]}. ${entre(eu[k], ele[k])}`);
   return [
     h('div', {class: 'cartao'}, h('p', {class: 'rotulo'}, `${SIGN_GLYPHS[eu[0]]} ${nomes[0]} e ${SIGN_GLYPHS[ele[0]]} ${nomes[1]}`), h('h2', null, c.titulo), h('p', null, c.resumo)),
     temEmail()
-      ? h('div', {class: 'cartao', id: 'resto'}, h('h2', null, 'O que puxa e onde pega'), h('p', null, c.puxa), h('p', null, c.pega), linha(1, 'Lua, o que cada um sente'), linha(2, 'Vênus, como cada um ama'), h('p', {class: 'suave'}, 'Sem a hora de nascimento, a Lua é aproximada.'))
-      : portao('Ver o resto da combinação', ['O que puxa e onde pega', 'A Lua: o que cada um sente', 'Vênus: como cada um ama'], () => { desenhar(); document.getElementById('resto')?.scrollIntoView({behavior: 'smooth'}); }),
+      ? h('div', {class: 'cartao', id: 'resto'}, h('h2', null, 'O que puxa e onde pega'), h('p', null, c.puxa), h('p', null, c.pega), linha(1, 'Lua, o que cada um sente'), linha(2, 'Vênus, como cada um ama'), h('p', {class: 'suave'}, ele[1] == null ? 'Só com o signo dá para comparar o Sol. Com a data dele aparecem também a Lua e Vênus.' : 'Sem a hora de nascimento, a Lua é aproximada.'))
+      : portao('Ver o resto da combinação', ele[1] == null ? ['O que puxa e onde pega'] : ['O que puxa e onde pega', 'A Lua: o que cada um sente', 'Vênus: como cada um ama'], () => { desenhar(); document.getElementById('resto')?.scrollIntoView({behavior: 'smooth'}); }),
     blocoAreas(h, eu[0], ele[0], plano >= 1, () => { evento('checkout'); location.href = comOrigem(CHECKOUT); }),
     temEmail() && plano < 1 && ofertas()
   ].flat().filter(Boolean);
@@ -63,8 +63,11 @@ function desenhar() {
   const s = estado();
   const meu = campoData(s.data, {required: true}), dele = campoData(s.dataDele, {'aria-label': 'Data de nascimento dele'});
   const nome = h('input', {maxlength: 24, value: s.nome, placeholder: 'Seu nome, se quiser', 'aria-label': 'Seu nome'});
+  const signoDele = h('select', {'aria-label': 'Signo dele'}, h('option', {value: ''}, 'Não sei a data: escolher o signo'),
+    SIGN_NAMES.map((n, i) => h('option', {value: i, selected: !s.dataDele && s.signoDele === i}, `${SIGN_GLYPHS[i]}\uFE0E ${n}`)));
   const saida = h('div');
-  const ver = () => { const d = estado(); saida.replaceChildren(...resultado(tres(d.data), tres(d.dataDele), [d.nome || 'Você', 'Ele'])); };
+  // A data, quando existe, vale mais que o signo.
+  const ver = () => { const d = estado(); saida.replaceChildren(...resultado(tres(d.data), d.dataDele ? tres(d.dataDele) : [d.signoDele, null, null], [d.nome || 'Você', 'Ele'])); };
   const convite = h('button', {type: 'button', onclick: e => {
     if (!isoDe(meu.value)) { meu.reportValidity(); meu.focus(); return; }
     guardar({data: isoDe(meu.value), nome: nomeCurto(nome.value)});
@@ -75,12 +78,14 @@ function desenhar() {
     h('p', {class: 'suave'}, 'Preencha os dois, ou mande um link para ele colocar os dados dele.'),
     h('form', {class: 'cartao', onsubmit: e => {
       e.preventDefault();
-      if (!isoDe(dele.value)) { dele.setCustomValidity('Escreva a data dele, ou mande o link.'); dele.reportValidity(); return; }
-      guardar({data: isoDe(meu.value), dataDele: isoDe(dele.value), nome: nomeCurto(nome.value)}); ver(); saida.scrollIntoView({behavior: 'smooth'});
-    }}, nome, h('label', {class: 'campo'}, 'Sua data de nascimento', meu), h('label', {class: 'campo'}, 'A data dele, se você sabe', dele), h('button', {class: 'principal'}, 'Ver a combinação'),
+      const signo = signoDele.value === '' ? null : Number(signoDele.value);
+      if (!isoDe(dele.value) && (dele.value || signo == null)) { dele.setCustomValidity('Escreva a data dele, escolha o signo ou mande o link.'); dele.reportValidity(); return; }
+      guardar({data: isoDe(meu.value), dataDele: isoDe(dele.value) || '', signoDele: signo, nome: nomeCurto(nome.value)}); ver(); saida.scrollIntoView({behavior: 'smooth'});
+    }}, nome, h('label', {class: 'campo'}, 'Sua data de nascimento', meu), h('label', {class: 'campo'}, 'A data dele, se você sabe', dele), h('label', {class: 'campo'}, 'Ou o signo dele', signoDele), h('button', {class: 'principal'}, 'Ver a combinação'),
       convite, h('small', {class: 'suave'}, 'Só mande se for leve para você. Dá para preencher sozinha.')),
     saida));
-  if (s.data && s.dataDele) ver();
+  signoDele.addEventListener('change', () => dele.setCustomValidity(''));
+  if (s.data && (s.dataDele || s.signoDele != null)) ver();
 }
 casca('combinar');
 window.addEventListener('hashchange', desenhar);

@@ -1,0 +1,43 @@
+/* Só a página da carta do dia. Medidas tiradas do desenho aprovado (1152 px de largura): --u é 1 px dele. */
+.carta-hoje{--u:calc(min(100vw, 430px, 56dvh) / 1152);--ouro-claro:#ecbb6c;--creme:#fbe5cc;--lavanda:#bdb6f2;
+  background:radial-gradient(70% 42% at 50% 55%,#231a63 0%,transparent 70%),radial-gradient(80% 30% at 0% 88%,#1d1a66cc 0%,transparent 70%),radial-gradient(70% 26% at 100% 92%,#33206fbb 0%,transparent 70%),#080b27;background-attachment:fixed}
+.carta-hoje>header{display:none}
+.carta-hoje main{max-width:none;padding:0;font-family:'Cormorant Garamond',Georgia,serif}
+.carta-hoje .cena{position:relative;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(20*var(--u)) 0 calc(330*var(--u));text-align:center}
+.carta-hoje .data{margin:0;color:var(--ouro-claro);font:italic 500 calc(50*var(--u))/1.2 'Cormorant Garamond',Georgia,serif}
+.carta-hoje .fio{display:block;width:calc(470*var(--u));height:calc(30*var(--u));margin:calc(8*var(--u)) auto 0}
+.carta-hoje .fio svg,.carta-hoje .risco svg{display:block;width:100%;height:100%}
+.carta-hoje h1.titulo{margin:calc(10*var(--u)) 0 0;color:var(--creme);font:500 calc(172*var(--u))/.92 'Cormorant Garamond',Georgia,serif;letter-spacing:-.01em}
+.carta-hoje h1.titulo span{display:block;white-space:nowrap}
+.carta-hoje h1.titulo em{display:block;margin-top:calc(-12*var(--u));color:var(--ouro-claro);font:400 calc(190*var(--u))/.9 'Great Vibes',cursive}
+.carta-hoje .risco{display:block;width:calc(400*var(--u));height:calc(40*var(--u));margin:calc(-6*var(--u)) auto 0}
+.carta-hoje .frase{margin:calc(24*var(--u)) 0 0;color:var(--lavanda);font:500 calc(47*var(--u))/1.25 'Cormorant Garamond',Georgia,serif}
+.carta-hoje .mesa-carta{position:relative;margin-top:calc(58*var(--u))}
+.carta-hoje main .tarot{width:calc(526*var(--u));aspect-ratio:526/831;height:auto;margin:0 auto;display:block}
+.carta-hoje .tarot .lado{border-radius:calc(30*var(--u));border:0;box-shadow:0 0 calc(26*var(--u)) #ffd08acc,0 0 calc(90*var(--u)) #d9985a66}
+.carta-hoje .tarot .dorso{background:url(verso.webp) center/cover}
+.carta-hoje .tarot .frente{border:2px solid var(--ouro-claro);background:linear-gradient(165deg,#3a2380,#1a1048 70%)}
+.carta-hoje .brilhos{position:absolute;inset:calc(-40*var(--u)) calc(-150*var(--u));pointer-events:none}
+.carta-hoje .brilhos svg{width:100%;height:100%;overflow:visible}
+.carta-hoje main .virar-botao{display:inline-flex;align-items:center;justify-content:center;gap:calc(24*var(--u));width:auto;min-width:calc(407*var(--u));min-height:max(44px,calc(90*var(--u)));margin:calc(62*var(--u)) auto 0;padding:0 calc(36*var(--u));
+  border:1px solid #c9955c;border-radius:99px;background:#0d0f33aa;color:#f6d7a4;font:500 calc(48*var(--u))/1 'Cormorant Garamond',Georgia,serif;cursor:pointer;box-shadow:0 0 calc(24*var(--u)) #c9955c33}
+.carta-hoje .virar-botao svg{width:calc(52*var(--u));height:calc(56*var(--u))}
+.carta-hoje .cena>.fio.baixo{margin-top:calc(26*var(--u))}
+.carta-hoje .enfeite{position:absolute;top:0;pointer-events:none;opacity:.55}
+.carta-hoje .enfeite svg{display:block;width:100%;height:auto}
+.carta-hoje .enfeite.lua{left:calc(50% - 560*var(--u));width:calc(300*var(--u));opacity:.16}
+.carta-hoje .enfeite.ceu-estrelas{left:calc(50% + 300*var(--u));width:calc(280*var(--u))}
+/* Depois de virar, a leitura usa o mesmo fundo e as mesmas letras. */
+.carta-hoje .cena.aberta{justify-content:flex-start;padding:calc(60*var(--u)) 20px calc(330*var(--u));max-width:460px;margin:0 auto}
+.carta-hoje .cena.aberta h1{font:500 calc(120*var(--u))/1 'Cormorant Garamond',Georgia,serif;color:var(--creme);margin:calc(20*var(--u)) 0 calc(40*var(--u))}
+.carta-hoje .cena.aberta>:not(.mesa-carta,.data,h1){width:100%;font-family:system-ui,sans-serif}
+.carta-hoje .cena.aberta .mesa-carta{margin:0 0 12px}
+/* Barra de baixo, como no desenho. */
+.carta-hoje .barra-astro{width:min(calc(1062*var(--u)),calc(100% - 12px));bottom:max(6px,calc(60*var(--u)));padding:calc(14*var(--u)) calc(20*var(--u));border-radius:99px;border:1px solid #8d6a8e88;background:#14133ee8}
+.carta-hoje .barra-astro a{gap:calc(8*var(--u));padding:calc(16*var(--u)) 0 calc(12*var(--u));border-radius:99px;color:#a9a0cf;font:500 max(11px,calc(34*var(--u)))/1.1 'Cormorant Garamond',Georgia,serif}
+.carta-hoje .barra-astro i{display:block;width:calc(80*var(--u));height:calc(80*var(--u));color:#b79a9c}
+.carta-hoje .barra-astro i svg{display:block;width:100%;height:100%}
+.carta-hoje .barra-astro a[aria-current]{position:relative;background:radial-gradient(circle at 50% 35%,#f0b86a55,transparent 68%);color:#ffd68c;font-weight:600}
+.carta-hoje .barra-astro a[aria-current] i{color:#ffd68c;filter:drop-shadow(0 0 5px #f0b86a)}
+.carta-hoje .barra-astro a[aria-current]::after{content:'';position:absolute;left:50%;bottom:calc(-20*var(--u));width:calc(14*var(--u));height:calc(14*var(--u));margin-left:calc(-7*var(--u));border-radius:50%;background:#ffd68c;box-shadow:0 0 10px 3px #f0b86aaa}
+.carta-hoje>footer{padding-bottom:110px}
