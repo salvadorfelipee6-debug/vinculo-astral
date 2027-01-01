@@ -2,7 +2,7 @@
 // a única saída é a leitura por inteligência artificial, que só acontece se ela pedir e aceitar.
 import {natal, moonSvg, SIGN_NAMES} from '../membros/astro.js';
 import * as ceu from './ceu.js';
-import {campoData, isoDe} from './base.js';
+import {campoData, isoDe, ANUAL} from './base.js';
 import {blocoAreas} from '../signos/areas.js';
 import {criarPessoas} from './pessoas.js';
 import {criarPlanos} from './planos.js';
@@ -63,8 +63,8 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
       ['♡', 'Meu signo', 'Com quem combina', () => { location.href = '../signos/'; }],
       ['✶', 'Cartas', 'Vire uma carta', () => { location.href = '../cartas/'; }],
       ['◔', 'Esperar 10 min', 'Antes de mandar', esperar]]],
-    [1, 'Sua trilha', 'Pagamento único.', 'R$ 27,90', [
-      ['➊', 'Trilha de 7 passos', 'Entenda o vai e volta', () => painel()],
+    [1, 'Sua trilha', 'Você paga uma vez só. Sem mensalidade.', 'R$ 27,90', [
+      ['➊', 'Trilha de 7 passos', 'O vai e volta entre vocês', () => painel()],
       ['⚯', 'Nós dois', 'Amor, trabalho, família e intimidade', () => compat()],
       ['◎', 'Planos 7 e 21 dias', 'Esquecer ou aproximar', () => planos.ver()],
       ['✉', 'Ele mandou', 'O que dá para entender', () => conversa('dele')],
@@ -73,7 +73,7 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
       ['☺', 'Vínculos', 'Perfis, stories e histórico', () => gente.pessoas()],
       ['☾', 'Semana, mês e ano', 'Os melhores dias', () => ceuTela('semana')],
       ['★', 'Meu percurso', 'Conquistas e diário', () => percurso()]]],
-    [2, 'Plano anual', 'O que ainda não abriu mostra a semana.', 'R$ 118,80 por ano', [
+    [2, 'Plano anual', 'O que ainda não abriu mostra a semana.', `${ANUAL.parcelas} no cartão ou ${ANUAL.avista} à vista`, [
       ['❖', 'Jornada semanal', 'Uma etapa por vez', noAnual('jornada')],
       ['✺', 'Casas e aspectos', 'O mapa a fundo', () => meuMapa()],
       ['♠', 'Tarô', 'Três cartas', noAnual('taro'), 3],
@@ -104,7 +104,7 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
     return h('section', {class: 'cartao convite'}, h('p', {class: 'rotulo'}, n ? 'Quer ir mais fundo?' : 'Abra os cadeados'),
       h('h2', null, n ? 'Plano anual' : 'Trilha de 7 passos'),
       h('p', {class: 'suave'}, n ? 'Jornada semanal, tarô, sonhos, meditações e as casas e aspectos do seu mapa.' : 'Leitura do que vocês vivem, conversa, vínculos, compatibilidade completa e os planos de 7 e 21 dias.'),
-      principal(n ? 'Ver o anual · R$ 118,80 por ano' : 'Liberar por R$ 27,90', () => bloquear(n + 1, n ? 'Plano anual' : 'Trilha de 7 passos')));
+      principal(n ? `Ver o anual · ${ANUAL.parcelas}` : 'Liberar por R$ 27,90', () => bloquear(n + 1, n ? 'Plano anual' : 'Trilha de 7 passos')));
   }
 
   function contatos() {
@@ -159,7 +159,7 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
     abrirModal(h('p', {class: 'rotulo'}, 'Vamos juntas'), h('h2', null, 'Como você está agora?'),
       botao('Quero mandar mensagem agora', resposta('Espere 10 minutos', 'Escreva o que mandaria. Nada é enviado. Depois releia e decida.', op(0, 'Começar os 10 minutos', '', esperar, 'principal'), op(1, 'Revisar a minha mensagem', 'Antes de enviar', () => conversa('minha')))),
       botao('Ele acabou de mandar mensagem', resposta('Não responda no susto', 'Primeiro veja o que dá para saber pelo que ele escreveu.', op(1, 'Ler a mensagem dele', 'Ele mandou', () => conversa('dele'), 'principal'), op(0, 'Esperar 10 minutos', '', esperar))),
-      botao('Ele sumiu ou esfriou', resposta('Entenda o vai e volta', 'Separe o que aconteceu do que você imaginou. A trilha faz isso em 7 passos.', op(1, 'Abrir a trilha', 'Trilha de 7 passos', painel, 'principal'), op(0, 'Ver o céu de hoje', '', () => ceuTela('hoje')))),
+      botao('Ele sumiu ou esfriou', resposta('Entenda o vai e volta entre vocês', 'Separe o que aconteceu do que você imaginou. A trilha faz isso em 7 passos.', op(1, 'Abrir a trilha', 'Trilha de 7 passos', painel, 'principal'), op(0, 'Ver o céu de hoje', '', () => ceuTela('hoje')))),
       botao('Quero esquecer ou me aproximar', resposta('Um dia de cada vez', 'Escolha um plano de 7 ou 21 dias. Um dia libera por vez.', op(1, 'Escolher meu plano', 'Planos de 7 e 21 dias', planos.escolher, 'principal'), op(0, 'Ver meu mapa antes', '', meuMapa))),
       botao('Tenho medo dele', () => { fecharModal(); document.getElementById('ajuda').click(); }),
       botao('Não sei', () => { const lista = passos(), p = lista[daVez(lista)] || lista[0]; resposta(p.t, p.d, op(p.min, p.acao, p.t, p.ir, 'principal'))(); }));

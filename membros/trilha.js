@@ -1,5 +1,6 @@
 // A trilha guiada: uma pergunta por tela, depois o que a etapa descobriu, depois a ponte para a próxima.
 import {SIGN_NAMES, natal, moonNow, moonSvg, compatibility} from './astro.js';
+import {ANUAL} from '../experiencia/base.js';
 
 export const QUIZ = [
   ['situation', 'O que mais parece com o que você está vivendo?', [['esfriou', 'Esfriou do nada depois da intimidade'], ['nao_pronto', 'Disse que não está pronto agora'], ['vai_volta', 'Some e volta'], ['wpp_frio', 'Ótimo pessoalmente, frio nas mensagens']]],
@@ -283,7 +284,7 @@ export function makeTrail(ctx) {
       if (next) parts.push(h('a', {className: 'button primary wide', href: '#/etapa/' + next.id}, `Próxima: ${next.cta}`), h('a', {className: 'button wide', href: '#/hoje'}, 'Parar por hoje'));
       else {
         if (date && !last) parts.push(p(`A semana ${stage.week + 1} abre ${date}. Até lá, a leitura do dia e o diário continuam com você.`, 'muted'));
-        if (last && access().plan === 'entrada') parts.push(block('Quer continuar o ano?', p('O plano anual abre o seu 2027 e o consultor. São R$ 118,80 por ano, com renovação até você cancelar.', 'muted'), h('a', {className: 'button', href: club}, 'Conhecer o plano anual')));
+        if (last && access().plan === 'entrada') parts.push(block('Quer continuar o ano?', p(`O plano anual abre o seu 2027 e o consultor. São ${ANUAL.parcelas} no cartão ou ${ANUAL.avista} à vista. Vale por 1 ano e renova até você cancelar.`, 'muted'), h('a', {className: 'button', href: club}, 'Conhecer o plano anual')));
         parts.push(h('a', {className: 'button primary wide', href: '#/hoje'}, 'Ir para o meu dia'), h('a', {className: 'button wide', href: '#/jornada'}, 'Ver o que já fiz'));
       }
       root.replaceChildren(h('div', {className: 'step-done'}, parts)); focusTitle();

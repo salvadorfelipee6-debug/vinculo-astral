@@ -361,7 +361,7 @@ function compatibilidade() {
   const ver = () => {
     if (meu.value === '' || dele.value === '') return;
     s.signoMeu = Number(meu.value); s.dele = Number(dele.value); delete s.eleResp; salvar();
-    saida.replaceChildren(blocoAreas(h, s.signoMeu, s.dele, pago > 0, comprar), pago ? '' : h('p', {class: 'suave'}, 'A trilha completa: R$ 27,90, uma vez só. 7 dias para pedir reembolso.'));
+    saida.replaceChildren(blocoAreas(h, s.signoMeu, s.dele, pago > 0, comprar), pago ? '' : h('p', {class: 'suave'}, 'A trilha completa: R$ 27,90. Você paga uma vez só, sem mensalidade. 7 dias de garantia.'));
   };
   meu.addEventListener('change', ver); dele.addEventListener('change', ver);
   mostrar(0, h('h1', null, 'Vocês combinam?'), h('p', null, 'Escolha os dois signos. O amor você vê agora, de graça.'),

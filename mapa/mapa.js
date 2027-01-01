@@ -4,7 +4,7 @@ import {completo, aspectos, transits, natal, graus, SIGN_NAMES} from '../membros
 import {h, estado, guardar, planoAtual, campoData, isoDe} from '../experiencia/base.js';
 import {campoCidade, cidadeDe, escolhaDe} from '../experiencia/cidades.js';
 import {SLUG} from '../signos/dados.js';
-import {casca, temEmail, portao, ofertas, evento, campoHora, horaDe} from '../astro/casca.js';
+import {casca, temEmail, portao, ofertas, evento, campoHora, horaDe, ANUAL} from '../astro/casca.js';
 import {icone, signo, fio, voluta, traco, laco, disco, rodaFundo, constelacao, emblema} from '../astro/icones.js';
 import {PLANETAS, TEMAS, PAGINA_DE, pagina, porcento, casaDe} from './paginas.js';
 import {roda, tom} from './roda.js';
@@ -14,7 +14,8 @@ const tela = document.getElementById('tela'), NOMES = Object.keys(PLANETAS), TOT
 const ELEMENTOS = [['Fogo', 'fogo'], ['Terra', 'terra'], ['Ar', 'ar'], ['Água', 'agua']];
 const TOM = {conjunção: 'andam juntos, um reforça o outro', sextil: 'se ajudam quando você aproveita', quadratura: 'puxam para lados diferentes e pedem ajuste', trígono: 'fluem sem esforço', oposição: 'se equilibram como numa gangorra'};
 const EXPLICA = {conjunção: 'junto de', sextil: 'se ajuda com', trígono: 'flui com', quadratura: 'em tensão com', oposição: 'de frente para'};
-const ATALHO = {sun: ['sun', 'Quem você é'], moon: ['moon', 'Suas emoções'], venus: ['amor', 'Seu jeito de amar'], mercury: ['fala', 'Sua comunicação'], mars: ['mars', 'Quando algo aperta'], jupiter: ['cresce', 'Onde você cresce'], uranus: ['uranus', 'A sua geração']};
+// O ícone de cada página, para a lista de reler.
+const ICONE_DE = ['sun', 'moon', 'amor', 'fala', 'mars', 'cresce', 'uranus'];
 const ir = onde => { location.hash = onde; };
 function recado(texto) {
   document.querySelector('.recado')?.remove();
@@ -148,8 +149,9 @@ function oDiaDeHoje({s, cidade, m, lista}, plano) {
       h('p', {class: 'fecho'}, 'A Lua nos próximos dias:'), h('ol', {class: 'luas'}, luas)),
     h('div', {class: 'vidro texto-pagina'}, h('h2', null, 'Como os seus planetas conversam'),
       plano === 2 ? lista.slice(0, 12).map(a => h('p', null, h('b', null, `${PLANETAS[a.a][0]} e ${PLANETAS[a.b][0]} em ${a.tipo}: `), `${PLANETAS[a.a][1]} e ${PLANETAS[a.b][1]} ${TOM[a.tipo]}.`))
-        : [h('p', null, `O seu mapa tem ${lista.length} ligações entre os planetas. Casas e ligações explicadas uma por uma fazem parte do plano anual.`), h('a', {class: 'secundario', href: '../experiencia/?anual'}, 'Ver o plano anual · R$ 118,80 por ano')]),
+        : [h('p', null, `O seu mapa tem ${lista.length} ligações entre os planetas. Casas e ligações explicadas uma por uma fazem parte do plano anual.`), h('a', {class: 'secundario', href: '../experiencia/?anual'}, `Ver o plano anual · ${ANUAL.parcelas}`)]),
     h('a', {class: 'principal', href: '../combinar/'}, 'Ver a combinação de vocês dois', icone('seta')),
+    h('details', {class: 'vidro reler'}, h('summary', null, 'Reler uma página', icone('abrir')), h('nav', {class: 'atalhos-leitura', 'aria-label': 'Páginas da leitura'}, TEMAS.slice(0, -1).map((tema, i) => h('a', {href: '#p' + (i + 1)}, icone(ICONE_DE[i], 'quadro'), h('span', null, h('small', null, `${i + 1} de ${TOTAL}`), h('b', null, tema)), icone('abrir'))))),
     h('a', {class: 'secundario', href: '../hoje/'}, 'Ver o meu dia de hoje'),
     h('a', {class: 'secundario', href: `../signos/?eu=${SLUG[eu]}`}, `Ver com quem ${SIGN_NAMES[eu]} combina`),
     plano < 1 && ofertas()
@@ -176,8 +178,7 @@ async function leitura(n, acabouDeAbrir) {
         h('div', {class: 'vidro texto-pagina'}, p.paragrafos.map(t => h('p', null, t)), p.destaque && [fio(), h('p', {class: 'fecho'}, p.destaque[0] + ' ', h('em', null, p.destaque[1]))],
           p.semHora && h('p', {class: 'fecho'}, n === 1 && !duvida('sun') ? 'Com a hora do nascimento aparece também o seu ascendente. ' : '', h('button', {type: 'button', class: 'texto', onclick: () => ir('dados')}, 'Informar a hora'))),
         h('blockquote', {class: 'vidro ouro'}, h('span', {class: 'aspas', 'aria-hidden': 'true'}, '“'), h('p', null, p.frase[0], ' ', h('em', null, p.frase[1])), laco()),
-        h('nav', {class: 'atalhos-leitura', 'aria-label': 'Ir para outra página'}, p.atalhos.map(a => h('a', {class: 'vidro', href: '#p' + PAGINA_DE[a]}, icone(ATALHO[a][0], 'quadro'), h('span', null, h('small', null, ATALHO[a][1]), h('b', null, a === 'uranus' ? 'Urano, Netuno e Plutão' : `${PLANETAS[a][0]}${duvida(a) ? '' : ` em ${SIGN_NAMES[m[a].idx]}`}`)), icone('abrir')))),
-        h('button', {type: 'button', class: 'principal', onclick: () => ir('p' + (n + 1))}, 'Continuar', icone('seta'))],
+        h('button', {type: 'button', class: 'principal', onclick: () => ir('p' + (n + 1))}, `Continuar: ${TEMAS[n][0].toLowerCase()}${TEMAS[n].slice(1)}`, icone('seta'))],
     h('p', {class: 'rodape-mapa'}, n > 1 && [h('a', {href: '#p' + (n - 1)}, 'Página anterior'), ' '], h('span', {'aria-hidden': 'true'}, '✦'), ' ', h('a', {href: '../carta-do-dia/'}, 'Ver a carta de hoje'))));
   window.scrollTo(0, 0); titulo.focus({preventScroll: true});
 }

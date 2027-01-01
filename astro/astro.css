@@ -40,6 +40,11 @@
 .tarot .lado>span{width:62%}.tarot svg{display:block;width:100%;height:auto}.tarot b{font:600 24px 'Cormorant Garamond',Georgia,serif;color:var(--ouro)}.tarot small{letter-spacing:.2em;color:var(--nevoa)}
 .signo-grande{font-size:64px;line-height:1;color:var(--ouro);margin:6px 0;text-align:center}
 .atalhos-calc{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.pagina-astro main .atalhos-calc button{width:auto;margin:0;padding:8px 14px;font-size:14px}
+.preco .nota{min-height:0;margin:2px 0 0;font:400 15px/1.4 var(--sans,system-ui);text-align:left}.preco .nota.forte{font-weight:600;font-size:16px}
+.confianca{margin-top:16px;border:1px solid var(--ouro);border-radius:22px;padding:16px 18px;background:#dcb76e14;text-align:left}.confianca .ic{display:inline-grid;flex:none}.confianca .ic svg{display:block;width:100%;height:100%}
+.garantia{display:flex;gap:12px;align-items:flex-start}.garantia .ic{width:34px;height:34px;color:var(--ouro)}.garantia p{margin:0;font-size:15px;line-height:1.45}.garantia b{display:block;font-size:18px}
+.confianca ul{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid #ffffff26;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.confianca li{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;line-height:1.25;text-align:center}.confianca li .ic{width:26px;height:26px;color:var(--ouro)}.confianca li:first-child .ic{color:#3cc7b5}
+.ja-comprou{font-size:16px}.ja-comprou a{font-size:inherit;display:inline-flex;align-items:center;min-height:44px}.ao-painel{text-align:center}
 @media (max-width:360px){.barra-astro a{font-size:10px}.barra-astro{padding:0 2px}.faca{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.tarot>span{transition:none}}
 

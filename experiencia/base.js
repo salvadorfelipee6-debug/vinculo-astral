@@ -49,3 +49,5 @@ export function ceuDeFundo() {
   for (let i = 0; i < 70; i++) ponto('i', `left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${1 + Math.random() * 2}px;animation-delay:-${Math.random() * 6}s;animation-duration:${3 + Math.random() * 4}s`);
   for (let i = 0; i < 4; i++) ponto('b', `left:${25 + Math.random() * 75}%;top:${Math.random() * 40}%;animation-delay:${i * 3.5 + Math.random() * 2}s`);
 }
+// Plano anual, lido no checkout da Kiwify em 01/01/2027. O parcelado tem acréscimo dela. Mudou lá, mude aqui: o site todo usa esta linha.
+export const ANUAL = {parcelas: '3x\u00a0de\u00a0R$\u00a042,40', total: 'R$\u00a0127,20', avista: 'R$\u00a0118,80'};

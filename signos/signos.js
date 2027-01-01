@@ -1,5 +1,6 @@
 // Seu signo e os outros: a órbita para escolher com quem, e o dia, a semana, o mês e o ano.
 // A órbita adapta a ideia do "AI Orchestration Orbit" (21st.dev, @limck2888) sem React.
+import {janelaMandar} from '../astro/mandar.js';
 import {natal, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
 import * as ceu from '../experiencia/ceu.js';
 import {h, estado, guardar, planoAtual, ceuDeFundo} from '../experiencia/base.js';
@@ -41,8 +42,7 @@ function detalhe() {
     h('h3', null, 'Quando se afasta'), h('p', null, c.afasta),
     h('h3', null, 'E do outro lado'), h('p', null, c.ve), h('p', null, `Para se aproximar de você, ajuda saber: ${volta.chegar}`),
     eu !== com && h('button', {type: 'button', onclick: () => { [eu, com] = [com, eu]; endereco(); tudo(); }}, `Ver pelo lado de ${SIGN_NAMES[com]}`),
-    h('button', {type: 'button', onclick: async e => { const url = location.href, texto = `${SIGN_NAMES[eu]} com ${SIGN_NAMES[com]}: ${c.titulo}. ${c.resumo}`;
-      try { if (navigator.share) await navigator.share({text: texto, url}); else { await navigator.clipboard.writeText(`${texto} ${url}`); e.target.textContent = 'Copiado'; } } catch {} }}, 'Mandar para uma amiga'))];
+    h('button', {type: 'button', onclick: () => janelaMandar({titulo: 'Mandar para uma amiga', texto: `${SIGN_NAMES[eu]} com ${SIGN_NAMES[com]}: ${c.titulo}. ${c.resumo}`, url: location.href})}, 'Mandar para uma amiga'))];
 }
 
 const linhaDia = d => h('li', {class: d.tipo}, h('b', null, fmt(d.data, {weekday: 'short', day: '2-digit', month: '2-digit'})), h('em', null, d.titulo), h('small', null, ceu.ROTULO[d.tipo]));
@@ -53,7 +53,7 @@ function previsao() {
   if (fechado(periodo)) {
     corpo = h('div', {class: 'cartao'}, h('h2', null, `A ${periodo === 'ano' ? 'previsão do ano' : periodo === 'mes' ? 'previsão do mês' : 'sua semana'} de ${SIGN_NAMES[eu]}`),
       h('p', null, periodo === 'semana' ? 'Os sete dias, com os melhores para conversar.' : periodo === 'mes' ? 'O calendário do afeto, dia a dia, e as viradas da Lua.' : 'O tema do ano, as temporadas de Vênus no seu signo e as luas cheias.'),
-      h('p', {class: 'suave'}, 'Faz parte da trilha: R$ 27,90, uma vez só.'), h('a', {class: 'principal', href: '../experiencia/'}, 'Liberar no painel'));
+      h('p', {class: 'suave'}, 'Faz parte da trilha: R$ 27,90. Você paga uma vez só, sem mensalidade.'), h('a', {class: 'principal', href: '../experiencia/'}, 'Liberar no painel'));
   } else if (periodo === 'hoje') {
     const d = ceu.dia(agora, eu);
     corpo = h('div', {class: 'cartao'}, h('p', {class: 'selo-dia ' + d.tipo}, ceu.ROTULO[d.tipo]), h('h2', null, d.titulo), h('p', null, d.texto), h('p', null, h('b', null, 'Para hoje: '), d.fazer), h('p', {class: 'suave'}, `${d.fase.name}, Lua em ${d.lua}.`));

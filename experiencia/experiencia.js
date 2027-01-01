@@ -7,7 +7,7 @@ import {acrescimo} from './leitura.js';
 import {desenho} from '../cartas/arte.js';
 import {criarArea} from './area.js';
 import {EVENTOS} from './pessoas.js';
-import {campoData, isoDe} from './base.js';
+import {campoData, isoDe, ANUAL} from './base.js';
 import {ceuDeFundo} from './base.js';
 import {comOrigem, rotuloOrigem} from './origem.js';
 
@@ -181,9 +181,9 @@ function bloquear(nivel, nome) {
     h('p', null, anual ? (plano ? 'A sua trilha continua sua. O anual soma: ' : 'Tudo da trilha e mais: ') + 'jornada semanal, casas e aspectos do mapa, tarô, sonhos, meditações, lua e números, pós-término e diário de 21 dias.'
       : 'Os 7 passos, os planos de 7 e 21 dias, a ajuda com as mensagens, o cadastro dos seus vínculos, a compatibilidade completa (amor, trabalho, família e intimidade) e o céu da semana, do mês e do ano.'),
     anual && h('p', null, 'A jornada e o mapa a fundo abrem na hora; pós-término e diário na semana 2; tarô, sonhos, meditações e lua na semana 3.' + (plano ? ' As semanas que você já tem de trilha contam.' : '')),
-    h('p', null, h('b', null, anual ? 'R$ 118,80 por ano.' : 'R$ 27,90, uma vez só.'), ' 7 dias para pedir reembolso.'),
-    anual && h('p', {class: 'suave'}, 'A assinatura renova a cada ano até você cancelar. No cartão parcelado há juros.'),
-    botao(anual ? 'Assinar o anual · R$ 118,80 por ano' : 'Liberar a trilha · R$ 27,90', () => { evento('checkout'); location.href = comOrigem(anual ? CHECKOUT_ANUAL : CHECKOUT); }, 'principal'),
+    h('p', null, h('b', null, anual ? `${ANUAL.parcelas} no cartão (total de ${ANUAL.total}) ou ${ANUAL.avista} à vista.` : 'R$ 27,90. Você paga uma vez só, sem mensalidade.'), ' 7 dias de garantia, com Pix, cartão ou boleto.'),
+    anual && h('p', {class: 'suave'}, 'Vale por 1 ano e renova até você cancelar.'),
+    botao(anual ? `Assinar o anual · ${ANUAL.parcelas}` : 'Liberar a trilha · R$ 27,90', () => { evento('checkout'); location.href = comOrigem(anual ? CHECKOUT_ANUAL : CHECKOUT); }, 'principal'),
     botao('Já comprei', () => { modal.close(); jaComprei(); }));
 }
 
@@ -256,7 +256,7 @@ async function oferta() {
   evento('oferta');
   mostrar(titulo('Antes de mandar a próxima mensagem', 'Para quem ainda tem contato com ele. Não é terapia.'),
     cartao(h('p', null, 'Hoje: a leitura do que vocês estão vivendo.'), h('p', null, 'Depois: um pedido pronto para falar com ele.'), h('p', null, 'No 7º passo: seu relatório.'),
-      h('p', null, h('b', null, 'R$ 27,90, uma vez só.'), ' 7 dias para pedir reembolso.')),
+      h('p', null, h('b', null, 'R$ 27,90. Você paga uma vez só, sem mensalidade.'), ' 7 dias de garantia, com Pix, cartão ou boleto.')),
     principal('Liberar minha trilha · R$ 27,90', () => { evento('checkout'); location.href = comOrigem(CHECKOUT); }),
     h('p', {class: 'suave'}, 'Depois de pagar, entre com o mesmo e-mail pelo link que você receber.'),
     LOCAL && botao('[teste local] simular pagamento', () => { s.pagoTeste = true; salvar(); inicio(); }),
@@ -548,7 +548,7 @@ function relatorio() {
 }
 
 const conviteAnual = () => cartao(h('p', {class: 'rotulo'}, 'Para depois da trilha'), h('h2', null, 'Os 7 passos mostraram o padrão. E as próximas semanas?'),
-  h('p', null, 'O plano anual acompanha você: jornada semanal, tarô, sonhos, meditações e diário de 21 dias.'), botao('Conhecer o anual · R$ 118,80 por ano', () => bloquear(2, 'Plano anual')));
+  h('p', null, 'O plano anual acompanha você: jornada semanal, tarô, sonhos, meditações e diário de 21 dias.'), botao(`Conhecer o anual · ${ANUAL.parcelas}`, () => bloquear(2, 'Plano anual')));
 // Primeira visita de quem assinou o anual: o que abriu e o que vem.
 const SEMANAS = [[1, 'Jornada semanal e mapa a fundo'], [2, 'Pós-término e diário de 21 dias'], [3, 'Tarô, sonhos, meditações, lua e números'], [4, 'Almanaque 2027 e consultor']];
 function boasAnual() {

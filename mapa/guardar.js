@@ -2,6 +2,7 @@
 import {SIGN_NAMES} from '../membros/astro.js';
 import {roda} from './roda.js';
 import {estrela} from '../astro/icones.js';
+import {janelaMandar, celular} from '../astro/mandar.js';
 
 const LINK = 'https://vinculoastral.pages.dev/mapa/';
 const carregar = src => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = src; });
@@ -32,6 +33,7 @@ export async function imagem(dados) { try { return URL.createObjectURL(await mon
 export async function enviar(dados) {
   const lista = resumo(dados), minhas = lista.map(([nome, qual]) => `${nome} em ${qual}`).join(', ').replace(/, ([^,]*)$/, ' e $1');
   const texto = `${minhas ? `Fiz o meu mapa astral: ${minhas}. ` : ''}Faça o seu de graça:`;
+  if (!celular()) { janelaMandar({titulo: 'Mandar para uma amiga', explica: 'Vai só o seu Sol, a sua Lua e o seu ascendente. A data não vai junto.', texto, url: LINK}); return ''; }
   if (navigator.share) {
     try {
       let arquivos; try { const f = new File([await montar(dados)], 'meu-mapa-astral.png', {type: 'image/png'}); if (navigator.canShare?.({files: [f]})) arquivos = [f]; } catch {}

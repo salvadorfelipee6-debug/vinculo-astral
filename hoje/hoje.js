@@ -1,7 +1,7 @@
 // Horóscopo do dia: o céu sobre o mapa dela, o que fazer, o que evitar e, à noite, "bateu?".
 import {natal, transits, SIGN_NAMES} from '../membros/astro.js';
 import * as ceu from '../experiencia/ceu.js';
-import {h, estado, guardar} from '../experiencia/base.js';
+import {h, estado, guardar, brDe} from '../experiencia/base.js';
 import {cidadeDe} from '../experiencia/cidades.js';
 import {casca, temEmail, portao, ofertas, formNascimento} from '../astro/casca.js';
 
@@ -33,9 +33,9 @@ function bateu(hoje) {
     h('div', {class: 'bateu'}, [['sim', 'Bateu'], ['meio', 'Um pouco'], ['nao', 'Não']].map(([v, t]) => h('button', {type: 'button', onclick: marcar(v)}, t))), pontos);
 }
 
-function desenhar() {
+function desenhar(trocar) {
   const s = estado();
-  if (!s.data) return tela.replaceChildren(h('div', {class: 'entra estreito'}, h('p', {class: 'rotulo'}, 'De graça, sem cadastro'), h('h1', null, 'Como está o seu dia?'), h('p', {class: 'suave'}, 'Calculo o céu de hoje sobre o seu nascimento. Fica só neste aparelho.'), formNascimento(desenhar, {chamada: 'Ver meu dia'})));
+  if (!s.data || trocar === true) return tela.replaceChildren(h('div', {class: 'entra estreito'}, h('p', {class: 'rotulo'}, 'De graça, sem cadastro'), h('h1', null, 'Como está o seu dia?'), h('p', {class: 'suave'}, 'Calculo o céu de hoje sobre o seu nascimento. Fica só neste aparelho.'), formNascimento(() => desenhar(), {chamada: 'Ver meu dia'})));
   const agora = new Date(), signo = natal(s.data, '12:00').sun.idx, d = ceu.dia(agora, signo);
   const casa = (natal(ceu.iso(d.data), '12:00').moon.idx - signo + 12) % 12, [faca, ev1, ev2, amor, trabalho, voce] = DIA[casa];
   const toques = transits(natal(s.data, s.hora, cidadeDe(s)), natal(ceu.iso(agora), '12:00'));
@@ -50,7 +50,7 @@ function desenhar() {
       bateu(ceu.iso(agora)),
       ofertas()
     ] : portao('Ver o dia completo', ['Amor, trabalho e você', 'O céu de hoje no seu mapa', 'O "bateu?" de todas as noites'], desenhar),
-    h('p', null, h('button', {type: 'button', onclick: () => { guardar({data: ''}); desenhar(); }}, 'Trocar a data'))));
+    h('p', {class: 'suave quem-nasceu'}, `Este dia é de quem nasceu em ${brDe(s.data)}. `, h('button', {type: 'button', class: 'link', onclick: () => { desenhar(true); scrollTo(0, 0); }}, 'Mudar a minha data de nascimento'))));
 }
 casca('hoje');
 desenhar();

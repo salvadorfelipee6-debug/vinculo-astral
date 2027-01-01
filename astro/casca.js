@@ -1,7 +1,7 @@
 // O que as páginas grátis dividem: barra de abas, entrada só com e-mail e as opções pagas.
-import {h, estado, guardar, ceuDeFundo, campoData, isoDe} from '../experiencia/base.js';
+import {h, estado, guardar, ceuDeFundo, campoData, isoDe, ANUAL} from '../experiencia/base.js';
 import {campoCidade, escolhaDe} from '../experiencia/cidades.js';
-import {ABA, peca} from './icones.js';
+import {ABA, peca, icone} from './icones.js';
 import {comOrigem, rotuloOrigem} from '../experiencia/origem.js';
 
 export const CHECKOUT = 'https://pay.kiwify.com.br/8oQROUY', CHECKOUT_ANUAL = 'https://pay.kiwify.com.br/LtQ20i9';
@@ -46,17 +46,28 @@ export function portao(titulo, itens, depois) {
     h('p', {class: 'suave'}, 'Sem senha e sem cartão. Usamos o e-mail para falar do Vínculo Astral. ', h('a', {href: '../privacidade/'}, 'Privacidade')));
 }
 
+export {ANUAL};
+// Garantia e pagamento. Só entra aqui o que dá para conferir: nada de selo de verificação que ninguém emitiu.
+export const confianca = () => h('div', {class: 'confianca'},
+  h('div', {class: 'garantia'}, icone('escudo'), h('p', null, h('b', null, '7 dias de garantia'), ' Mudou de ideia? Peça em até 7 dias e receba o valor de volta, sem explicar o motivo. ', h('a', {href: '../garantia/'}, 'Como funciona'))),
+  h('ul', null, [['pix', 'Pix, cartão ou boleto'], ['cartao', 'Pagamento pela Kiwify'], ['cadeado', 'Conexão segura']].map(([i, t]) => h('li', null, icone(i), t))));
+// O fim de toda ferramenta grátis: o painel, que já abre com o e-mail que ela deixou.
+export const irAoPainel = () => h('section', {class: 'cartao ao-painel'}, h('h2', null, 'O seu painel já está aberto'), h('p', null, 'Com o seu e-mail você já entrou. Lá ficam o seu mapa, o céu de hoje e o seu próximo passo.'), h('a', {class: 'secundario', href: '../experiencia/'}, 'Ir para o meu painel'));
+function opcao(classe, nome, preco, nota, itens, link, chamada) {
+  return h('div', {class: 'preco ' + classe}, h('h3', null, nome), h('p', {class: 'valor'}, preco), nota.map((n, i) => h('p', {class: i ? 'nota' : 'nota forte'}, n)), h('ul', null, itens.map(i => h('li', null, i))),
+    h('a', {class: classe ? 'principal pulsa' : 'principal', href: comOrigem(link), onclick: () => evento('checkout')}, chamada));
+}
+export const ofertaAnual = () => opcao('', 'Plano anual', ANUAL.parcelas, [`No cartão, total de ${ANUAL.total}. À vista sai por ${ANUAL.avista}.`, 'Vale por 1 ano e renova até você cancelar.'],
+  ['Tudo da trilha', 'Casas e aspectos do mapa explicados', 'Jornada semanal, tarô de três cartas, sonhos e meditações'], CHECKOUT_ANUAL, `Assinar o anual · ${ANUAL.parcelas}`);
 // As opções pagas só aparecem depois do que é grátis.
 export function ofertas() {
-  const opcao = (classe, nome, preco, nota, itens, link, chamada) => h('div', {class: 'preco ' + classe},
-    h('h3', null, nome), h('p', {class: 'valor'}, preco, h('small', null, nota)), h('ul', null, itens.map(i => h('li', null, i))),
-    h('a', {class: classe ? 'principal pulsa' : 'principal', href: comOrigem(link), onclick: () => evento('checkout')}, chamada));
   return h('section', {class: 'ofertas'},
     h('h2', null, 'Quer ir além?'),
-    opcao('melhor', 'Trilha', 'R$ 27,90', 'uma vez só', ['7 passos para entender o vai e volta', 'Trabalho, família e intimidade de vocês', 'Ajuda com as mensagens dele', 'Céu da semana, do mês e do ano'], CHECKOUT, 'Liberar a trilha · R$ 27,90'),
-    opcao('', 'Plano anual', 'R$ 118,80', 'por ano, renova até cancelar', ['Tudo da trilha', 'Casas e aspectos do mapa explicados', 'Jornada semanal, tarô de três cartas, sonhos e meditações'], CHECKOUT_ANUAL, 'Assinar o anual · R$ 118,80 por ano'),
+    opcao('melhor', 'Trilha de 7 passos', 'R$ 27,90', ['Você paga uma vez só. Sem mensalidade.'], ['7 passos para entender o vai e volta entre vocês', 'Trabalho, família e intimidade de vocês', 'Ajuda com as mensagens dele', 'Céu da semana, do mês e do ano'], CHECKOUT, 'Liberar a trilha · R$ 27,90'),
+    ofertaAnual(), confianca(),
     h('p', {class: 'suave'}, 'A trilha é para quem está ficando, namorando ou num vai e volta. Sem ninguém agora? O mapa, o dia e o calendário continuam de graça.'),
-    h('p', {class: 'suave'}, '7 dias para pedir reembolso. Já comprou? ', h('a', {href: '../experiencia/?comprei'}, 'Entrar')));
+    h('p', {class: 'ja-comprou'}, 'Já comprou? ', h('a', {href: '../experiencia/?comprei'}, 'Entrar com o meu e-mail')),
+    temEmail() && irAoPainel());
 }
 
 // Hora digitada (24 h): "730" vira 07:30 e "14:37" passa direto.
