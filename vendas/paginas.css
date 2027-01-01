@@ -10,3 +10,6 @@ a.principal{display:block;text-decoration:none;text-align:center;border-radius:9
 details{margin-top:8px;padding:12px 16px;border-radius:16px;background:#ffffff0d;text-align:left}summary{cursor:pointer;font-weight:600}
 .fixo{position:fixed;left:0;right:0;bottom:0;padding:10px 16px max(10px,env(safe-area-inset-bottom));background:#130f26f2;border-top:1px solid #dcb76e44}.fixo a.principal{margin:0 auto;max-width:428px}
 footer a{color:var(--nevoa);margin:0 6px}main.texto{text-align:left;padding-bottom:30px}main.texto h1{font-size:34px}main.texto h2{font-size:23px;margin-top:26px}main a{color:var(--ouro)}main a.principal{color:#241a3d}
+
+summary{margin:-12px -16px;padding:12px 16px;min-height:44px}details[open] summary{margin-bottom:0}
+footer a{display:inline-block;padding:12px 4px}

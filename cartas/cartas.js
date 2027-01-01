@@ -95,12 +95,12 @@ function leque() {
   const virar = principal('Virar esta carta', () => escolher(ativo));
   virar.addEventListener('pointerenter', parar); virar.addEventListener('pointerdown', parar); virar.addEventListener('focus', parar);
   mostrar(0, h('h1', null, vindo >= 0 ? `Ele é de ${SIGN_NAMES[vindo]}? Escolha a sua carta` : 'Uma dessas cartas é a sua hoje'), h('p', null, 'Não dá para saber o motivo de ele ter esfriado. Dá para ver se vocês combinam e o que você pode fazer agora.'),
-    h('button', {type: 'button', class: 'atalho-par', onclick: compatibilidade}, vindo >= 0 ? `♡ Ver de graça se você combina com ${SIGN_NAMES[vindo]}` : '♡ Só quer saber se vocês combinam? Veja o amor de graça'),
-    h('ol', {class: 'passos'}, h('li', null, 'Escolha uma carta'), h('li', null, DADOS_ANTES ? 'Conte um pouco de você' : 'Responda 4 perguntas'), h('li', null, DADOS_ANTES ? 'Veja como agir' : CURTO ? 'Vire suas 3 cartas' : 'Veja seu signo e como agir')),
-    palco, h('div', {class: 'escolha'},
+    palco, virar, h('div', {class: 'escolha'},
       h('button', {type: 'button', 'aria-label': 'Carta anterior', onclick: () => ir(ativo - 1)}, '‹ Anterior'), conta,
       h('button', {type: 'button', 'aria-label': 'Próxima carta', onclick: () => ir(ativo + 1)}, 'Próxima ›')),
-    h('div', {class: 'pontos'}, pontos), virar,
+    h('div', {class: 'pontos'}, pontos),
+    h('button', {type: 'button', class: 'atalho-par', onclick: compatibilidade}, vindo >= 0 ? `♡ Ver de graça se você combina com ${SIGN_NAMES[vindo]}` : '♡ Só quer saber se vocês combinam? Veja o amor de graça'),
+    h('ol', {class: 'passos'}, h('li', null, 'Escolha uma carta'), h('li', null, DADOS_ANTES ? 'Conte um pouco de você' : 'Responda 4 perguntas'), h('li', null, DADOS_ANTES ? 'Veja como agir' : CURTO ? 'Vire suas 3 cartas' : 'Veja seu signo e como agir')),
     h('p', {class: 'suave so-gratis'}, 'Grátis: 4 perguntas e 3 cartas. A trilha completa é paga, e só se você quiser.'));
   posicionar();
   porta && !parado ? (relogio = setTimeout(girar, 4000)) : girar();
@@ -314,7 +314,7 @@ function presente() {
     botao.disabled = true; aviso.textContent = 'Enviando…';
     let r, dados;
     try {
-      r = await fetch('/api/card', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email: mail.value, signo, nome: primeiroNome(), novidades: novidades.checked})});
+      r = await fetch('/api/card', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email: mail.value, signo, nome: primeiroNome(), novidades: novidades.checked, origem: rotuloOrigem()})});
       dados = await r.json();
     } catch { dados = {}; }
     botao.disabled = false;

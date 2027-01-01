@@ -1,6 +1,6 @@
 // Presente no fim da leitura: a carta do signo por e-mail. O servidor só aceita o número do signo,
 // então não dá para usar este endereço para mandar conteúdo livre a terceiros.
-import {json, now, sameOrigin, allow} from '../_shared.js';
+import {json, now, sameOrigin, allow, guardarOrigem} from '../_shared.js';
 import {emailLigado, previaLocal, enviarEmail, entrarNaLista} from '../_email.js';
 const SIGNOS = ['Áries', 'Touro', 'Gêmeos', 'Câncer', 'Leão', 'Virgem', 'Libra', 'Escorpião', 'Sagitário', 'Capricórnio', 'Aquário', 'Peixes'];
 
@@ -16,6 +16,7 @@ export async function onRequestPost({request, env}) {
 
   await env.DB.prepare('INSERT OR IGNORE INTO leads(id,email,entrada,created_at) VALUES(?,?,?,?)').bind(crypto.randomUUID(), email, 'cartas', now()).run();
   const lead = await env.DB.prepare('SELECT id FROM leads WHERE email=? AND entrada=?').bind(email, 'cartas').first();
+  await guardarOrigem(env.DB, lead.id, body.origem);
   if (body.novidades === true) await env.DB.prepare('INSERT OR IGNORE INTO lead_events(lead_id,step,created_at) VALUES(?,?,?)').bind(lead.id, 'novidades', now()).run();
 
   const nome = String(body.nome || '').replace(/[^\p{L} '-]/gu, '').trim().slice(0, 30);

@@ -86,3 +86,43 @@ test('contato guarda de qual anúncio veio, sem aceitar texto livre',async()=>{
   const db=new DatabaseSync(`${dir}/${file}`);const passos=db.prepare('SELECT step FROM lead_events WHERE lead_id=?').all(id).map(x=>x.step);db.close();
   assert.deepEqual(passos,['origem:meta/casinhobx/b']);
 });
+const banco=(opcoes={})=>{const dir='.wrangler/state/v3/d1/miniflare-D1DatabaseObject';return new DatabaseSync(`${dir}/${readdirSync(dir).find(x=>x.endsWith('.sqlite')&&x!=='metadata.sqlite')}`,opcoes);};
+async function compradora(nome){const mail=`${nome}-${run}@example.test`;assert.equal((await event({...approved,order_id:nome+'-'+run,Customer:{email:mail}})).status,200);return mail;}
+function porCodigo(mail,codigo){const db=banco(),{id}=db.prepare('SELECT id FROM members WHERE email=?').get(mail);db.prepare('INSERT OR REPLACE INTO login_links(token_hash,member_id,expires_at,created_at) VALUES(?,?,unixepoch()+600,unixepoch())').run(createHash('sha256').update(`codigo:${id}:${codigo}`).digest('hex'),id);db.close();}
+const entrarCom=(mail,code)=>fetch(base+'/api/session',{method:'POST',headers:origin,body:JSON.stringify({email:mail,code})});
+const acessos=mail=>{const db=banco({readOnly:true}),r=db.prepare('SELECT l.expires_at-l.created_at AS vale FROM login_links l JOIN members m ON m.id=l.member_id WHERE m.email=?').all(mail);db.close();return r.map(x=>x.vale).sort((a,b)=>a-b);};
+test('código de 6 números entra uma vez só e não aceita o errado',async()=>{
+  const mail=await compradora('codigo');porCodigo(mail,'123456');
+  assert.equal((await entrarCom(mail,'000000')).status,401);
+  const r=await entrarCom(mail.toUpperCase(),'123 456');assert.equal(r.status,200);assert.match(r.headers.get('set-cookie'),/va_session=[a-f0-9]{64}/);
+  assert.equal((await entrarCom(mail,'123456')).status,401);
+});
+test('muitas tentativas bloqueiam até o código certo',async()=>{
+  const mail=await compradora('chute');porCodigo(mail,'654321');
+  for(let i=0;i<5;i++) assert.equal((await entrarCom(mail,'11111'+i)).status,401);
+  assert.equal((await entrarCom(mail,'654321')).status,429);
+});
+test('a compra já deixa um link de entrada de 24 horas e pedir de novo gera link e código',async()=>{
+  const mail=await compradora('boasvindas');assert.deepEqual(acessos(mail),[86400]);
+  assert.equal((await fetch(base+'/api/member-login',{method:'POST',headers:origin,body:JSON.stringify({email:mail})})).status,200);
+  for(let i=0;i<40&&acessos(mail).length<3;i++) await new Promise(ok=>setTimeout(ok,100));
+  assert.deepEqual(acessos(mail),[600,600,86400]);
+});
+test('obrigado abre a tela de entrada',async()=>{const r=await fetch(base+'/obrigado?x=1',{redirect:'manual'});assert.equal(r.status,302);assert.equal(r.headers.get('location'),'/experiencia/?obrigado');});
+test('relatório por anúncio só abre para a dona e não mostra e-mail',async()=>{
+  const mail=`relatorio-${run}@example.test`,anuncio=`teste/${run.slice(0,10)}`,h={'Content-Type':'application/json',Origin:base};
+  const {id}=await (await fetch(base+'/api/lead',{method:'POST',headers:h,body:JSON.stringify({email:mail,entrada:'cartas',origem:anuncio})})).json();
+  for(const step of ['oferta','checkout','passo1']) await fetch(base+'/api/lead',{method:'POST',headers:h,body:JSON.stringify({id,step})});
+  assert.equal((await event({...approved,order_id:'relatorio-'+run,Customer:{email:mail}})).status,200);
+  const ver=async Cookie=>fetch(base+'/api/relatorio',{headers:Cookie?{Cookie}:{}});
+  assert.equal((await ver()).status,401);assert.equal((await ver(await signIn(mail))).status,403);
+  await fetch(base+'/api/member-login',{method:'POST',headers:origin,body:JSON.stringify({email:'dona@example.test'})});
+  for(let i=0;i<40&&!acessos('dona@example.test').length;i++) await new Promise(ok=>setTimeout(ok,100));
+  const r=await ver(await signIn('dona@example.test'));assert.equal(r.status,200);const texto=await r.text();assert.ok(!texto.includes('@'));
+  assert.deepEqual(JSON.parse(texto).linhas.find(x=>x.origem===anuncio),{origem:anuncio,contatos:1,oferta:1,checkout:1,compraram:1,passo1:1,reembolsos:0});
+});
+test('quem deixa o e-mail na tela da carta também fica com o anúncio',async()=>{
+  const r=await fetch(base+'/api/card',{method:'POST',headers:origin,body:JSON.stringify({email:`carta-origem-${run}@example.test`,signo:2,origem:'Meta/Leao'})});assert.equal(r.status,200);const {id}=await r.json();
+  const db=banco({readOnly:true}),passos=db.prepare("SELECT step FROM lead_events WHERE lead_id=? AND step LIKE 'origem:%'").all(id).map(x=>x.step);db.close();
+  assert.deepEqual(passos,['origem:meta/leao']);
+});

@@ -7,6 +7,8 @@ compatibility_date = "2026-10-01"
 [vars]
 EMAIL_FROM = "vinculoastralsuporte@gmail.com"
 EMAIL_NAME = "Vínculo Astral"
+# Quem recebe o código neste endereço vê o relatório de /relatorio (só números, sem dados de clientes).
+RELATORIO_EMAIL = "vinculoastralsuporte@gmail.com"
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 APP_ORIGIN = "https://vinculoastral.pages.dev"
 KIWIFY_PRODUCT_ENTRADA = "72905140-fd8e-11f1-b94a-87799251f948"

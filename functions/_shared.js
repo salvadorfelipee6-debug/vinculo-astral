@@ -27,4 +27,22 @@ export async function entitlement(env, member) {
   return {level:0, plan:null};
 }
 export async function requireMember(request, env, minLevel=1) { const member=await memberFor(request,env); if (!member) return {error:json({error:'Entre para continuar.'},401)}; const access=await entitlement(env,member); if (access.level < minLevel) return {error:json({error:'Conteúdo ainda não liberado.'},403)}; return {member,access}; }
+// Link de uso único e, quando pedido, também um código de 6 números para digitar na própria tela:
+// quem abre o site dentro do Instagram não perde o que já respondeu indo para outro navegador.
+export const chaveCodigo = (membroId, codigo) => hash(`codigo:${membroId}:${codigo}`);
+export async function novoAcesso(db, membroId, segundos, comCodigo) {
+  const t = now(), token = randomToken();
+  const grava = chave => db.prepare('INSERT OR REPLACE INTO login_links(token_hash,member_id,expires_at,created_at) VALUES(?,?,?,?)').bind(chave, membroId, t+segundos, t).run();
+  await grava(await hash(token));
+  if (!comCodigo) return {token};
+  const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+  await grava(await chaveCodigo(membroId, codigo));
+  return {token, codigo};
+}
+// De qual anúncio veio: só letras, números e separadores, para não virar campo de texto livre.
+export async function guardarOrigem(db, leadId, valor) {
+  const origem = String(valor || '').toLowerCase().replace(/[^a-z0-9_./-]/g, '').slice(0, 80);
+  // Vale o primeiro anúncio registrado para o contato.
+  if (origem) await db.prepare("INSERT OR IGNORE INTO lead_events(lead_id,step,created_at) SELECT id,?,? FROM leads WHERE id=? AND NOT EXISTS(SELECT 1 FROM lead_events WHERE lead_id=leads.id AND step LIKE 'origem:%')").bind('origem:' + origem, now(), leadId).run();
+}
 export function cookie(token, maxAge) { return `__Host-va_session=${token}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`; }

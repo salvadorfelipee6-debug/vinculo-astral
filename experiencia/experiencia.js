@@ -207,17 +207,32 @@ function entrada() {
     h('p', null, h('button', {type: 'button', class: 'link', onclick: () => jaComprei()}, 'Já comprei'), ' · ', h('a', {href: '../privacidade/'}, 'Privacidade')));
 }
 // Quem já pagou entra por um link enviado ao e-mail da compra.
-function jaComprei(aviso) {
+function jaComprei(aviso, pagou) {
   const email = h('input', {type: 'email', required: true, autocomplete: 'email', placeholder: 'e-mail da compra', 'aria-label': 'E-mail da compra'});
-  const retorno = h('p', {class: 'suave', role: 'status'});
-  mostrar(titulo('Entrar na minha trilha', aviso || 'Enviamos um link para o e-mail usado na compra.'),
+  const codigo = h('input', {inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 7, required: true, placeholder: '000000', 'aria-label': 'Código de 6 números'});
+  const retorno = h('p', {class: 'suave', role: 'status'}), erro = h('p', {class: 'suave', role: 'alert'});
+  const enviar = h('button', {class: 'principal'}, 'Enviar meu código');
+  const post = (rota, corpo) => fetch(rota, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corpo)});
+  // O código se digita aqui mesmo: ela não precisa sair do Instagram nem responder tudo de novo.
+  const passo2 = h('form', {hidden: true, onsubmit: async e => {
+    e.preventDefault(); erro.textContent = '';
+    try {
+      const r = await post('/api/session', {email: email.value, code: codigo.value});
+      if (!r.ok) { erro.textContent = (await r.json()).error; return; }
+      delete s.ver; await comprou(); s.entrou = true; salvar(); inicio();
+    } catch { erro.textContent = 'Sem conexão. Tente de novo.'; }
+  }}, h('label', null, 'Código de 6 números que chegou no e-mail'), codigo, h('button', {class: 'principal'}, 'Entrar'), erro);
+  mostrar(titulo(pagou ? 'Pagamento recebido' : 'Entrar na minha trilha', aviso || (pagou ? 'Digite o e-mail que você usou para pagar. Vamos mandar um código de 6 números para você entrar aqui mesmo.' : 'Enviamos um código para o e-mail usado na compra.')),
     h('form', {onsubmit: async e => {
       e.preventDefault();
       try {
-        const r = await fetch('/api/member-login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email: email.value})});
-        retorno.textContent = r.ok ? 'Se houver compra nesse e-mail, o link chega em instantes. Veja também o spam e a aba Promoções. Ele vale por 10 minutos.' : 'Não consegui pedir o link agora. Tente de novo.';
+        const r = await post('/api/member-login', {email: email.value});
+        if (!r.ok) { retorno.textContent = 'Não consegui pedir o código agora. Tente de novo.'; return; }
+        retorno.textContent = 'Se houver compra nesse e-mail, o código chega em instantes. Veja também o spam e a aba Promoções. Se não chegar em 1 minuto, confira o e-mail e peça de novo.';
+        passo2.hidden = false; enviar.textContent = 'Pedir outro código'; enviar.className = 'link'; codigo.focus();
       } catch { retorno.textContent = 'Sem conexão. Tente de novo.'; }
-    }}, email, h('button', {class: 'principal'}, 'Enviar meu link'), retorno),
+    }}, email, enviar, retorno),
+    passo2,
     h('p', {class: 'suave'}, 'O e-mail recupera o seu acesso. As anotações ficam neste aparelho e podem se perder se você trocar de celular ou limpar o navegador.'),
     h('p', {class: 'suave'}, 'Não chegou? Escreva para ', h('a', {href: 'mailto:vinculoastralsuporte@gmail.com'}, 'vinculoastralsuporte@gmail.com'), '.'),
     botao('Voltar', () => comecar(), 'link'));
@@ -599,5 +614,5 @@ if (token) {
     .then(r => r.ok ? comprou().then(() => { s.entrou = true; salvar(); inicio(); }) : jaComprei('Esse link já foi usado ou venceu. Peça outro.'))
     .catch(() => jaComprei('Sem conexão. Peça o link de novo.'));
 } else if (new URLSearchParams(location.search).has('anual')) comprou().then(() => { livre(); if (plano < 2) bloquear(2, 'Plano anual'); });
-else if (new URLSearchParams(location.search).has('comprei')) comprou().then(pago => pago ? (s.entrou = true, salvar(), inicio()) : jaComprei());
+else if (['comprei', 'obrigado'].some(k => new URLSearchParams(location.search).has(k))) comprou().then(pago => pago ? (s.entrou = true, salvar(), inicio()) : jaComprei(null, new URLSearchParams(location.search).has('obrigado')));
 else comecar();

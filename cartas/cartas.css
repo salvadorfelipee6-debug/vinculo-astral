@@ -203,3 +203,9 @@ summary{cursor:pointer;font-size:14px;color:var(--ouro);text-align:center}
 .areas h2+.area,.conselho h2+.itens li:first-child{border-top:0}
 .entrar-area{display:block;margin:0 16px 6px;padding:12px 16px;border-radius:14px;border:1px solid var(--ouro);background:#dcb76e22;color:var(--ouro);font-weight:700;text-align:center;text-decoration:none}
 .pago .so-gratis{display:none}
+
+/* Celular baixo ou navegador de dentro do Instagram: a ação principal cabe sem rolar. */
+@media (max-height:700px){h1{font-size:26px;margin:2px 0 4px}.leque{height:262px;margin-top:4px}.carta{width:180px;margin-left:-90px;height:236px}.face{padding:14px 12px}.face svg{width:60px;height:60px}.face b{font-size:18px}}
+/* Alvos de toque do tamanho de um dedo. */
+.escolha button,header button{min-height:44px}
+footer a,footer button{display:inline-block;padding:12px 6px}

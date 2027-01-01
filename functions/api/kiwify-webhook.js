@@ -1,5 +1,5 @@
-import {json,now} from '../_shared.js';
-import {emailLigado,enviarEmail} from '../_email.js';
+import {json,now,novoAcesso} from '../_shared.js';
+import {emailLigado,enviarEmail,previaLocal} from '../_email.js';
 
 // Kiwify: https://docs.kiwify.com.br/api-reference/webhooks/receiving
 async function validSignature(raw, secret, signature) {
@@ -61,7 +61,16 @@ export async function onRequestPost({request,env,waitUntil}) {
   }
   try { await env.DB.batch(statements); } catch (error) { if(await env.DB.prepare('SELECT fingerprint FROM webhook_events WHERE fingerprint=?').bind(eventKey).first()) return json({ok:true,duplicate:true}); return json({error:'Evento não processado.'},500); }
   // Primeira compra: diz a ela onde entrar. Aviso repetido já saiu acima, e renovação não manda de novo.
-  if (type==='order_approved' && emailLigado(env) && env.APP_ORIGIN) waitUntil(enviarEmail(env, {para: email, assunto: 'Sua compra no Vínculo Astral: como entrar',
-    texto: `Pagamento confirmado.\n\n1. Abra ${new URL('/minha-area', env.APP_ORIGIN)}\n2. Digite este mesmo e-mail: ${email}\n3. Toque no link que vai chegar. Sem senha.\n\nDúvidas ou reembolso em até 7 dias: ${env.EMAIL_FROM}`}));
+  const local=previaLocal(request, env);
+  if (type==='order_approved' && (local || (emailLigado(env) && env.APP_ORIGIN))) {
+    const member=await env.DB.prepare('SELECT id FROM members WHERE email=?').bind(email).first();
+    const origem=local?new URL(request.url).origin:env.APP_ORIGIN;
+    // A compra já está gravada: se o link falhar, o e-mail sai mesmo assim com o caminho pelo código.
+    let direto=null;
+    try { const {token}=await novoAcesso(env.DB, member.id, 86400); direto=new URL('/experiencia/', origem); direto.hash='acesso='+token; } catch { console.error('Não criei o link da compra.'); }
+    if (local) console.log('LINK DA COMPRA LOCAL:', String(direto));
+    else waitUntil(enviarEmail(env, {para: email, assunto: 'Sua compra no Vínculo Astral: entre por aqui',
+      texto: `Pagamento confirmado.\n\n${direto?`Entre agora:\n${direto}\n(vale por 24 horas e funciona uma vez)\n\nDepois disso, abra`:'Para entrar, abra'} ${new URL('/minha-area', origem)}, digite este mesmo e-mail (${email}) e use o código de 6 números que vamos mandar. Sem senha.\n\nDúvidas ou reembolso em até 7 dias: ${env.EMAIL_FROM}`}));
+  }
   return json({ok:true});
 }

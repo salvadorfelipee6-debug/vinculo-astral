@@ -1,7 +1,7 @@
 export async function onRequest(context) {
   const url=new URL(context.request.url), path=decodeURIComponent(url.pathname).toLowerCase();
   // Links curtos. O do grupo de teste vence junto com o convite (experiencia.js).
-  const curto={'/minha-area':'/experiencia/?comprei','/convite-lua':'/experiencia/?teste=grupo-2a7d050b'}[path.replace(/(.)\/$/,'$1')];
+  const curto={'/minha-area':'/experiencia/?comprei','/convite-lua':'/experiencia/?teste=grupo-2a7d050b','/obrigado':'/experiencia/?obrigado'}[path.replace(/(.)\/$/,'$1')];
   if (curto) return new Response(null, {status:302,headers:{Location:curto+(url.search&&!curto.includes('?')?url.search:''),'Cache-Control':'no-store'}});
   // Link da resposta automática de cada signo: /dele/leao abre a entrada com o signo dele marcado.
   const dele=path.match(/^\/dele\/(aries|touro|gemeos|cancer|leao|virgem|libra|escorpiao|sagitario|capricornio|aquario|peixes)\/?$/);
