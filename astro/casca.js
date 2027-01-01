@@ -47,9 +47,11 @@ export function portao(titulo, itens, depois) {
 }
 
 export {ANUAL};
-// Garantia e pagamento. Só entra aqui o que dá para conferir: nada de selo de verificação que ninguém emitiu.
+// Garantia e pagamento. O selo é a conferência do próprio dono e diz isso; a lista do que foi conferido fica em /garantia/#verificado.
+// Conferiu de novo? Mude a data aqui, em garantia/index.html e em vendas/index.html.
 export const confianca = () => h('div', {class: 'confianca'},
   h('div', {class: 'garantia'}, icone('escudo'), h('p', null, h('b', null, '7 dias de garantia'), ' Mudou de ideia? Peça em até 7 dias e receba o valor de volta, sem explicar o motivo. ', h('a', {href: '../garantia/'}, 'Como funciona'))),
+  h('a', {class: 'verificado', href: '../garantia/#verificado'}, icone('verificado'), h('span', null, h('b', null, 'Site verificado'), h('small', null, 'Conferido por nós em 01/01/2027. ', h('u', null, 'Ver o que foi conferido')))),
   h('ul', null, [['pix', 'Pix, cartão ou boleto'], ['cartao', 'Pagamento pela Kiwify'], ['cadeado', 'Conexão segura']].map(([i, t]) => h('li', null, icone(i), t))));
 // O fim de toda ferramenta grátis: o painel, que já abre com o e-mail que ela deixou.
 export const irAoPainel = () => h('section', {class: 'cartao ao-painel'}, h('h2', null, 'O seu painel já está aberto'), h('p', null, 'Com o seu e-mail você já entrou. Lá ficam o seu mapa, o céu de hoje e o seu próximo passo.'), h('a', {class: 'secundario', href: '../experiencia/'}, 'Ir para o meu painel'));

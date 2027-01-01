@@ -23,3 +23,10 @@ test('sem hora não há ascendente nem meio do céu', () => {
   const s = completo('2000-01-01', '', null);
   assert.equal(s.asc, null); assert.equal(s.mc, null);
 });
+test('o selo de site verificado diz quem conferiu, com a mesma data nas três páginas', async () => {
+  const {readFile} = await import('node:fs/promises'), ler = p => readFile(new URL('../' + p, import.meta.url), 'utf8');
+  const [casca, garantia, vendas] = await Promise.all(['astro/casca.js', 'garantia/index.html', 'vendas/index.html'].map(ler));
+  const data = casca.match(/Conferido por nós em (\d\d\/\d\d\/\d{4})/)?.[1];
+  assert.ok(data); assert.ok(vendas.includes(`Conferido por nós em ${data}`)); assert.match(garantia, /id="verificado"/);
+  assert.ok(garantia.includes(`em ${data}. Não é selo de outra empresa.`));
+});

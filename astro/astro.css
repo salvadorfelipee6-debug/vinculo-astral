@@ -44,6 +44,7 @@
 .confianca{margin-top:16px;border:1px solid var(--ouro);border-radius:22px;padding:16px 18px;background:#dcb76e14;text-align:left}.confianca .ic{display:inline-grid;flex:none}.confianca .ic svg{display:block;width:100%;height:100%}
 .garantia{display:flex;gap:12px;align-items:flex-start}.garantia .ic{width:34px;height:34px;color:var(--ouro)}.garantia p{margin:0;font-size:15px;line-height:1.45}.garantia b{display:block;font-size:18px}
 .confianca ul{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid #ffffff26;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.confianca li{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;line-height:1.25;text-align:center}.confianca li .ic{width:26px;height:26px;color:var(--ouro)}.confianca li:first-child .ic{color:#3cc7b5}
+.confianca .verificado{display:flex;gap:12px;align-items:center;min-height:44px;margin-top:14px;padding:12px 0 0;border-top:1px solid #ffffff26;color:inherit;text-decoration:none}.verificado .ic{width:38px;height:38px;margin-left:-2px}.verificado b{display:block;font-size:18px}.verificado small{display:block;font-size:14px;line-height:1.4}.verificado u{text-underline-offset:3px}
 .ja-comprou{font-size:16px}.ja-comprou a{font-size:inherit;display:inline-flex;align-items:center;min-height:44px}.ao-painel{text-align:center}
 @media (max-width:360px){.barra-astro a{font-size:10px}.barra-astro{padding:0 2px}.faca{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.tarot>span{transition:none}}

@@ -43,7 +43,7 @@
 .noite .portao .aceite{font-size:14px;color:var(--lua);min-height:44px}
 .noite .suave{color:var(--nevoa)}.noite main a{color:var(--lilas)}
 .noite .preco .nota{color:var(--nevoa)}.noite .preco .nota.forte{color:var(--creme)}.noite .preco .valor{font-size:clamp(28px,9.4vw,38px)}.noite .reler .preco{margin:0;padding:4px 2px 8px;border:0;background:none;box-shadow:none}
-.noite .confianca{border-color:#c9975c;background:linear-gradient(165deg,#3a2458a6,#170f45c9 60%)}.noite .garantia b{color:var(--ouro-claro);font:500 21px/1.2 var(--serifa)}.noite .confianca li{color:var(--lua)}
+.noite .confianca{border-color:#c9975c;background:linear-gradient(165deg,#3a2458a6,#170f45c9 60%)}.noite .garantia b{color:var(--ouro-claro);font:500 21px/1.2 var(--serifa)}.noite .confianca li{color:var(--lua)}.noite .verificado b{color:var(--ouro-claro);font:500 21px/1.2 var(--serifa)}.noite .verificado small{color:var(--lua)}.noite .verificado u{color:var(--lilas)}
 /* Caixa que abre e fecha. */
 .reler{padding:0 16px;text-align:left}.reler summary{display:flex;align-items:center;min-height:54px;color:var(--lua);font-size:16px;cursor:pointer;list-style:none}.reler summary::-webkit-details-marker{display:none}.reler summary .ic{width:18px;height:18px;margin-left:auto;color:var(--lilas);transition:transform .2s}.reler[open] summary .ic{transform:rotate(90deg)}.reler[open]{padding-bottom:16px}
 /* Aviso curto que some sozinho. */
