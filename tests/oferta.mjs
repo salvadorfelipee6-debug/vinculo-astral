@@ -40,3 +40,8 @@ test('o preço do anual só é escrito num lugar', () => {
 test('quem carrega as ofertas já adianta os dois arquivos novos', () => {
   for (const p of ['calculadoras', 'calendario', 'carta-do-dia', 'combinar', 'hoje', 'lugares', 'mapa']) for (const a of ['anual', 'curtos']) assert.ok(ler(p + '/index.html').includes(`modulepreload" href="../astro/${a}.js"`), `${p}: ${a}`);
 });
+test('a faixa do painel vem antes do preço', () => {
+  const o = ler('astro/casca.js').split('export function ofertas()')[1], c = ler('combinar/combinar.js');
+  assert.ok(o.indexOf('irAoPainel()') > 0 && o.indexOf('irAoPainel()') < o.indexOf('R$ 27,90'));
+  assert.ok(c.indexOf('irAoPainel(), capitulosDeVoces(') > 0);
+});

@@ -55,8 +55,8 @@ export const confianca = () => h('div', {class: 'confianca'},
   h('div', {class: 'garantia'}, icone('escudo'), h('p', null, h('b', null, '7 dias de garantia'), ' Mudou de ideia? Peça em até 7 dias e receba o valor de volta, sem explicar o motivo. ', h('a', {href: '../garantia/'}, 'Como funciona'))),
   h('a', {class: 'verificado', href: '../garantia/#verificado'}, icone('verificado'), h('span', null, h('b', null, 'Site verificado'), h('small', null, 'Conferido por nós em 01/01/2027. ', h('u', null, 'Ver o que foi conferido')))),
   h('ul', null, [['pix', 'Pix, cartão ou boleto'], ['cartao', 'Pagamento pela Kiwify'], ['cadeado', 'Conexão segura']].map(([i, t]) => h('li', null, icone(i), t))));
-// O fim de toda ferramenta grátis: o painel, que já abre com o e-mail que ela deixou.
-export const irAoPainel = () => h('section', {class: 'cartao ao-painel'}, h('h2', null, 'O seu painel já está aberto'), h('p', null, 'Com o seu e-mail você já entrou. Lá ficam o seu mapa, o céu de hoje e o seu próximo passo.'), curtos(curto('Ir para o meu painel', '../experiencia/')));
+// Uma faixa baixa, sempre antes do preço: o painel já abre com o e-mail que ela deixou.
+export const irAoPainel = () => h('section', {class: 'cartao ao-painel'}, h('div', null, h('h2', null, 'O seu painel já está aberto'), h('p', null, 'Com o seu mapa e o céu de hoje.')), curtos(curto('Entrar', '../experiencia/', 'seta', {'aria-label': 'Entrar no meu painel'})));
 function opcao(classe, nome, preco, nota, itens, link, chamada) {
   return h('div', {class: 'preco ' + classe}, h('h3', null, nome), h('p', {class: 'valor'}, preco), nota.map((n, i) => h('p', {class: i ? 'nota' : 'nota forte'}, n)), h('ul', null, itens.map(i => h('li', null, i))),
     h('a', {class: classe ? 'principal pulsa' : 'principal', href: comOrigem(link), onclick: () => evento('checkout')}, chamada));
@@ -66,12 +66,12 @@ export const ofertaAnual = () => h('div', {class: 'preco anual'}, h('h3', null, 
 // As opções pagas só aparecem depois do que é grátis.
 export function ofertas() {
   return h('section', {class: 'ofertas'},
+    temEmail() && irAoPainel(),
     h('h2', null, 'Quer ir além?'),
     opcao('melhor', 'Trilha de 7 passos', 'R$ 27,90', ['Você paga uma vez só. Sem mensalidade.'], ['7 passos para entender o vai e volta entre vocês', 'Trabalho, família e intimidade de vocês', 'Ajuda com as mensagens dele', 'Céu da semana, do mês e do ano'], CHECKOUT, 'Liberar a trilha · R$ 27,90'),
     ofertaAnual(), confianca(),
     h('p', {class: 'suave'}, 'A trilha é para quem está ficando, namorando ou num vai e volta. Sem ninguém agora? O mapa, o dia e o calendário continuam de graça.'),
-    h('p', {class: 'ja-comprou'}, 'Já comprou? ', h('a', {href: '../experiencia/?comprei'}, 'Entrar com o meu e-mail')),
-    temEmail() && irAoPainel());
+    h('p', {class: 'ja-comprou'}, 'Já comprou? ', h('a', {href: '../experiencia/?comprei'}, 'Entrar com o meu e-mail')));
 }
 
 // Hora digitada (24 h): "730" vira 07:30 e "14:37" passa direto.

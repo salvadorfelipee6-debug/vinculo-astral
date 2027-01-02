@@ -95,7 +95,7 @@ function resultado(eu, ele, acoes, abriuAgora) {
   if (aberta && plano < 1) evento('oferta');
   const nota = h('details', {class: 'conta'}, h('summary', null, 'Como chego nesse número'), h('p', null, ele.moon != null ? 'Comparo Sol, Lua, Mercúrio, Vênus e Marte dos dois, pela distância entre os signos. Sem a hora de nascimento, a Lua é aproximada.' : 'Comparo os seus planetas com o Sol dele, pela distância entre os signos. Com a data dele entram a Lua, Mercúrio, Vênus e Marte.', ' O número mede quanto os dois mapas combinam. Não mede o que ele sente e não prevê o que vai acontecer.'));
   tela.replaceChildren(h('div', {class: abriuAgora ? 'dois' : 'dois entra'}, abertura(eu, ele, r, acoes), barras(r, aberta), nota,
-    aberta ? [comEmail(eu, ele, r), capitulosDeVoces(eu, ele), irAoPainel()]
+    aberta ? [comEmail(eu, ele, r), irAoPainel(), capitulosDeVoces(eu, ele)]
       : portao(`O que há por trás dos ${r.total}%`, ['O ritmo emocional de vocês', 'O que puxa e onde pega', ele.moon != null && 'A Lua e a Vênus dos dois', 'O vai e volta: quando ele esfria e o que costuma vir depois', 'A carta de tarô de vocês'].filter(Boolean), () => resultado(eu, ele, acoes, true)),
     curtos(acoes.mandar && curto('Mandar para ele', acoes.mandar, 'enviar'), acoes.voltar && curto(acoes.nomeVoltar || 'Mudar os dados', acoes.voltar))));
   if (abriuAgora) requestAnimationFrame(() => tela.querySelector('.tres-barras').scrollIntoView({behavior: calmo ? 'auto' : 'smooth', block: 'start'})); else window.scrollTo(0, 0);
