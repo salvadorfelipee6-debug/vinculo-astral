@@ -89,3 +89,5 @@
   .roda-ceu{width:min(100%,540px,66dvh)}.conta-planeta{font-size:15px;max-width:240px}
 }
 @media(prefers-reduced-motion:reduce){.pagina-mapa .entra{animation:none}}
+/* Celular baixo: topo e campos compactos, para "Ver meu mapa" ficar acima do menu fixo. */
+@media(max-height:700px) and (max-width:899px){.form-mapa>.fio{display:none}.form-mapa .chamada{margin:0;font-size:17px}.pagina-mapa .form-mapa h1{margin:2px 0 6px;font-size:36px}.form-mapa .explica{margin-bottom:8px;font-size:14px;line-height:1.35}.form-mapa form{padding:8px 16px 14px}.form-mapa label{margin:6px 0 3px;font-size:14px}.pagina-mapa main .caixa input{height:44px}.caixa>.ic{top:10px}.pilula{margin-top:2px}.dica{margin-top:4px;font-size:12.5px;line-height:1.3}.noite main .form-mapa .principal{margin-top:10px;min-height:48px;font-size:21px}}
