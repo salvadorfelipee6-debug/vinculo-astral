@@ -50,4 +50,17 @@ export function ceuDeFundo() {
   for (let i = 0; i < 4; i++) ponto('b', `left:${25 + Math.random() * 75}%;top:${Math.random() * 40}%;animation-delay:${i * 3.5 + Math.random() * 2}s`);
 }
 // Plano anual, lido no checkout da Kiwify em 01/01/2027. O parcelado tem acréscimo dela. Mudou lá, mude aqui: o site todo usa esta linha.
-export const ANUAL = {parcelas: '3x\u00a0de\u00a0R$\u00a042,40', total: 'R$\u00a0127,20', avista: 'R$\u00a0118,80'};
+export const ANUAL = {parcelas: '3x\u00a0de\u00a0R$\u00a042,40', total: 'R$\u00a0127,20', avista: 'R$\u00a0118,80', mes: 'R$\u00a09,90'};
+// O que ela recebe nos 12 meses e a semana em que cada parte abre. Os números saem do conteúdo; tests/oferta.mjs cobra.
+export const TUDO_ABERTO = 4;
+export const RECEBE = [
+  {titulo: 'Trilha de 7 passos', detalhe: 'Com a ajuda para responder e os planos', icone: 'encontro', semana: 1},
+  {titulo: 'Jornada de 12 etapas', detalhe: 'Uma por vez, de 2 a 4 minutos', icone: 'metas', semana: 1},
+  {titulo: 'Seu mapa a fundo', detalhe: 'Casas e ligações, uma por uma', icone: 'sun', semana: 1},
+  {titulo: 'Biblioteca com 3 livros', detalhe: 'Compatibilidade na hora; separação e Almanaque 2027 nas semanas 2 e 4', icone: 'livro', semana: 1},
+  {titulo: 'Pós-término por signo', detalhe: 'E um diário de 21 dias só seu', icone: 'amor', semana: 2},
+  {titulo: 'Tarô, sonhos e números', detalhe: 'Três cartas, sempre que quiser', icone: 'carta', semana: 3},
+  {titulo: '3 meditações guiadas', detalhe: 'Com voz, chuva e sons para relaxar', icone: 'noite', semana: 3},
+  {titulo: 'Seu 2027 mês a mês', detalhe: 'O clima do seu signo e os eclipses', icone: 'data', semana: 4},
+  {titulo: 'Consultor por IA', detalhe: 'Até 15 perguntas por dia', icone: 'fala', semana: 4}
+];

@@ -8,9 +8,19 @@
 .pagina-astro footer{position:relative;z-index:1}.pagina-astro footer a{color:var(--nevoa)}
 .pagina-astro h3{font:600 14px system-ui,sans-serif;color:var(--ouro);margin:16px 0 2px}
 .estreito{max-width:440px;margin:0 auto}
-a.principal,a.secundario{display:block;box-sizing:border-box;text-align:center;text-decoration:none;margin-top:12px}
+a.principal{display:block;box-sizing:border-box;text-align:center;text-decoration:none;margin-top:12px}
 main a.principal{color:#241a3d;font-size:16px}
-main a.secundario{padding:13px;border-radius:99px;border:1px solid #ffffff40;color:var(--lua);font-size:15px}
+/* Botões curtos lado a lado: brilho dourado embaixo, pontinhos que sobem e seta que anda no toque. Vêm de astro/curtos.js. */
+.curtos{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}.curtos:empty{display:none}
+.curtos .curto{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;width:auto;min-height:46px;margin:0;padding:8px 14px;border:1px solid #a78be0;border-radius:14px;
+  background:radial-gradient(62% 70% at 50% 112%,#f0b964d9,#c9778a73 55%,transparent),linear-gradient(180deg,#4a35a0,#37247f);box-shadow:inset 0 1px 0 #ffffff33,0 6px 16px #0a063a80;color:#fff4e2;font:500 15px/1.2 'Commissioner',system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer}
+.curtos .curto::before{content:'';position:absolute;z-index:-1;inset:0 0 -46px;background:radial-gradient(circle at 14% 22%,#ffe6b3 1px,transparent 1.7px),radial-gradient(circle at 34% 70%,#ffe6b3b3 .8px,transparent 1.5px),radial-gradient(circle at 55% 38%,#fff 1px,transparent 1.6px),radial-gradient(circle at 73% 84%,#ffe6b3 1px,transparent 1.7px),radial-gradient(circle at 90% 52%,#ffe6b3b3 .8px,transparent 1.5px);background-size:100% 46px;opacity:.85}
+.curtos .curto::after{content:'';position:absolute;z-index:-1;inset:0 0 16%;background:linear-gradient(#4933a0 20%,#43309680 78%,transparent)}
+.curtos .curto .ic{display:block;flex:none;width:17px;height:17px;color:#ffdf9e}.curtos .curto .ic svg{display:block;width:100%;height:100%}
+.curtos .curto[aria-expanded=true] .ic{transform:rotate(90deg)}
+.curtos .curto:hover{border-color:#ffdf9e;filter:brightness(1.1)}.curtos .curto:focus-visible{outline:2px solid #ffdf9e;outline-offset:3px}
+@media(max-width:345px){.curtos{gap:6px}.curtos .curto{gap:4px;padding-inline:7px;font-size:14px}}
+@media(prefers-reduced-motion:no-preference){.curtos .curto::before{animation:pontos-sobem 5s linear infinite}@keyframes pontos-sobem{to{transform:translateY(-46px)}}.curtos .curto .ic{transition:transform .2s}.curtos a.curto:hover .ic{transform:translateX(3px)}}
 .luas{list-style:none;display:flex;justify-content:space-between;gap:4px;margin:12px 0 0;padding:10px 0 0;border-top:1px solid #ffffff1f}
 .luas li{flex:1;display:flex;flex-direction:column;align-items:center;font-size:11px}.luas li span{font:22px/1.4 "Segoe UI Symbol",serif;color:var(--ouro)}.luas li.hoje{background:#dcb76e26;border-radius:10px}.luas small{color:var(--nevoa)}
 .destino{margin-top:22px;text-align:center}
@@ -51,5 +61,5 @@ main button.linha-signo.facil{border-left-color:var(--ouro)}main button.linha-si
 .janela .redondo{position:absolute;right:12px;top:12px;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1px solid #c9975c;border-radius:50%;background:#0c0a37b3;color:#ffdf9e;cursor:pointer}
 .janela h2{margin:4px 52px 8px 0;font-size:25px;line-height:1.15;color:#fbead6}.janela p{margin:0 0 12px;color:#b9a8e6}
 .janela textarea{display:block;width:100%;box-sizing:border-box;margin:0;padding:12px 14px;border:1px solid #8f78bd;border-radius:13px;background:#150e4ab8;color:#fbead6;font:inherit;font-size:15px;resize:none}
-.janela :is(.principal,.secundario){display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;box-sizing:border-box;margin:12px 0 0;padding:8px 18px;border-radius:99px;font-size:17px;text-decoration:none;cursor:pointer}
-.janela .principal{border:1px solid #ffe7b8;background:radial-gradient(70% 130% at 50% 40%,#ffdf9f,#eec07a 42%,#c98f4a 100%);color:#15103f}.janela .secundario{border:1px solid #8f6fc4;background:#1b125899;color:#ece5fb}
+.janela .principal{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;box-sizing:border-box;margin:12px 0 0;padding:8px 18px;border-radius:99px;font-size:17px;text-decoration:none;cursor:pointer}
+.janela .principal{border:1px solid #ffe7b8;background:radial-gradient(70% 130% at 50% 40%,#ffdf9f,#eec07a 42%,#c98f4a 100%);color:#15103f}

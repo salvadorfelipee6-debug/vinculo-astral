@@ -1,6 +1,7 @@
 // Seu signo e os outros: a órbita para escolher com quem, e o dia, a semana, o mês e o ano.
 // A órbita adapta a ideia do "AI Orchestration Orbit" (21st.dev, @limck2888) sem React.
 import {janelaMandar} from '../astro/mandar.js';
+import {curtos, curto} from '../astro/curtos.js';
 import {natal, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
 import * as ceu from '../experiencia/ceu.js';
 import {h, estado, guardar, planoAtual, ceuDeFundo} from '../experiencia/base.js';
@@ -87,7 +88,7 @@ function tudo() {
     h('h2', null, 'Todos de uma vez'),
     h('div', {class: 'todos'}, SIGN_NAMES.map((n, i) => { const c = combinar(eu, i); return h('button', {type: 'button', class: `linha-signo ${c.tom}`, onclick: () => { com = i; endereco(); tudo(); document.getElementById('detalhe').scrollIntoView({block: 'start'}); }}, h('span', {'aria-hidden': 'true'}, g(i)), h('b', null, n), h('small', null, c.titulo)); })),
     previsao(),
-    h('div', {class: 'cartao destino'}, h('h2', null, 'Signo é o começo'), h('p', null, 'O mapa mostra a sua Lua, a sua Vênus e o ascendente.'), h('a', {class: 'principal', href: '../mapa/'}, 'Fazer meu mapa completo'), h('a', {class: 'secundario', href: '../experiencia/'}, 'Acessar meu painel'))));
+    h('div', {class: 'cartao destino'}, h('h2', null, 'Signo é o começo'), h('p', null, 'O mapa mostra a sua Lua, a sua Vênus e o ascendente.'), h('a', {class: 'principal', href: '../mapa/'}, 'Fazer meu mapa completo'), curtos(curto('Acessar meu painel', '../experiencia/')))));
 }
 ceuDeFundo();
 planoAtual().then(p => { plano = p; if (eu != null) guardar({visto: {...estado().visto, signo: Date.now()}}); tudo(); });

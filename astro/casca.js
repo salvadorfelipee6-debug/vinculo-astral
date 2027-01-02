@@ -2,6 +2,8 @@
 import {h, estado, guardar, ceuDeFundo, campoData, isoDe, ANUAL} from '../experiencia/base.js';
 import {campoCidade, escolhaDe} from '../experiencia/cidades.js';
 import {ABA, peca, icone} from './icones.js';
+import {curtos, curto} from './curtos.js';
+import {doze, precoAnual, renova, recebe} from './anual.js';
 import {comOrigem, rotuloOrigem} from '../experiencia/origem.js';
 
 export const CHECKOUT = 'https://pay.kiwify.com.br/8oQROUY', CHECKOUT_ANUAL = 'https://pay.kiwify.com.br/LtQ20i9';
@@ -54,13 +56,13 @@ export const confianca = () => h('div', {class: 'confianca'},
   h('a', {class: 'verificado', href: '../garantia/#verificado'}, icone('verificado'), h('span', null, h('b', null, 'Site verificado'), h('small', null, 'Conferido por nós em 01/01/2027. ', h('u', null, 'Ver o que foi conferido')))),
   h('ul', null, [['pix', 'Pix, cartão ou boleto'], ['cartao', 'Pagamento pela Kiwify'], ['cadeado', 'Conexão segura']].map(([i, t]) => h('li', null, icone(i), t))));
 // O fim de toda ferramenta grátis: o painel, que já abre com o e-mail que ela deixou.
-export const irAoPainel = () => h('section', {class: 'cartao ao-painel'}, h('h2', null, 'O seu painel já está aberto'), h('p', null, 'Com o seu e-mail você já entrou. Lá ficam o seu mapa, o céu de hoje e o seu próximo passo.'), h('a', {class: 'secundario', href: '../experiencia/'}, 'Ir para o meu painel'));
+export const irAoPainel = () => h('section', {class: 'cartao ao-painel'}, h('h2', null, 'O seu painel já está aberto'), h('p', null, 'Com o seu e-mail você já entrou. Lá ficam o seu mapa, o céu de hoje e o seu próximo passo.'), curtos(curto('Ir para o meu painel', '../experiencia/')));
 function opcao(classe, nome, preco, nota, itens, link, chamada) {
   return h('div', {class: 'preco ' + classe}, h('h3', null, nome), h('p', {class: 'valor'}, preco), nota.map((n, i) => h('p', {class: i ? 'nota' : 'nota forte'}, n)), h('ul', null, itens.map(i => h('li', null, i))),
     h('a', {class: classe ? 'principal pulsa' : 'principal', href: comOrigem(link), onclick: () => evento('checkout')}, chamada));
 }
-export const ofertaAnual = () => opcao('', 'Plano anual', ANUAL.parcelas, [`No cartão, total de ${ANUAL.total}. À vista sai por ${ANUAL.avista}.`, 'Vale por 1 ano e renova até você cancelar.'],
-  ['Tudo da trilha', 'Casas e aspectos do mapa explicados', 'Jornada semanal, tarô de três cartas, sonhos e meditações'], CHECKOUT_ANUAL, `Assinar o anual · ${ANUAL.parcelas}`);
+export const ofertaAnual = () => h('div', {class: 'preco anual'}, h('h3', null, 'Plano anual'), doze(), h('p', {class: 'valor'}, ANUAL.parcelas), h('p', {class: 'nota forte'}, precoAnual()),
+  recebe(), h('a', {class: 'principal', href: comOrigem(CHECKOUT_ANUAL), onclick: () => evento('checkout')}, `Quero os 12 meses · ${ANUAL.parcelas}`), h('p', {class: 'nota renova'}, renova));
 // As opções pagas só aparecem depois do que é grátis.
 export function ofertas() {
   return h('section', {class: 'ofertas'},

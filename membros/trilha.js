@@ -284,7 +284,7 @@ export function makeTrail(ctx) {
       if (next) parts.push(h('a', {className: 'button primary wide', href: '#/etapa/' + next.id}, `Próxima: ${next.cta}`), h('a', {className: 'button wide', href: '#/hoje'}, 'Parar por hoje'));
       else {
         if (date && !last) parts.push(p(`A semana ${stage.week + 1} abre ${date}. Até lá, a leitura do dia e o diário continuam com você.`, 'muted'));
-        if (last && access().plan === 'entrada') parts.push(block('Quer continuar o ano?', p(`O plano anual abre o seu 2027 e o consultor. São ${ANUAL.parcelas} no cartão ou ${ANUAL.avista} à vista. Vale por 1 ano e renova até você cancelar.`, 'muted'), h('a', {className: 'button', href: club}, 'Conhecer o plano anual')));
+        if (last && access().plan === 'entrada') parts.push(block('Quer continuar o ano?', p(`O plano anual são 12 meses de acesso à área de membros, com o seu 2027 mês a mês, o consultor e tudo o que você já abriu. São ${ANUAL.parcelas} no cartão ou ${ANUAL.avista} à vista. Vale por 12 meses e renova até você cancelar.`, 'muted'), h('a', {className: 'button', href: club}, 'Conhecer o plano anual')));
         parts.push(h('a', {className: 'button primary wide', href: '#/hoje'}, 'Ir para o meu dia'), h('a', {className: 'button wide', href: '#/jornada'}, 'Ver o que já fiz'));
       }
       root.replaceChildren(h('div', {className: 'step-done'}, parts)); focusTitle();

@@ -27,7 +27,6 @@
   background:radial-gradient(70% 130% at 50% 40%,#ffdf9f,#eec07a 42%,#c98f4a 100%);box-shadow:0 0 20px #e9b05f66,inset 0 1px 0 #fff4d8;color:#15103f;font:500 21px/1.15 var(--serifa);text-align:center;text-decoration:none;cursor:pointer}
 .noite main .ofertas a.principal{font-size:19px;padding-inline:12px}
 .noite main .principal:hover{filter:brightness(1.06)}.noite main .principal .ic{width:26px;height:26px}
-.noite main a.secundario{border-color:#8f6fc4;background:#1b125899;color:var(--lua);font-family:var(--sans)}
 .noite :is(button,a,input,select,summary):focus-visible,.noite .ponto:focus-visible{outline:2px solid var(--ouro-claro);outline-offset:3px}
 .redondo{display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #c9975c;background:#0c0a37b3;color:var(--ouro-claro);cursor:pointer}
 .noite main button.redondo{width:44px;margin:0;padding:0;background:#0c0a37b3;border:1px solid #c9975c;border-radius:50%;color:var(--ouro-claro)}
@@ -37,7 +36,7 @@
 .noite .cartao{border:1px solid #8a68cf;border-radius:22px;background:linear-gradient(165deg,#281b6bc4,#110c40dd 60%);box-shadow:none}.noite .cartao::after{display:none}
 /* Entrada por e-mail e preços, no mesmo vidro. */
 .noite .portao,.noite .preco{border:1px solid #c9975c;border-radius:22px;background:linear-gradient(165deg,#34247eb8,#130e46d6 60%);box-shadow:none;color:var(--lua)}
-.noite .preco{border-color:#7c5fc2}.noite .preco.melhor{border-color:var(--ouro);background:linear-gradient(165deg,#3a2458c4,#170f45d6 60%)}
+.noite .preco{border-color:#7c5fc2}.noite .preco:is(.melhor,.anual){border-color:var(--ouro);background:linear-gradient(165deg,#3a2458c4,#170f45d6 60%)}
 .noite .portao h2,.noite .ofertas h2{color:var(--creme);font-size:26px}.noite .portao li,.noite .preco li{font-size:15px}.noite .preco h3{margin-bottom:6px;font:500 16px var(--sans);color:var(--ouro)}.noite .preco .valor{font-family:var(--serifa);font-weight:400;color:var(--creme)}.noite .valor small{font-family:var(--sans)}
 .noite main .portao input[type=email]{background:#120d42b0;border:1px solid #9d80c9;border-radius:14px;min-height:50px;color:var(--creme);text-align:left;font-size:17px}
 .noite .portao .aceite{font-size:14px;color:var(--lua);min-height:44px}

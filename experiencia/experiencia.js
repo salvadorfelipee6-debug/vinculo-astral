@@ -8,6 +8,7 @@ import {desenho} from '../cartas/arte.js';
 import {criarArea} from './area.js';
 import {EVENTOS} from './pessoas.js';
 import {campoData, isoDe, ANUAL} from './base.js';
+import {doze, precoAnual, renova, recebe} from '../astro/anual.js';
 import {ceuDeFundo} from './base.js';
 import {comOrigem, rotuloOrigem} from './origem.js';
 
@@ -177,13 +178,15 @@ function livre() {
 }
 function bloquear(nivel, nome) {
   const anual = nivel === 2;
-  abrirModal(h('p', {class: 'rotulo'}, `🔒 ${nome}`), h('h2', null, anual ? 'Faz parte do plano anual' : 'Faz parte da trilha'),
-    h('p', null, anual ? (plano ? 'A sua trilha continua sua. O anual soma: ' : 'Tudo da trilha e mais: ') + 'jornada semanal, casas e aspectos do mapa, tarô, sonhos, meditações, lua e números, pós-término e diário de 21 dias.'
-      : 'Os 7 passos, os planos de 7 e 21 dias, a ajuda com as mensagens, o cadastro dos seus vínculos, a compatibilidade completa (amor, trabalho, família e intimidade) e o céu da semana, do mês e do ano.'),
-    anual && h('p', null, 'A jornada e o mapa a fundo abrem na hora; pós-término e diário na semana 2; tarô, sonhos, meditações e lua na semana 3.' + (plano ? ' As semanas que você já tem de trilha contam.' : '')),
-    h('p', null, h('b', null, anual ? `${ANUAL.parcelas} no cartão (total de ${ANUAL.total}) ou ${ANUAL.avista} à vista.` : 'R$ 27,90. Você paga uma vez só, sem mensalidade.'), ' 7 dias de garantia, com Pix, cartão ou boleto.'),
-    anual && h('p', {class: 'suave'}, 'Vale por 1 ano e renova até você cancelar.'),
-    botao(anual ? `Assinar o anual · ${ANUAL.parcelas}` : 'Liberar a trilha · R$ 27,90', () => { evento('checkout'); location.href = comOrigem(anual ? CHECKOUT_ANUAL : CHECKOUT); }, 'principal'),
+  const comprar = botao(anual ? 'Quero os 12 meses' : 'Liberar a trilha · R$ 27,90', () => { evento('checkout'); location.href = comOrigem(anual ? CHECKOUT_ANUAL : CHECKOUT); }, 'principal');
+  const pagar = 'Pix, cartão ou boleto, com 7 dias de garantia.';
+  if (anual) abrirModal(h('p', {class: 'rotulo'}, nome === 'Plano anual' ? 'Plano anual' : `🔒 ${nome} faz parte do plano anual`), doze(),
+    h('p', null, h('b', null, ANUAL.parcelas), h('br'), precoAnual()), comprar, h('p', {class: 'suave'}, `${renova} ${pagar}`),
+    ...recebe(plano > 0), plano > 0 && h('p', {class: 'suave'}, 'As semanas que você já tem de trilha contam.'),
+    botao('Já comprei', () => { modal.close(); jaComprei(); }));
+  else abrirModal(h('p', {class: 'rotulo'}, `🔒 ${nome}`), h('h2', null, 'Faz parte da trilha'),
+    h('p', null, 'Os 7 passos, os planos de 7 e 21 dias, a ajuda com as mensagens, o cadastro dos seus vínculos, a compatibilidade completa (amor, trabalho, família e intimidade) e o céu da semana, do mês e do ano.'),
+    h('p', null, h('b', null, 'R$ 27,90. Você paga uma vez só, sem mensalidade.'), ` ${pagar}`), comprar,
     botao('Já comprei', () => { modal.close(); jaComprei(); }));
 }
 
@@ -548,7 +551,7 @@ function relatorio() {
 }
 
 const conviteAnual = () => cartao(h('p', {class: 'rotulo'}, 'Para depois da trilha'), h('h2', null, 'Os 7 passos mostraram o padrão. E as próximas semanas?'),
-  h('p', null, 'O plano anual acompanha você: jornada semanal, tarô, sonhos, meditações e diário de 21 dias.'), botao(`Conhecer o anual · ${ANUAL.parcelas}`, () => bloquear(2, 'Plano anual')));
+  h('p', null, 'O plano anual são 12 meses de acesso à área de membros: jornada guiada, tarô, sonhos, meditações, o seu 2027 mês a mês e o consultor.'), botao(`Conhecer o anual · ${ANUAL.parcelas}`, () => bloquear(2, 'Plano anual')));
 // Primeira visita de quem assinou o anual: o que abriu e o que vem.
 const SEMANAS = [[1, 'Jornada semanal e mapa a fundo'], [2, 'Pós-término e diário de 21 dias'], [3, 'Tarô, sonhos, meditações, lua e números'], [4, 'Almanaque 2027 e consultor']];
 function boasAnual() {

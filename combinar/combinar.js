@@ -7,6 +7,7 @@ import {casca, temEmail, portao, evento, confianca, ofertaAnual, irAoPainel, CHE
 import {comOrigem} from '../experiencia/origem.js';
 import {icone, voluta, constelacao, fio} from '../astro/icones.js';
 import {janelaMandar} from '../astro/mandar.js';
+import {curtos, curto} from '../astro/curtos.js';
 import {ARCANOS} from '../carta-do-dia/arcanos.js';
 import {ceuDe, soSigno, escreverCeu, lerCeu, sintonia, faixa} from './calculo.js';
 import {veredito, DATAS, puxa, pega, lerLua, lerVenus, VAIVEM, CASAL, cartaDoCasal} from './textos.js';
@@ -65,7 +66,7 @@ function comEmail(eu, ele, r) {
   return [
     h('div', {class: 'lados', id: 'resto'}, lista('amor', 'O que puxa', 'Atração', puxa(eu, ele)), lista('noite', 'Onde pega', 'Pontos de atenção', pega(eu, ele))),
     ele.moon != null ? [linha('moon', 'Lua', `Conexão emocional: ${SIGN_NAMES[eu.moon]} e ${SIGN_NAMES[ele.moon]}`, r.lua, lerLua(eu.moon, ele.moon)), linha('venus', 'Vênus', `Romance: ${SIGN_NAMES[eu.venus]} e ${SIGN_NAMES[ele.venus]}`, r.venus, lerVenus(eu.venus, ele.venus))]
-      : h('div', {class: 'vidro falta-data'}, h('p', null, 'Com a data dele aparecem também a Lua e a Vênus dos dois, e o número fica mais certeiro.'), h('button', {type: 'button', class: 'secundario', onclick: () => { location.hash = 'dados'; }}, 'Colocar a data dele')),
+      : h('div', {class: 'vidro falta-data'}, h('p', null, 'Com a data dele aparecem também a Lua e a Vênus dos dois, e o número fica mais certeiro.'), curtos(curto('Colocar a data dele', () => { location.hash = 'dados'; }))),
     h('section', {class: 'vidro vaivem'}, h('p', {class: 'sobre'}, 'O vai e volta entre vocês'), h('h2', null, nome), h('p', {class: 'sub'}, `${ele.moon != null ? `Pela Lua dele em ${SIGN_NAMES[ele.moon]}` : `Pelo signo dele, ${SIGN_NAMES[ele.sun]}`}`),
       h('dl', null, [['Quando ele esfria', quando], ['Por quê', porque], ['O que costuma vir depois', depois]].flatMap(([t, d]) => [h('dt', null, t), h('dd', null, d)])),
       h('p', {class: 'miudo'}, 'É tendência do signo, não desculpa. Conta mais o que ele faz e o que vocês combinam.')),
@@ -85,7 +86,7 @@ function capitulosDeVoces(eu, ele) {
     aberto ? h('a', {class: 'principal', href: '../experiencia/'}, 'Abrir a minha trilha', icone('seta')) : [
       h('a', {class: 'principal pulsa dupla', href: comOrigem(CHECKOUT), onclick: () => evento('checkout')}, h('span', null, 'Desbloquear a combinação completa + trilha de 7 passos'), h('small', null, 'R$ 27,90 · você paga uma vez só')),
       h('p', {class: 'suave'}, 'A trilha são 7 passos para entender o vai e volta entre vocês, com ajuda para responder as mensagens dele.'),
-      confianca(), h('details', {class: 'vidro reler'}, h('summary', null, 'Ver também o plano anual', icone('abrir')), ofertaAnual()),
+      confianca(), h('details', {class: 'vidro reler'}, h('summary', null, 'Plano anual: 12 meses de acesso', icone('abrir')), ofertaAnual()),
       h('p', {class: 'ja-comprou'}, 'Já comprou? ', h('a', {href: '../experiencia/?comprei'}, 'Entrar com o meu e-mail'))]);
 }
 
@@ -96,7 +97,7 @@ function resultado(eu, ele, acoes, abriuAgora) {
   tela.replaceChildren(h('div', {class: abriuAgora ? 'dois' : 'dois entra'}, abertura(eu, ele, r, acoes), barras(r, aberta), nota,
     aberta ? [comEmail(eu, ele, r), capitulosDeVoces(eu, ele), irAoPainel()]
       : portao(`O que há por trás dos ${r.total}%`, ['O ritmo emocional de vocês', 'O que puxa e onde pega', ele.moon != null && 'A Lua e a Vênus dos dois', 'O vai e volta: quando ele esfria e o que costuma vir depois', 'A carta de tarô de vocês'].filter(Boolean), () => resultado(eu, ele, acoes, true)),
-    h('div', {class: 'acoes-dois'}, acoes.mandar && h('button', {type: 'button', class: 'secundario', onclick: acoes.mandar}, icone('enviar'), 'Mandar para ele'), acoes.voltar && h('button', {type: 'button', class: 'secundario', onclick: acoes.voltar}, acoes.nomeVoltar || 'Mudar os dados de vocês'))));
+    curtos(acoes.mandar && curto('Mandar para ele', acoes.mandar, 'enviar'), acoes.voltar && curto(acoes.nomeVoltar || 'Mudar os dados', acoes.voltar))));
   if (abriuAgora) requestAnimationFrame(() => tela.querySelector('.tres-barras').scrollIntoView({behavior: calmo ? 'auto' : 'smooth', block: 'start'})); else window.scrollTo(0, 0);
 }
 const revelar = (eu, ele, depois) => calmo ? depois() : misturar(tela, eu.sun, ele.sun, depois);
@@ -111,7 +112,7 @@ function convidado(de, nome) {
       const eu = ceuDe(isoDe(meu.value)), meuNome = nomeCurto(apelido.value), r = sintonia(de, eu);
       const mandar = () => janelaMandar({titulo: `Mandar de volta para ${quem}`, explica: 'Vão só os signos de vocês. A sua data fica aqui.', texto: 'Olha a nossa combinação:', url: link(de, nome, eu, meuNome)});
       revelar(de, eu, () => { tela.replaceChildren(h('div', {class: 'dois entra'}, abertura(de, eu, r, {mandar}), linha('amor', 'Atração', SUB.atracao(r.atracao), r.atracao), linha('fala', 'Conversa', SUB.conversa(r.conversa), r.conversa),
-        h('button', {type: 'button', class: 'principal pulsa', onclick: mandar}, `Mandar de volta para ${quem}`, icone('seta')), h('a', {class: 'secundario', href: '../mapa/'}, 'Ver o meu mapa astral'))); window.scrollTo(0, 0); });
+        h('button', {type: 'button', class: 'principal pulsa', onclick: mandar}, `Mandar de volta para ${quem}`, icone('seta')), curtos(curto('Ver o meu mapa astral', '../mapa/')))); window.scrollTo(0, 0); });
     }}, h('label', {class: 'campo'}, 'Sua data de nascimento', meu), h('label', {class: 'campo'}, 'Seu nome', apelido), h('button', {class: 'principal'}, 'Ver a combinação', icone('encontro')))));
 }
 

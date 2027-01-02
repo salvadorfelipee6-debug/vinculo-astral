@@ -73,7 +73,7 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
       ['☺', 'Vínculos', 'Perfis, stories e histórico', () => gente.pessoas()],
       ['☾', 'Semana, mês e ano', 'Os melhores dias', () => ceuTela('semana')],
       ['★', 'Meu percurso', 'Conquistas e diário', () => percurso()]]],
-    [2, 'Plano anual', 'O que ainda não abriu mostra a semana.', `${ANUAL.parcelas} no cartão ou ${ANUAL.avista} à vista`, [
+    [2, 'Plano anual', '12 meses de acesso à área de membros. O que ainda não abriu mostra a semana.', `${ANUAL.parcelas} no cartão ou ${ANUAL.avista} à vista`, [
       ['❖', 'Jornada semanal', 'Uma etapa por vez', noAnual('jornada')],
       ['✺', 'Casas e aspectos', 'O mapa a fundo', () => meuMapa()],
       ['♠', 'Tarô', 'Três cartas', noAnual('taro'), 3],
@@ -81,7 +81,10 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
       ['♪', 'Meditar', 'Voz e sons', noAnual('sons'), 3],
       ['☽', 'Lua e números', 'De vocês dois', noAnual('lua'), 3],
       ['☍', 'Pós-término', 'Signo por signo', noAnual('termino'), 2],
-      ['✍', 'Diário de 21 dias', 'Escreva o seu dia', noAnual('diario'), 2]]]
+      ['✍', 'Diário de 21 dias', 'Escreva o seu dia', noAnual('diario'), 2],
+      ['❐', 'Biblioteca', '3 livros para ler', noAnual('biblioteca')],
+      ['✦', 'Seu 2027', 'Mês a mês', noAnual('almanaque'), 4],
+      ['✧', 'Consultor', '15 perguntas por dia', noAnual('consultor'), 4]]]
   ];
   const abrir = (min, nome, fazer) => () => plano() < min ? bloquear(min, nome) : fazer();
   const modulo = (min, [icone, nome, sub, fazer, semana]) => {
@@ -102,8 +105,8 @@ export function criarArea({h, botao, principal, cartao, mostrar, s, salvar, anot
     const n = plano();
     if (n === 2) return null;
     return h('section', {class: 'cartao convite'}, h('p', {class: 'rotulo'}, n ? 'Quer ir mais fundo?' : 'Abra os cadeados'),
-      h('h2', null, n ? 'Plano anual' : 'Trilha de 7 passos'),
-      h('p', {class: 'suave'}, n ? 'Jornada semanal, tarô, sonhos, meditações e as casas e aspectos do seu mapa.' : 'Leitura do que vocês vivem, conversa, vínculos, compatibilidade completa e os planos de 7 e 21 dias.'),
+      h('h2', null, n ? '12 meses de acesso à área de membros' : 'Trilha de 7 passos'),
+      h('p', {class: 'suave'}, n ? 'Jornada guiada, o seu mapa a fundo, tarô, sonhos, meditações, o seu 2027 mês a mês e o consultor.' : 'Leitura do que vocês vivem, conversa, vínculos, compatibilidade completa e os planos de 7 e 21 dias.'),
       principal(n ? `Ver o anual · ${ANUAL.parcelas}` : 'Liberar por R$ 27,90', () => bloquear(n + 1, n ? 'Plano anual' : 'Trilha de 7 passos')));
   }
 

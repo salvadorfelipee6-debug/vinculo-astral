@@ -4,7 +4,8 @@ import {completo, aspectos, transits, natal, graus, SIGN_NAMES} from '../membros
 import {h, estado, guardar, planoAtual, campoData, isoDe} from '../experiencia/base.js';
 import {campoCidade, cidadeDe, escolhaDe} from '../experiencia/cidades.js';
 import {SLUG} from '../signos/dados.js';
-import {casca, temEmail, portao, ofertas, evento, campoHora, horaDe, ANUAL} from '../astro/casca.js';
+import {casca, temEmail, portao, ofertas, evento, campoHora, horaDe} from '../astro/casca.js';
+import {curtos, curto} from '../astro/curtos.js';
 import {icone, signo, fio, voluta, traco, laco, disco, rodaFundo, constelacao, emblema} from '../astro/icones.js';
 import {PLANETAS, TEMAS, PAGINA_DE, pagina, porcento, casaDe} from './paginas.js';
 import {roda, tom} from './roda.js';
@@ -145,16 +146,17 @@ function oDiaDeHoje({s, cidade, m, lista}, plano) {
   const agora = new Date(), toques = transits(natal(s.data, s.hora, cidade), natal(agora.toISOString().slice(0, 10), '12:00')), eu = m.sun.idx;
   const luas = Array.from({length: 5}, (_, i) => { const d = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + i, 12), l = natal(d.toISOString().slice(0, 10), '12:00').moon.idx;
     return h('li', {class: i ? '' : 'hoje'}, signo(l), h('b', null, i ? d.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'}) : 'Hoje'), h('small', null, SIGN_NAMES[l])); });
+  const paginas = h('nav', {class: 'atalhos-leitura', id: 'paginas', hidden: true, 'aria-label': 'Páginas da leitura'}, TEMAS.slice(0, -1).map((tema, i) => h('a', {class: 'vidro', href: '#p' + (i + 1)}, icone(ICONE_DE[i], 'quadro'), h('span', null, h('small', null, `${i + 1} de ${TOTAL}`), h('b', null, tema)), icone('abrir'))));
+  const reler = curto('Reler', () => { paginas.hidden = !paginas.hidden; reler.setAttribute('aria-expanded', String(!paginas.hidden)); }, 'abrir', {'aria-expanded': 'false', 'aria-controls': 'paginas', 'aria-label': 'Reler uma página'});
   return [
     h('div', {class: 'vidro texto-pagina'}, toques.length ? toques.map(t => h('p', null, h('b', null, t.title + '. '), t.text)) : h('p', null, 'Hoje nenhum planeta rápido toca forte o seu mapa. Dia de seguir o seu ritmo.'),
       h('p', {class: 'fecho'}, 'A Lua nos próximos dias:'), h('ol', {class: 'luas'}, luas)),
     h('div', {class: 'vidro texto-pagina'}, h('h2', null, 'Como os seus planetas conversam'),
       plano === 2 ? lista.slice(0, 12).map(a => h('p', null, h('b', null, `${PLANETAS[a.a][0]} e ${PLANETAS[a.b][0]} em ${a.tipo}: `), `${PLANETAS[a.a][1]} e ${PLANETAS[a.b][1]} ${TOM[a.tipo]}.`))
-        : [h('p', null, `O seu mapa tem ${lista.length} ligações entre os planetas. Casas e ligações explicadas uma por uma fazem parte do plano anual.`), h('a', {class: 'secundario', href: '../experiencia/?anual'}, `Ver o plano anual · ${ANUAL.parcelas}`)]),
+        : [h('p', null, `O seu mapa tem ${lista.length} ligações entre os planetas. Casas e ligações explicadas uma por uma fazem parte do plano anual.`), curtos(curto('Ver o plano anual', '../experiencia/?anual'))]),
     h('a', {class: 'principal', href: '../combinar/'}, 'Ver a combinação de vocês dois', icone('seta')),
-    h('details', {class: 'vidro reler'}, h('summary', null, 'Reler uma página', icone('abrir')), h('nav', {class: 'atalhos-leitura', 'aria-label': 'Páginas da leitura'}, TEMAS.slice(0, -1).map((tema, i) => h('a', {href: '#p' + (i + 1)}, icone(ICONE_DE[i], 'quadro'), h('span', null, h('small', null, `${i + 1} de ${TOTAL}`), h('b', null, tema)), icone('abrir'))))),
-    h('a', {class: 'secundario', href: '../hoje/'}, 'Ver o meu dia de hoje'),
-    h('a', {class: 'secundario', href: `../signos/?eu=${SLUG[eu]}`}, `Ver com quem ${SIGN_NAMES[eu]} combina`),
+    curtos(reler, curto('Meu dia', '../hoje/', 'seta', {'aria-label': 'Meu dia de hoje'}), curto('Meu signo', `../signos/?eu=${SLUG[eu]}`, 'seta', {'aria-label': `Meu signo: com quem ${SIGN_NAMES[eu]} combina`})),
+    paginas,
     plano < 1 && ofertas()
   ];
 }

@@ -206,3 +206,13 @@ main .aviso-ver button.link{display:inline;margin:0;background:none;border:0;col
 .grupo summary h2{flex:1;margin:0}.grupo summary::after{content:'▾';color:var(--ouro);transition:transform .2s}.grupo[open] summary::after{transform:rotate(180deg)}.grupo[open] summary{margin-bottom:8px}
 .modulo .cadeado{white-space:nowrap}
 .cidades-achadas{list-style:none;margin:6px 0 0;padding:4px;border-radius:14px;border:1px solid #ffffff30;background:#221a40;text-align:left}.cidades-achadas[hidden]{display:none}.cidades-achadas li{padding:12px;border-radius:9px;cursor:pointer}.cidades-achadas li[aria-selected=true],.cidades-achadas li:hover{background:#dcb76e2e}
+dialog{scrollbar-width:thin;scrollbar-color:#8f6fc4 transparent}
+/* O plano anual: 12 meses em destaque e a lista do que ela recebe. Vem de astro/anual.js. */
+.doze{display:flex;flex-direction:column;margin:4px 0 12px;color:var(--lua);font:400 20px/1.25 'Newsreader','Cormorant Garamond',Georgia,serif;font-variant-numeric:lining-nums;text-align:left}
+main .doze b,dialog .doze b{font-family:inherit;font-variant-numeric:lining-nums;font-weight:500;font-size:46px;line-height:1.05;letter-spacing:-.02em;background:linear-gradient(100deg,#e3a85c,#ffe3ab 45%,#e0a558);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.recebe-titulo{margin:16px 0 4px;color:var(--ouro);font:500 16px/1.3 'Commissioner',system-ui,sans-serif;text-align:left}
+.recebe{display:grid;margin:0;text-align:left}.recebe>div{position:relative;padding:8px 0 8px 36px;border-top:1px solid #ffffff1c}.recebe>div:first-child{border-top:0}
+.recebe dt{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:500 16px/1.3 'Commissioner',system-ui,sans-serif;color:#fff4e2}.recebe dt .ic{position:absolute;left:0;top:10px;display:block;width:24px;height:24px;color:var(--ouro)}.recebe dt .ic svg{display:block;width:100%;height:100%}
+.recebe dt small{flex:none;padding:2px 9px;border:1px solid #8f6fc4;border-radius:99px;color:#d6c6ff;font-size:12.5px;white-space:nowrap}
+.recebe dd{margin:2px 0 0;color:var(--nevoa);font-size:14.5px;line-height:1.4}
+.recebe-quando{margin:8px 0 0;color:var(--lua);font-size:14.5px;line-height:1.45;text-align:left}
