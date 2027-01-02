@@ -7,7 +7,9 @@ import {acrescimo} from './leitura.js';
 import {desenho} from '../cartas/arte.js';
 import {criarArea} from './area.js';
 import {EVENTOS} from './pessoas.js';
-import {campoData, isoDe, ANUAL} from './base.js';
+import {campoData, isoDe, ANUAL, NA_TRILHA} from './base.js';
+import {PASSOS, SEMANAS, juntarEle, noMeio} from './rotina.js';
+import {STAGES, nextStage, unlockDate} from '../membros/etapas.js';
 import {doze, precoAnual, renova, recebe} from '../astro/anual.js';
 import {ceuDeFundo} from './base.js';
 import {comOrigem, rotuloOrigem} from './origem.js';
@@ -24,7 +26,7 @@ const CHAVE = 'va-experiencia';
 const DIA = 86400000;
 
 let s = JSON.parse(localStorage.getItem(CHAVE) || '{}');
-s.r ||= {}; s.feitos ||= {}; s.textos ||= {}; s.diario ||= [];
+s.r ||= {}; s.feitos ||= {}; s.textos ||= {}; s.diario ||= []; juntarEle(s);
 const salvar = () => localStorage.setItem(CHAVE, JSON.stringify(s));
 // ?ver=gratis ou ?ver=trilha mostra a área como outro plano. Só tira acesso, nunca dá.
 const ver = new URLSearchParams(location.search).get('ver');
@@ -97,7 +99,6 @@ function historia(telas, saida) {
 }
 
 // ---------- O baralho ----------
-const PASSOS = [null, 'Sua leitura', 'O fato e o que você imaginou', 'O que você quer', 'Seu pedido', 'Seu vai e volta', 'Seu critério', 'Seu relatório'];
 const ARTES = [null, 'lua', 'olho', 'sol', 'flor', 'no', 'sol', 'lua'];
 const face = (arte, cima, meio, baixo) => h('span', {class: 'face'}, h('small', null, cima), desenho(arte), h('b', null, meio), h('em', null, baixo));
 // A pergunta é a carta da frente; as vizinhas do baralho aparecem foscas dos lados.
@@ -160,13 +161,18 @@ async function aceitarConvite() {
   s.convite = true; s.entrou = true; salvar();
 }
 async function comprou() {
-  let pago = !!(LOCAL && s.pagoTeste) || convidada();
+  let pago = !!(LOCAL && s.pagoTeste) || convidada(), acesso = null;
   try {
     const r = await fetch('/api/session');
-    if (r.ok) { const {access, member} = await r.json(); s.tipo = access?.plan; s.nivel = access?.level; if (!s.nome && member?.name) s.nome = member.name.trim().split(/\s+/)[0]; salvar(); pago ||= access?.level >= 1; }
+    if (r.ok) { const {access, member} = await r.json(); acesso = access; s.tipo = access?.plan; s.nivel = access?.level; if (!s.nome && member?.name) s.nome = member.name.trim().split(/\s+/)[0]; salvar(); pago ||= access?.level >= 1; }
     else if (r.status === 401 && !LOCAL) { delete s.tipo; salvar(); }
   } catch {}
   plano = !pago ? 0 : s.tipo === 'clube' || s.tipo === 'admin' ? 2 : 1;
+  // O painel diz em que etapa da jornada ela está e quando abre a próxima.
+  if (plano === 2 && acesso) try {
+    const r = await fetch('/api/progress');
+    if (r.ok) { const feitas = new Set((await r.json()).items.filter(id => STAGES.some(e => e.id === id))); s.jornada = {feitas: feitas.size, proxima: nextStage(acesso, feitas)?.id || null, abre: unlockDate(acesso)}; salvar(); }
+  } catch {}
   if (s.ver != null) plano = Math.min(plano, s.ver);
   return plano > 0;
 }
@@ -174,7 +180,7 @@ async function comprou() {
 function livre() {
   fixos.hidden = false;
   if (s.risco) return ajudaTela();
-  s.viuPainel = true; salvar(); ir('hoje');
+  s.viuPainel = true; salvar(); const pedida = abaPedida(); ir('hoje'); if (pedida !== 'hoje') ir(pedida);
 }
 function bloquear(nivel, nome) {
   const anual = nivel === 2;
@@ -182,11 +188,14 @@ function bloquear(nivel, nome) {
   const pagar = 'Pix, cartão ou boleto, com 7 dias de garantia.';
   if (anual) abrirModal(h('p', {class: 'rotulo'}, nome === 'Plano anual' ? 'Plano anual' : `🔒 ${nome} faz parte do plano anual`), doze(),
     h('p', null, h('b', null, ANUAL.parcelas), h('br'), precoAnual()), comprar, h('p', {class: 'suave'}, `${renova} ${pagar}`),
-    ...recebe(plano > 0), plano > 0 && h('p', {class: 'suave'}, 'As semanas que você já tem de trilha contam.'),
+    ...recebe(plano > 0), plano > 0 && s.nivel > 1 && h('p', {class: 'suave'}, `Você já tem a trilha há ${s.nivel - 1 === 1 ? 'uma semana' : 'algumas semanas'}: entra direto na semana ${s.nivel}, e o que é dela para trás já abre na hora.`),
     botao('Já comprei', () => { modal.close(); jaComprei(); }));
-  else abrirModal(h('p', {class: 'rotulo'}, `🔒 ${nome}`), h('h2', null, 'Faz parte da trilha'),
-    h('p', null, 'Os 7 passos, os planos de 7 e 21 dias, a ajuda com as mensagens, o cadastro dos seus vínculos, a compatibilidade completa (amor, trabalho, família e intimidade) e o céu da semana, do mês e do ano.'),
+  else abrirModal(h('p', {class: 'rotulo'}, nome === 'Trilha de 7 passos' ? 'Trilha de 7 passos' : `🔒 ${nome} faz parte da trilha`), h('h2', null, 'O que fazer e o que dizer quando ele some ou volta'),
+    h('p', null, 'Não é horóscopo. Parte do que está acontecendo entre vocês e termina com uma frase sua.'),
     h('p', null, h('b', null, 'R$ 27,90. Você paga uma vez só, sem mensalidade.'), ` ${pagar}`), comprar,
+    h('div', {class: 'exemplo'}, h('p', {class: 'suave'}, 'Um exemplo de dentro. Ele volta como se nada fosse:'), h('p', {class: 'balao dele'}, 'oii, tudo bem? o que vai fazer hoje?'), h('p', {class: 'suave'}, 'Você pode responder:'), h('p', {class: 'balao minha'}, 'Oi! Bom falar com você. Esses dias sem resposta me deixaram confusa. Da próxima, me avisa?')),
+    h('dl', {class: 'dentro-trilha'}, NA_TRILHA.map(([q, d]) => [h('dt', null, q), h('dd', null, d)])),
+    h('p', {class: 'suave'}, 'Você lê, toca e escreve no seu tempo. Não tem vídeo nem aula.'),
     botao('Já comprei', () => { modal.close(); jaComprei(); }));
 }
 
@@ -245,7 +254,7 @@ function nascimento() {
   const data = campoData(s.data, {required: true});
   const hora = h('input', {type: 'time', value: s.hora});
   const cidade = campoCidade(s);
-  mostrar(titulo('Quando você nasceu?'), h('form', {onsubmit: e => { e.preventDefault();
+  mostrar(titulo('Quando você nasceu?', 'Com a data eu monto o seu mapa e mostro como está o clima entre vocês hoje. É de graça e leva 1 minuto.'), h('form', {onsubmit: e => { e.preventDefault();
     if (hora.value && !cidade.valor()) { cidade.campo.setCustomValidity('Escolha a cidade: o ascendente depende dela.'); cidade.campo.reportValidity(); return; }
     Object.assign(s, {data: isoDe(data.value), hora: hora.value, ...(cidade.valor() && escolhaDe(cidade.valor()))}); salvar(); mapa(); }},
     h('label', null, 'Data'), data, h('label', null, 'Hora, se souber'), hora, h('label', null, 'Cidade onde nasceu'), cidade.campo, cidade.lista, h('button', {class: 'principal'}, 'Calcular meu mapa')), botao('Já comprei', () => jaComprei(), 'link'));
@@ -285,7 +294,7 @@ function inicio() {
   }
   // Quem não está num vai e volta não passa por 12 perguntas sobre ele para ver o que comprou.
   const semTrilha = !querTrilha && !s.feitos[1] && ['bem', 'solta'].includes(s.situacao);
-  if (semTrilha && s.situacao === 'solta') { s.semTrilha = true; salvar(); return ir('hoje'); }
+  if (semTrilha && s.situacao === 'solta') { s.semTrilha = true; salvar(); return ir(abaPedida()); }
   if (!s.seguranca) {
     return mostrar(mesa(1, titulo('Antes de tudo', 'Com ele acontece alguma destas?'), h('p', null, 'Medo da reação, controle do celular ou das amizades, humilhação, ameaça, agressão, sexo sob pressão.'),
       ['Não', 'Sim', 'Prefiro não dizer'].map(o => botao(o, () => { s.seguranca = o; s.risco = o === 'Sim'; salvar(); inicio(); })),
@@ -303,8 +312,8 @@ function inicio() {
   }
   if (semTrilha) {
     s.semTrilha = true; salvar();
-    if (s.viuPar) return ir('hoje');
-    s.viuPar = true; salvar(); abas.dataset.atual = 'hoje'; return area.compat();
+    if (s.viuPar) return ir(abaPedida());
+    s.viuPar = true; salvar(); return area.voces();
   }
   const i = PERGUNTAS.findIndex(p => !s.r[p.k]);
   if (i >= 5 && !s.previa) {
@@ -313,7 +322,13 @@ function inicio() {
   }
   if (i >= 0) return pergunta(i);
   if (!s.feitos[1]) return devolutiva();
-  return ir('hoje');
+  return ir(abaPedida());
+}
+// As outras páginas mandam para uma aba: /experiencia/#conversa. Vale uma vez.
+function abaPedida() {
+  const nome = {'#vinculos': 'pessoas', '#conversa': 'conversa', '#ceu': 'ceu', '#trilha': 'trilha'}[location.hash];
+  if (nome) history.replaceState(null, '', location.pathname);
+  return nome || 'hoje';
 }
 function pergunta(i) {
   const p = PERGUNTAS[i], max = p.max || 1, marcadas = new Set();
@@ -430,13 +445,13 @@ function painel() {
   const t = s.textos;
   // Cada carta virada guarda o que ela escreveu naquele passo.
   const guardado = [null, LEITURAS[leitura(s.r)].nome, t.fato, t.quero, t.quando && 'Sua mensagem está pronta', t.tentar, t.naoaceito && 'Não aceito ' + t.naoaceito, s.nota7 != null && `Agitação hoje: ${s.nota7}`];
-  const cartas = [1, 2, 3, 4, 5, 6, 7].map(n => s.feitos[n] ? face(ARTES[n], '✓ virada', PASSOS[n], guardado[n] || '')
-    : face(ARTES[n], n === proximo ? 'sua vez' : '🔒 falta virar', PASSOS[n], n === proximo ? 'toque para virar' : `passo ${n}`));
+  const cartas = [1, 2, 3, 4, 5, 6, 7].map(n => s.feitos[n] ? face(ARTES[n], '✓ feito', PASSOS[n], guardado[n] || '')
+    : face(ARTES[n], n === proximo ? 'sua vez' : `passo ${n}`, PASSOS[n], n === proximo ? 'toque para fazer' : 'depois deste'));
   const abrir = i => { const n = i + 1; if (n === proximo) return comoEsta(n); if (!s.feitos[n]) return; n === 1 || n === 7 ? relatorio() : passo(n); };
   const atalho = (texto, fazer) => botao(texto, fazer, 'chip');
-  mostrar(titulo(proximo ? (dias > 1 ? 'Que bom que você voltou' : 'Seu céu começou a acender') : 'Sua constelação está completa', proximo ? `Passo ${proximo} de 7: ${PASSOS[proximo]}. Uns 5 minutos.` : 'Os 7 passos estão virados. Toque em uma carta para rever.'),
+  mostrar(titulo(proximo ? `Passo ${proximo} de 7` : 'Os 7 passos estão feitos', proximo ? `${PASSOS[proximo]}. Uns 5 minutos.` : 'Toque em uma carta para rever.'),
     ceu(proximo), leque(cartas, (proximo || 7) - 1, abrir),
-    proximo ? principal('Virar esta carta', () => comoEsta(proximo)) : principal('Ver meu percurso', () => percurso()),
+    proximo ? principal(`Fazer o passo ${proximo}`, () => comoEsta(proximo)) : principal('Ver meu percurso', () => percurso()),
     !proximo && plano === 1 && conviteAnual(),
     retorno && cartao(h('h2', null, `Como está agora? (dia ${retorno})`), botao('Responder', () => comoEsta(null, retorno))),
     h('div', {class: 'grade'}, atalho(`${s.apelido} respondeu`, eleRespondeu), atalho(`${s.apelido} sumiu de novo`, sumiuDeNovo),
@@ -447,8 +462,14 @@ function painel() {
     h('p', null, (LOCAL || convidada()) && botao('[teste] avançar um dia', () => { for (const n in s.feitos) s.feitos[n] -= DIA; salvar(); painel(); }, 'link'),
       botao('Apagar tudo deste aparelho', () => { if (confirm('Apagar suas respostas deste aparelho?')) { localStorage.removeItem(CHAVE); location.reload(); } }, 'link')));
 }
+// O botão do painel vai direto para o passo que falta, sem parar na tela das cartas.
+function continuar() {
+  const proximo = [2, 3, 4, 5, 6, 7].find(n => !s.feitos[n]);
+  if (plano < 1 || !s.feitos[1] || !proximo) return ir('trilha');
+  abas.dataset.atual = 'trilha'; comoEsta(proximo);
+}
 // ---------- A área ----------
-const area = criarArea({h, botao, principal, cartao, mostrar, s, salvar, anotar, celular, painel: () => ir('trilha'), lembrete, ouvir, percurso: () => ir('eu'), travar, plano: () => plano, bloquear, meuMapa: () => s.data ? mapa() : nascimento(), abrirModal: (...n) => abrirModal(...n), fecharModal: () => modal.close()});
+const area = criarArea({h, botao, principal, cartao, mostrar, s, salvar, anotar, celular, painel: () => ir('trilha'), continuar, lembrete, ouvir, percurso: () => ir('eu'), travar, plano: () => plano, bloquear, meuMapa: () => s.data ? mapa() : nascimento(), abrirModal: (...n) => abrirModal(...n), fecharModal: () => modal.close()});
 function ir(nome) {
   if (plano < (PRECISA[nome] || 0)) return bloquear(PRECISA[nome], {pessoas: 'Vínculos', conversa: 'Conversa', trilha: 'Trilha', eu: 'Meu percurso'}[nome]);
   if (nome === 'trilha' && !s.feitos[1]) { querTrilha = true; s.semTrilha = false; abas.dataset.atual = 'hoje'; salvar(); return inicio(); }
@@ -503,7 +524,7 @@ function passo(n) {
     s.feitos[n] ||= Date.now(); salvar(); evento('passo' + n); retornoPasso(n);
   }), botao('Voltar', painel));
 }
-const pedido = () => s.textos.pedido || `Quando ${s.textos.quando}, eu fico ${s.textos.fico}. Eu queria ${s.textos.preciso}. Pode ser assim?`;
+const pedido = () => s.textos.pedido || `Quando ${noMeio(s.textos.quando, s.apelido)}, eu fico ${noMeio(s.textos.fico)}. Eu queria ${noMeio(s.textos.preciso)}. Pode ser assim?`;
 function retornoPasso(n) {
   const t = s.textos;
   const corpo = {
@@ -530,13 +551,17 @@ function passo7() {
 const CONQUISTAS = [null, 'Deu nome ao vai e volta', 'Separou fato de suposição', 'Disse o que quer', 'Escreveu o seu pedido', 'Escolheu o que tentar', 'Definiu o seu limite', 'Olhou o caminho inteiro'];
 const medalha = (arte, nome, ganhou, pe) => h('div', {class: ganhou ? 'medalha ganha' : 'medalha'}, desenho(arte), h('b', null, nome), h('small', null, ganhou ? '✓' : pe));
 const par = (a, rotuloA, b, rotuloB) => h('div', {class: 'numeros'}, h('p', null, h('b', null, String(a)), rotuloA), h('p', null, h('b', null, String(b)), rotuloB));
-const PROXIMOS = ['Conversar', 'Observar mais', 'Me afastar', 'Ainda não sei'];
+// No fim da trilha, cada escolha leva a algo que continua: o plano de 7 dias ou as anotações.
+const PROXIMOS = {Conversar: ['Começar: reaproximar em 7 dias', () => area.planos.comecar('aproximar7')], 'Observar mais': [`Anotar o que acontece`, () => ir('pessoas')], 'Me afastar': ['Começar: respirar em 7 dias', () => area.planos.comecar('esquecer7')], 'Ainda não sei': ['Ver os planos de 7 e 21 dias', () => area.planos.escolher()]};
 function relatorio() {
   const t = s.textos, [a, b] = relato(), bloco = (rotulo, ...c) => [h('p', {class: 'rotulo'}, rotulo), ...c];
   const perto = s.diario.filter(d => d.tipo === 'resposta' || (d.tipo === 'como' && ['Voltou', 'Ficamos e foi bom'].includes(d.texto))).length;
   const calado = s.diario.filter(d => d.tipo === 'sumiu' || (d.tipo === 'como' && d.texto === 'Continua sumido')).length;
   const completo = !!s.feitos[7];
-  const opcoes = PROXIMOS.map(o => h('button', {type: 'button', 'aria-pressed': String(t.proximo === o), onclick: () => { t.proximo = o; salvar(); opcoes.forEach(x => x.setAttribute('aria-pressed', String(x.textContent === o))); }}, o));
+  const comecarJa = h('div', {role: 'status'});
+  const mostrarComeco = () => { const c = PROXIMOS[t.proximo]; comecarJa.replaceChildren(...(c ? [principal(c[0], () => { abas.dataset.atual = 'hoje'; c[1](); })] : [])); };
+  const opcoes = Object.keys(PROXIMOS).map(o => h('button', {type: 'button', 'aria-pressed': String(t.proximo === o), onclick: () => { t.proximo = o; salvar(); opcoes.forEach(x => x.setAttribute('aria-pressed', String(x.textContent === o))); mostrarComeco(); }}, o));
+  mostrarComeco();
   mostrar(historia([
     [h('p', {class: 'rotulo'}, completo ? 'Sua constelação está completa' : 'Até aqui'), h('h1', null, s.nome ? `${s.nome}, este é o seu caminho` : 'Este é o seu caminho'), ceu(), h('p', {class: 'suave'}, `${Object.keys(s.feitos).length} de 7 passos, desde ${dia(s.feitos[1])}.`), ouvir()],
     bloco('O começo', h('p', {class: 'grande'}, a), h('p', null, b)),
@@ -545,7 +570,7 @@ function relatorio() {
     t.conversa && bloco('Seu critério', h('p', {class: 'suave'}, 'Preciso de'), h('p', {class: 'destaque'}, t.conversa), h('p', {class: 'suave'}, 'Não aceito'), h('p', {class: 'destaque'}, t.naoaceito)),
     s.nota7 != null && bloco('Sua agitação, de 0 a 10', par(s.nota1, 'no primeiro dia', s.nota7, 'hoje'), s.nota7 > s.nota1 && h('p', null, 'Algumas semanas são assim. Não é falha sua.')),
     perto + calado > 1 && bloco('O que seus registros mostram', par(perto, 'com ele por perto', calado, 'em silêncio'), h('p', {class: 'suave'}, 'É só a contagem do que você marcou. Compare com o seu critério.')),
-    [h('h2', null, 'Seu próximo passo'), opcoes, botao('Salvar ou imprimir', () => print(), 'link')],
+    [h('h2', null, 'E agora, o que você quer fazer?'), opcoes, comecarJa, botao('Salvar ou imprimir', () => print(), 'link')],
     completo && plano === 1 && [conviteAnual()]
   ].filter(Boolean), h('div', {class: 'saidas'}, principal('Ver meu percurso', () => percurso()))));
 }
@@ -553,14 +578,13 @@ function relatorio() {
 const conviteAnual = () => cartao(h('p', {class: 'rotulo'}, 'Para depois da trilha'), h('h2', null, 'Os 7 passos mostraram o padrão. E as próximas semanas?'),
   h('p', null, 'O plano anual são 12 meses de acesso à área de membros: jornada guiada, tarô, sonhos, meditações, o seu 2027 mês a mês e o consultor.'), botao(`Conhecer o anual · ${ANUAL.parcelas}`, () => bloquear(2, 'Plano anual')));
 // Primeira visita de quem assinou o anual: o que abriu e o que vem.
-const SEMANAS = [[1, 'Jornada semanal e mapa a fundo'], [2, 'Pós-término e diário de 21 dias'], [3, 'Tarô, sonhos, meditações, lua e números'], [4, 'Almanaque 2027 e consultor']];
 function boasAnual() {
-  s.boasAnual = true; salvar();
   const nivel = s.nivel || 1;
+  s.boasAnual = true; s.nivelVisto = nivel; salvar();
   mostrar(titulo(s.nome ? `${s.nome}, seu plano anual está ativo` : 'Seu plano anual está ativo', 'Tudo o que você já fez continua aqui.'),
-    cartao(h('h2', null, 'Aberto agora'), SEMANAS.filter(([n]) => n <= nivel).map(([, t]) => h('p', null, '✦ ' + t))),
-    nivel < 4 && cartao(h('h2', null, 'O que abre depois'), SEMANAS.filter(([n]) => n > nivel).map(([n, t]) => h('p', {class: 'suave'}, `Semana ${n}: ${t}`))),
-    principal('Abrir a jornada semanal', () => location.href = '../membros/#/jornada'), botao('Ver a minha área', () => ir('hoje'), 'link'));
+    cartao(h('h2', null, 'Aberto agora'), SEMANAS.filter(x => x.semana <= nivel).map(x => h('p', null, '✦ ' + x.texto))),
+    nivel < 4 && cartao(h('h2', null, 'O que abre depois'), SEMANAS.filter(x => x.semana > nivel).map(x => h('p', {class: 'suave'}, `Semana ${x.semana}: ${x.texto}`))),
+    principal('Começar a jornada semanal', () => location.href = '../membros/#/jornada'), botao('Ver a minha área', () => ir('hoje'), 'link'));
 }
 
 // Tudo o que ela já fez, num lugar só. Sem sequência de dias para "não perder".
@@ -598,9 +622,21 @@ let relogio;
 document.getElementById('esperar').onclick = () => {
   const restante = h('p', {class: 'ciclo'}, '10:00'), fim = Date.now() + 600000;
   const rascunho = h('textarea', {'aria-label': 'Rascunho', placeholder: 'Escreva aqui. Nada é enviado.'});
-  abrirModal(h('h2', null, 'Antes de mandar'), h('p', null, 'O que você espera que aconteça? E se não vier resposta?'), rascunho, restante, botao('Guardar o rascunho', e => { if (rascunho.value.trim()) { anotar('rascunho', rascunho.value.trim()); e.target.textContent = 'Guardado em Meus registros'; } }));
+  const fimDaEspera = h('div', {role: 'status'});
+  const guardar = () => { if (rascunho.value.trim()) anotar('rascunho', rascunho.value.trim()); };
+  abrirModal(h('h2', null, 'Antes de mandar'), h('p', null, 'O que você espera que aconteça? E se não vier resposta?'), rascunho, restante, h('p', {class: 'suave'}, 'Pode fechar e voltar. Quando o tempo acabar, eu pergunto o que você decidiu.'), fimDaEspera,
+    botao('Guardar o rascunho', e => { if (rascunho.value.trim()) { guardar(); e.target.textContent = 'Guardado em Meu percurso'; } }));
   clearInterval(relogio);
-  relogio = setInterval(() => { const x = Math.max(0, Math.ceil((fim - Date.now()) / 1000)); restante.textContent = x ? `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}` : 'Passaram 10 minutos. Releia antes de decidir.'; if (!x || !modal.open) clearInterval(relogio); }, 500);
+  relogio = setInterval(() => {
+    const x = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
+    restante.textContent = x ? `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}` : 'Passaram 10 minutos.';
+    if (x) return;
+    clearInterval(relogio);
+    if (!modal.open) abrirModal(h('h2', null, 'Passaram 10 minutos'), rascunho, fimDaEspera);
+    fimDaEspera.replaceChildren(h('p', null, 'Releia o que escreveu. Ainda quer mandar?'),
+      botao('Quero, revisar antes', () => { const t = rascunho.value; modal.close(); plano < 1 ? bloquear(1, 'Antes de enviar') : (abas.dataset.atual = 'conversa', area.conversa('minha', t)); }, 'principal'),
+      botao('Não vou mandar agora', () => { guardar(); modal.close(); }));
+  }, 500);
 };
 document.getElementById('ajuda').onclick = () => abrirModal(h('h2', null, 'Ajuda'), ...contatos(), h('p', {class: 'suave'}, 'Dúvida de compra ou acesso: vinculoastralsuporte@gmail.com'));
 document.getElementById('sair').onclick = () => location.replace('https://www.google.com/');
@@ -620,5 +656,6 @@ if (token) {
     .then(r => r.ok ? comprou().then(() => { s.entrou = true; salvar(); inicio(); }) : jaComprei('Esse link já foi usado ou venceu. Peça outro.'))
     .catch(() => jaComprei('Sem conexão. Peça o link de novo.'));
 } else if (new URLSearchParams(location.search).has('anual')) comprou().then(() => { livre(); if (plano < 2) bloquear(2, 'Plano anual'); });
+else if (new URLSearchParams(location.search).has('trilha')) comprou().then(() => { livre(); if (plano < 1) bloquear(1, 'Trilha de 7 passos'); });
 else if (['comprei', 'obrigado'].some(k => new URLSearchParams(location.search).has(k))) comprou().then(pago => pago ? (s.entrou = true, salvar(), inicio()) : jaComprei(null, new URLSearchParams(location.search).has('obrigado')));
 else comecar();

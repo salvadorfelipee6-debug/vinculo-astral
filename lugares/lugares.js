@@ -3,7 +3,7 @@
 import {completo, julian} from '../membros/astro.js';
 import {h, estado, guardar} from '../experiencia/base.js';
 import {cidadeDe} from '../experiencia/cidades.js';
-import {casca, temEmail, portao, ofertas, formNascimento} from '../astro/casca.js';
+import {casca, temEmail, portao, ofertaCurta, formNascimento} from '../astro/casca.js';
 import {PLANETAS, linhas, perto} from './linhas.js';
 
 // Contorno bem simplificado dos continentes, [longitude, latitude].
@@ -46,13 +46,13 @@ function desenhar() {
     h('p', {class: 'suave'}, s.data ? 'Aqui a hora é necessária: cada quatro minutos deslocam as linhas cerca de 100 km.' : 'Onde no mundo os seus planetas ficam mais fortes. Precisa da hora de nascimento.'), formNascimento(desenhar, {chamada: 'Ver meus lugares'})));
   const casaN = cidadeDe(s), ls = linhas(completo(s.data, s.hora, casaN), julian(s.data, s.hora, casaN));
   const lista = perto(ls), liberado = temEmail();
-  const item = l => h('div', {class: 'cartao'}, h('p', {class: 'rotulo'}, `${PLANETAS[l.planeta].nome} ${l.nomeAngulo} · a ${l.km} km`), h('h2', null, l.cidade), h('p', null, l.texto));
-  tela.replaceChildren(h('div', {class: 'entra estreito'}, h('p', {class: 'rotulo'}, 'Astrocartografia'), h('h1', null, 'Seu mapa de lugares'), mapa(ls, casaN),
+  const item = l => h('div', {class: 'cartao'}, h('h2', null, l.cidade), h('p', null, l.texto), h('p', {class: 'suave'}, `A sua linha de ${PLANETAS[l.planeta].nome} (${l.nomeAngulo}) passa a ${l.km} km de lá.`));
+  tela.replaceChildren(h('div', {class: 'entra estreito'}, h('p', {class: 'rotulo'}, 'Por curiosidade'), h('h1', null, 'Seu mapa de lugares'), h('p', null, 'Cidades do mundo onde um lado seu tende a aparecer mais. Serve para imaginar uma viagem ou uma mudança, sem pressa.'), mapa(ls, casaN),
     h('p', {class: 'chaves'}, Object.values(PLANETAS).map(p => h('span', {style: `--c:${p.cor}`}, p.nome))),
     h('p', {class: 'suave'}, 'Linha cheia: no alto ou no fundo do céu. Tracejada: nascendo ou se pondo. O ponto claro é onde você nasceu.'),
     lista.slice(0, liberado ? 8 : 2).map(item),
     !lista.length && h('p', null, 'Nenhuma cidade da lista fica perto das suas linhas.'),
-    liberado ? ofertas() : portao('Ver os outros lugares', ['Até 8 cidades perto das suas linhas', 'Afeto, trabalho, casa e coragem', 'O que cada linha pede de você'], desenhar),
+    liberado ? ofertaCurta() : portao('Ver os outros lugares', ['Até 8 cidades perto das suas linhas', 'Afeto, trabalho, casa e coragem', 'O que cada linha pede de você'], desenhar),
     h('p', {class: 'suave'}, 'Cálculo aproximado e leitura simbólica. Não é motivo para mudar de cidade.'),
     h('p', null, h('button', {type: 'button', onclick: () => { guardar({hora: ''}); desenhar(); }}, 'Corrigir meus dados'))));
 }

@@ -1,5 +1,5 @@
 // O que as páginas grátis dividem: barra de abas, entrada só com e-mail e as opções pagas.
-import {h, estado, guardar, ceuDeFundo, campoData, isoDe, ANUAL} from '../experiencia/base.js';
+import {h, estado, guardar, ceuDeFundo, campoData, isoDe, planoGuardado, ANUAL} from '../experiencia/base.js';
 import {campoCidade, escolhaDe} from '../experiencia/cidades.js';
 import {ABA, peca, icone} from './icones.js';
 import {curtos, curto} from './curtos.js';
@@ -8,15 +8,22 @@ import {comOrigem, rotuloOrigem} from '../experiencia/origem.js';
 
 export const CHECKOUT = 'https://pay.kiwify.com.br/8oQROUY', CHECKOUT_ANUAL = 'https://pay.kiwify.com.br/LtQ20i9';
 const ABAS = [['mapa', 'Mapa'], ['hoje', 'Hoje'], ['combinar', 'Nós dois'], ['calendario', 'Calendário'], ['lugares', 'Lugares'], ['carta-do-dia', 'Carta']];
+// Quem já tem painel volta para ele por aqui. Quem comprou vê em toda página as mesmas cinco abas da área.
+const AREA = [['', 'Início', 'casa'], ['#vinculos', 'Vínculos', 'pessoa'], ['#conversa', 'Conversa', 'fala'], ['#ceu', 'Céu', 'noite'], ['#trilha', 'Trilha', 'metas']];
 
 export function casca(atual) {
   ceuDeFundo();
   document.body.classList.add('com-barra');
-  document.body.append(h('nav', {class: 'barra-astro', 'aria-label': 'Ferramentas'},
-    ABAS.map(([rota, nome], i) => h('a', {href: `../${rota}/`, 'aria-current': rota === atual && 'page'}, h('i', {'aria-hidden': 'true'}, peca('', '0 0 48 48', ABA[i], 2.2)), h('span', null, nome)))));
+  const daArea = ([aba, nome, ic]) => h('a', {href: '../experiencia/' + aba}, h('i', {'aria-hidden': 'true'}, icone(ic)), h('span', null, nome));
+  const ferramenta = ([rota, nome]) => h('a', {href: `../${rota}/`, 'aria-current': rota === atual && 'page'}, h('i', {'aria-hidden': 'true'}, peca('', '0 0 48 48', ABA[ABAS.findIndex(a => a[0] === rota)], 2.2)), h('span', null, nome));
+  const comprou = planoGuardado() > 0, temPainel = comprou || temEmail() || !!estado().viuPainel;
+  // Com o painel, "Início" entra no lugar de "Lugares", que continua dentro dele.
+  const itens = comprou ? AREA.map(daArea) : temPainel ? [daArea(AREA[0]), ...ABAS.filter(a => a[0] !== 'lugares' || atual === 'lugares').slice(0, 5).map(ferramenta)] : ABAS.map(ferramenta);
+  document.body.append(h('nav', {class: comprou ? 'barra-astro da-area' : 'barra-astro', 'aria-label': comprou ? 'Minha área' : 'Ferramentas'}, itens));
 }
 
-export const temEmail = () => !!estado().entrou;
+// Quem comprou já deixou o e-mail no pagamento: não precisa deixar de novo para ler o que é de graça.
+export const temEmail = () => !!estado().entrou || planoGuardado() > 0;
 export function evento(step) {
   const id = estado().lead;
   if (id) fetch('/api/lead', {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id, step})}).catch(() => {});
@@ -56,7 +63,7 @@ export const confianca = () => h('div', {class: 'confianca'},
   h('a', {class: 'verificado', href: '../garantia/#verificado'}, icone('verificado'), h('span', null, h('b', null, 'Site verificado'), h('small', null, 'Conferido por nós em 01/01/2027. ', h('u', null, 'Ver o que foi conferido')))),
   h('ul', null, [['pix', 'Pix, cartão ou boleto'], ['cartao', 'Pagamento pela Kiwify'], ['cadeado', 'Conexão segura']].map(([i, t]) => h('li', null, icone(i), t))));
 // Uma faixa baixa, sempre antes do preço: o painel já abre com o e-mail que ela deixou.
-export const irAoPainel = () => h('section', {class: 'cartao ao-painel'}, h('div', null, h('h2', null, 'O seu painel já está aberto'), h('p', null, 'Com o seu mapa e o céu de hoje.')), curtos(curto('Entrar', '../experiencia/', 'seta', {'aria-label': 'Entrar no meu painel'})));
+export const irAoPainel = () => h('section', {class: 'cartao ao-painel'}, h('div', null, h('h2', null, 'O seu painel está pronto'), h('p', null, 'Com o seu mapa e o céu de hoje.')), curtos(curto('Abrir', '../experiencia/', 'seta', {'aria-label': 'Abrir o meu painel'})));
 function opcao(classe, nome, preco, nota, itens, link, chamada) {
   return h('div', {class: 'preco ' + classe}, h('h3', null, nome), h('p', {class: 'valor'}, preco), nota.map((n, i) => h('p', {class: i ? 'nota' : 'nota forte'}, n)), h('ul', null, itens.map(i => h('li', null, i))),
     h('a', {class: classe ? 'principal pulsa' : 'principal', href: comOrigem(link), onclick: () => evento('checkout')}, chamada));
@@ -72,6 +79,15 @@ export function ofertas() {
     ofertaAnual(), confianca(),
     h('p', {class: 'suave'}, 'A trilha é para quem está ficando, namorando ou num vai e volta. Sem ninguém agora? O mapa, o dia e o calendário continuam de graça.'),
     h('p', {class: 'ja-comprou'}, 'Já comprou? ', h('a', {href: '../experiencia/?comprei'}, 'Entrar com o meu e-mail')));
+}
+
+// Nas páginas de todo dia o convite é curto: a oferta inteira fica no fim do mapa, em "Vocês dois" e no painel.
+// Quem já comprou a trilha não a vê de novo, e quem tem o anual não vê nada.
+export function ofertaCurta(frase = 'Ele sumiu ou voltou como se nada fosse?', texto = 'A trilha mostra o que fazer e o que dizer. São 7 passos de uns 5 minutos. ') {
+  const plano = planoGuardado();
+  if (plano > 0) return curtos(curto('Voltar ao início', '../experiencia/', 'casa'));
+  return h('section', {class: 'cartao oferta-curta'}, h('h2', null, frase), h('p', null, texto, h('b', null, 'R$ 27,90, uma vez só.')),
+    h('a', {class: 'principal', href: '../experiencia/?trilha'}, 'Ver a trilha por dentro', icone('seta')), h('p', {class: 'ja-comprou'}, h('a', {href: '../experiencia/'}, 'Abrir o meu painel'), ' · ', h('a', {href: '../experiencia/?anual'}, 'Plano anual')));
 }
 
 // Hora digitada (24 h): "730" vira 07:30 e "14:37" passa direto.

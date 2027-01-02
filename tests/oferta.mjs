@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {STAGES} from '../membros/trilha.js';
+import {STAGES} from '../membros/etapas.js';
 import {ANUAL, RECEBE, TUDO_ABERTO} from '../experiencia/base.js';
 
 const ler = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), reais = t => Number(t.replace(/[^\d,]/g, '').replace(',', '.'));
@@ -24,7 +24,7 @@ test('o consultor responde o número de perguntas prometido, na semana prometida
 });
 test('cada ferramenta abre na semana que a oferta diz', () => {
   const rotas = ler('membros/membros.js'), semana = rota => Number(rotas.match(new RegExp(`\\b${rota}: \\[\\w+, (\\d)\\]`))[1]);
-  for (const [trecho, rota] of [['Jornada', 'jornada'], ['livros', 'biblioteca'], ['Pós-término', 'termino'], ['diário de 21', 'diario'], ['Tarô', 'taro'], ['onhos', 'sonhos'], ['meditações', 'sons'], ['números', 'lua'], ['2027 mês', 'almanaque']]) assert.equal(item(trecho).semana, semana(rota), rota);
+  for (const [trecho, rota] of [['Jornada', 'jornada'], ['livros', 'biblioteca'], ['Distância e término', 'termino'], ['diário de 21', 'diario'], ['Tarô', 'taro'], ['onhos', 'sonhos'], ['meditações', 'sons'], ['números', 'lua'], ['2027 mês', 'almanaque']]) assert.equal(item(trecho).semana, semana(rota), rota);
 });
 test('os livros abrem nas semanas escritas', () => {
   const r = item('livros'), volumes = [...ler('membros/membros.js').matchAll(/\['\w+-pages', '([^']+)', (\d)\]/g)].map(v => Number(v[2]));

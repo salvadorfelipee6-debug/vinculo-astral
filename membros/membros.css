@@ -136,3 +136,8 @@ h2.week small{font:400 .88rem system-ui,sans-serif;color:var(--soft)}
 .trail>li.later{opacity:.6}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+/* ferramentas do anual */
+.options.dupla{grid-template-columns:1fr 1fr;margin-bottom:10px}.options.dupla button{text-align:center;padding:13px 10px}
+.simbolos summary{min-height:44px;display:flex;align-items:center;color:var(--gold);cursor:pointer}.simbolos .row{margin:6px 0 10px;gap:8px}.simbolos button{min-height:44px;margin:0;padding:8px 14px;font-weight:400;font-size:.9rem}
+.indice{align-items:center}.indice select{width:auto;flex:1;min-width:170px}
+#view>select{margin-bottom:14px}

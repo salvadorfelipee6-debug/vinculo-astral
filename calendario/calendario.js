@@ -2,7 +2,7 @@
 import {completo, natal, SIGN_NAMES} from '../membros/astro.js';
 import * as ceu from '../experiencia/ceu.js';
 import {h, estado, planoAtual} from '../experiencia/base.js';
-import {casca, temEmail, portao, ofertas, formNascimento} from '../astro/casca.js';
+import {casca, temEmail, portao, ofertaCurta, formNascimento} from '../astro/casca.js';
 
 const PLANETAS = [['sun', 'Sol', 'o clima geral muda'], ['mercury', 'Mercúrio', 'o jeito de conversar muda'], ['venus', 'Vênus', 'o jeito de dar e receber afeto muda'], ['mars', 'Marte', 'o jeito de agir muda']];
 const tela = document.getElementById('tela');
@@ -36,10 +36,10 @@ function desenhar() {
   const nav = (rotulo, nome, para, desligado) => h('button', {type: 'button', 'aria-label': nome, disabled: desligado, onclick: () => { passo = para; desenhar(); }}, rotulo);
   tela.replaceChildren(h('div', {class: 'entra estreito'}, h('p', {class: 'rotulo'}, 'Calendário astral'),
     h('div', {class: 'mes-nav'}, nav('‹', 'Mês anterior', passo - 1, passo <= 0), h('h1', null, primeiro.toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'})), nav('›', 'Próximo mês', passo + 1, passo >= (temEmail() ? 11 : 0))),
-    grade, info, meus && h('p', {class: 'legenda'}, h('span', {class: 'bom'}, 'conversar'), h('span', {class: 'calmo'}, 'esperar')),
+    h('p', {class: 'suave'}, 'A cada mudança no céu, o clima muda um pouco. Veja o que vem e para que serve.'), grade, info, meus && h('p', {class: 'legenda'}, h('span', {class: 'bom'}, 'conversar'), h('span', {class: 'calmo'}, 'esperar')),
     h('ul', {class: 'eventos'}, eventos.map(e => h('li', null, h('b', null, e.data.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'})), h('span', null, e.texto)))),
     !temEmail() ? portao('Ver os próximos meses', ['O ano inteiro pela frente', 'Fases da Lua e mudanças de signo', 'Tudo de graça'], desenhar)
-      : plano < 1 ? [h('div', {class: 'cartao'}, h('h2', null, '🔒 Os seus melhores dias'), h('p', null, 'Na trilha, o calendário pinta os dias bons para conversar e os de esperar, pelo seu signo.')), ofertas()]
+      : plano < 1 ? ofertaCurta('Quer ver os seus melhores dias para conversar?', 'Com a trilha, o calendário pinta os dias bons para falar com ele e os de esperar, pelo seu signo. ')
         : signo == null && formNascimento(desenhar, {chamada: 'Pintar meus dias', comHora: false})));
 }
 casca('calendario');

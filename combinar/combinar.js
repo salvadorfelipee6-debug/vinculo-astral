@@ -10,7 +10,8 @@ import {janelaMandar} from '../astro/mandar.js';
 import {curtos, curto} from '../astro/curtos.js';
 import {ARCANOS} from '../carta-do-dia/arcanos.js';
 import {ceuDe, soSigno, escreverCeu, lerCeu, sintonia, faixa} from './calculo.js';
-import {veredito, DATAS, puxa, pega, lerLua, lerVenus, VAIVEM, CASAL, cartaDoCasal} from './textos.js';
+import {veredito, DATAS, puxa, pega, lerLua, lerVenus, CASAL, cartaDoCasal} from './textos.js';
+import {VAIVEM} from './vaivem.js';
 import {capitulos} from './capitulos.js';
 import {medalhoes, anel, misturar} from './arte.js';
 
@@ -83,7 +84,7 @@ function capitulosDeVoces(eu, ele) {
     capitulos(eu.sun, ele.sun).map((c, i) => h('article', {class: aberto ? 'vidro capitulo' : 'vidro capitulo fechado'}, icone(c.arte, 'bola', 1.4), h('div', null, h('p', {class: 'sub'}, `Capítulo ${i + 1}`), h('h3', null, c.titulo),
       h('p', null, aberto ? c.inteiro : /[.!?]$/.test(c.previa) ? c.previa : c.previa + '…'),
       aberto ? h('dl', null, c.partes.flatMap(([t, d]) => [h('dt', null, t), h('dd', null, d, t === 'Uma mensagem possível' && copiar(d))])) : [h('span', {class: 'borrado', 'aria-hidden': 'true'}, h('i'), h('i')), h('p', {class: 'dentro'}, c.dentro)]), !aberto && icone('cadeado', 'tranca'))),
-    aberto ? h('a', {class: 'principal', href: '../experiencia/'}, 'Abrir a minha trilha', icone('seta')) : [
+    aberto ? h('a', {class: 'principal', href: '../experiencia/'}, 'Voltar ao início', icone('casa')) : [
       h('a', {class: 'principal pulsa dupla', href: comOrigem(CHECKOUT), onclick: () => evento('checkout')}, h('span', null, 'Desbloquear a combinação completa + trilha de 7 passos'), h('small', null, 'R$ 27,90 · você paga uma vez só')),
       h('p', {class: 'suave'}, 'A trilha são 7 passos para entender o vai e volta entre vocês, com ajuda para responder as mensagens dele.'),
       confianca(), h('details', {class: 'vidro reler'}, h('summary', null, 'Plano anual: 12 meses de acesso', icone('abrir')), ofertaAnual()),
@@ -93,12 +94,15 @@ function capitulosDeVoces(eu, ele) {
 function resultado(eu, ele, acoes, abriuAgora) {
   const r = sintonia(eu, ele), aberta = temEmail() || plano >= 1;
   if (aberta && plano < 1) evento('oferta');
+  // O painel usa isto para saber o que ela já viu. O link de outra pessoa não conta.
+  if (acoes.meu) guardar({visto: {...estado().visto, dois: Date.now(), ...(plano >= 1 && {compat: Date.now()})}});
   const nota = h('details', {class: 'conta'}, h('summary', null, 'Como chego nesse número'), h('p', null, ele.moon != null ? 'Comparo Sol, Lua, Mercúrio, Vênus e Marte dos dois, pela distância entre os signos. Sem a hora de nascimento, a Lua é aproximada.' : 'Comparo os seus planetas com o Sol dele, pela distância entre os signos. Com a data dele entram a Lua, Mercúrio, Vênus e Marte.', ' O número mede quanto os dois mapas combinam. Não mede o que ele sente e não prevê o que vai acontecer.'));
   tela.replaceChildren(h('div', {class: abriuAgora ? 'dois' : 'dois entra'}, abertura(eu, ele, r, acoes), barras(r, aberta), nota,
     aberta ? [comEmail(eu, ele, r), irAoPainel(), capitulosDeVoces(eu, ele)]
       : portao(`O que há por trás dos ${r.total}%`, ['O ritmo emocional de vocês', 'O que puxa e onde pega', ele.moon != null && 'A Lua e a Vênus dos dois', 'O vai e volta: quando ele esfria e o que costuma vir depois', 'A carta de tarô de vocês'].filter(Boolean), () => resultado(eu, ele, acoes, true)),
     curtos(acoes.mandar && curto('Mandar para ele', acoes.mandar, 'enviar'), acoes.voltar && curto(acoes.nomeVoltar || 'Mudar os dados', acoes.voltar))));
-  if (abriuAgora) requestAnimationFrame(() => tela.querySelector('.tres-barras').scrollIntoView({behavior: calmo ? 'auto' : 'smooth', block: 'start'})); else window.scrollTo(0, 0);
+  const parar = abriuAgora ? '.tres-barras' : location.hash === '#capitulos' ? '.capitulos' : null, alvo = parar && tela.querySelector(parar);
+  if (alvo) requestAnimationFrame(() => alvo.scrollIntoView({behavior: abriuAgora && !calmo ? 'smooth' : 'auto', block: 'start'})); else window.scrollTo(0, 0);
 }
 const revelar = (eu, ele, depois) => calmo ? depois() : misturar(tela, eu.sun, ele.sun, depois);
 
@@ -129,7 +133,7 @@ function formulario() {
       e.preventDefault();
       const signo = signoDele.value === '' ? null : Number(signoDele.value);
       if (!isoDe(dele.value) && (dele.value || signo == null)) { dele.setCustomValidity('Escreva a data dele ou escolha o signo.'); dele.reportValidity(); return; }
-      guardar({data: isoDe(meu.value), dataDele: isoDe(dele.value) || '', signoDele: signo, nome: nomeCurto(nome.value)});
+      guardar({data: isoDe(meu.value), dataDele: isoDe(dele.value) || '', signoDele: isoDe(dele.value) ? ceuDe(isoDe(dele.value)).sun : signo, nome: nomeCurto(nome.value)});
       // O voltar do navegador cai no formulário, e não no mesmo resultado.
       comMistura = true; if (location.hash !== '#dados') history.replaceState(null, '', '#dados'); location.hash = 'resultado';
     }}, h('fieldset', null, h('legend', null, 'Você'), h('label', {class: 'campo'}, 'Seu nome', nome), h('label', {class: 'campo'}, 'Sua data de nascimento', meu)),
@@ -148,7 +152,7 @@ function desenhar() {
   if (de && !com) return convidado(de, nomeCurto(q.get('n')));
   if (de && com) return resultado(de, com, {nomeVoltar: 'Fazer outra combinação', voltar: () => { history.replaceState(null, '', location.pathname + '#dados'); desenhar(); }});
   if (location.hash === '#dados' || !temOsDois(s)) return formulario();
-  const eu = ceuDela(s), ele = ceuDele(s), mostrar = () => resultado(eu, ele, {voltar: () => { location.hash = 'dados'; }, mandar: () => convidar(eu, s.nome)});
+  const eu = ceuDela(s), ele = ceuDele(s), mostrar = () => resultado(eu, ele, {meu: true, voltar: () => { location.hash = 'dados'; }, mandar: () => convidar(eu, s.nome)});
   if (comMistura) { comMistura = false; revelar(eu, ele, mostrar); } else mostrar();
 }
 casca('combinar');

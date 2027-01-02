@@ -5,7 +5,8 @@ import {natal, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
 import {CAPITAIS, SIGNOS} from '../experiencia/dados.js';
 import {BARALHO, PERGUNTAS, PADROES, AO_VOLTAR, OBJETIVO, ELE, ELE_OPCOES, CARTAS, ORDEM, GANCHO_FINAL, IMPULSO, COM_CALMA} from './textos.js';
 import {desenho} from './arte.js';
-import {campoData, isoDe, planoAtual} from '../experiencia/base.js';
+import {campoData, isoDe, planoAtual, estado, guardar, NA_TRILHA} from '../experiencia/base.js';
+import {juntarEle} from '../experiencia/rotina.js';
 import {comOrigem, rotuloOrigem} from '../experiencia/origem.js';
 import {blocoAreas} from '../signos/areas.js';
 
@@ -20,6 +21,8 @@ let s = JSON.parse(localStorage.getItem(CHAVE) || '{}');
 const vindo = ['aries', 'touro', 'gemeos', 'cancer', 'leao', 'virgem', 'libra', 'escorpiao', 'sagitario', 'capricornio', 'aquario', 'peixes'].indexOf(new URLSearchParams(location.search).get('dele'));
 if (vindo >= 0) { s.dele = vindo; localStorage.setItem(CHAVE, JSON.stringify(s)); }
 const salvar = () => localStorage.setItem(CHAVE, JSON.stringify(s));
+// O que ela já contou no mapa ou no painel não é perguntado de novo.
+{ const ja = juntarEle(estado()); s.nome ||= ja.nome; s.data ||= ja.data; s.hora ||= ja.hora; s.cidade ??= ja.cidade; s.dele ??= ja.signoDele; if (ja.entrou) s.adulta ??= true; }
 let pago = 0; // quem já comprou não vê a oferta de novo
 const tela = document.getElementById('tela'), barras = document.getElementById('barras'), modal = document.getElementById('modal');
 
@@ -328,7 +331,7 @@ function presente() {
 
 // ---------- 4. Como agir ----------
 function agir() {
-  s.vista = 3; salvar();
+  s.vista = 3; salvar(); guardar({visto: {...estado().visto, cartas: Date.now()}});
   const padrao = PADROES[s.resp[0]], ele = s.dele != null && ELE[s.dele];
   const bloco = (titulo, ...c) => h('div', {class: 'conselho'}, h('h2', null, titulo), ...c);
   const seguir = () => h('button', {type: 'button', class: 'principal pulsa', onclick: oferta}, 'E se ele esfriar de novo?');
@@ -462,12 +465,6 @@ const amostra = () => h('div', {class: 'conselho amostra'}, h('h2', null, 'Uma a
   h('p', {class: 'suave'}, 'Ele volta como se nada fosse:'), h('p', {class: 'fala dele'}, 'oii, tudo bem? o que vai fazer hoje?'),
   h('p', {class: 'suave'}, 'Você pode responder:'), h('p', {class: 'fala minha'}, 'Oi! Bom falar com você. Esses dias sem resposta me deixaram confusa. Da próxima, me avisa?'),
   h('p', null, h('b', null, 'Dá para ser leve sem fingir que não houve nada.')));
-const NA_TRILHA = [
-  ['Você vê', 'O que responder quando ele pede desculpa, fala “vamos com calma”, responde seco ou te culpa. E vocês dois no amor, no trabalho, na família e na intimidade.'],
-  ['Você faz', '7 passos de uns 5 minutos, quase tudo com toques. Cola a mensagem dele para entender e revisa a sua antes de enviar.'],
-  ['Você recebe', 'Um pedido pronto para falar com ele, o seu relatório no 7º passo, um plano de 7 ou 21 dias e o céu da semana, do mês e do ano.']
-];
-// Tudo o que está listado existe na trilha (experiencia/); não anunciar o que ela não entrega.
 function oferta() {
   if (pago) return location.assign('../experiencia/?comprei');
   evento('oferta');

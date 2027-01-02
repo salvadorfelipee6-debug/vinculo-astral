@@ -3,7 +3,7 @@ import {natal, transits, SIGN_NAMES} from '../membros/astro.js';
 import * as ceu from '../experiencia/ceu.js';
 import {h, estado, guardar, brDe} from '../experiencia/base.js';
 import {cidadeDe} from '../experiencia/cidades.js';
-import {casca, temEmail, portao, ofertas, formNascimento} from '../astro/casca.js';
+import {casca, temEmail, portao, ofertaCurta, formNascimento} from '../astro/casca.js';
 
 // Uma entrada por casa, na ordem de ceu.js: [também faça, evite, evite, amor, trabalho, você]
 const DIA = [
@@ -27,7 +27,7 @@ function bateu(hoje) {
   const ultimos = Array.from({length: 7}, (_, i) => marcas[ceu.iso(ceu.somar(new Date(), i - 6))]);
   const pontos = h('div', {class: 'pontos', role: 'img', 'aria-label': 'Seus últimos sete dias'}, ultimos.map(v => h('i', {class: v || ''})));
   if (marcas[hoje]) return h('div', {class: 'cartao'}, h('h2', null, 'Anotado'), h('p', null, `Dias que bateram nos últimos 7: ${ultimos.filter(v => v === 'sim').length}. Amanhã tem outro.`), pontos);
-  if (new Date().getHours() < 18) return h('div', {class: 'cartao'}, h('h2', null, 'Bateu?'), h('p', null, 'Volte à noite: eu pergunto se o dia foi como está aqui.'), pontos);
+  if (new Date().getHours() < 18) return h('div', {class: 'cartao'}, h('h2', null, 'Bateu?'), h('p', null, 'Volte depois das 18h: eu pergunto se o dia foi como está aqui.'), pontos);
   const marcar = v => () => { guardar({bateu: {...marcas, [hoje]: v}}); desenhar(); };
   return h('div', {class: 'cartao'}, h('h2', null, 'E aí, bateu?'), h('p', null, 'O seu dia foi como estava aqui?'),
     h('div', {class: 'bateu'}, [['sim', 'Bateu'], ['meio', 'Um pouco'], ['nao', 'Não']].map(([v, t]) => h('button', {type: 'button', onclick: marcar(v)}, t))), pontos);
@@ -36,7 +36,8 @@ function bateu(hoje) {
 function desenhar(trocar) {
   const s = estado();
   if (!s.data || trocar === true) return tela.replaceChildren(h('div', {class: 'entra estreito'}, h('p', {class: 'rotulo'}, 'De graça, sem cadastro'), h('h1', null, 'Como está o seu dia?'), h('p', {class: 'suave'}, 'Calculo o céu de hoje sobre o seu nascimento. Fica só neste aparelho.'), formNascimento(() => desenhar(), {chamada: 'Ver meu dia'})));
-  const agora = new Date(), signo = natal(s.data, '12:00').sun.idx, d = ceu.dia(agora, signo);
+  const agora = new Date(); guardar({diaVisto: ceu.iso(agora)});
+  const signo = natal(s.data, '12:00').sun.idx, d = ceu.dia(agora, signo);
   const casa = (natal(ceu.iso(d.data), '12:00').moon.idx - signo + 12) % 12, [faca, ev1, ev2, amor, trabalho, voce] = DIA[casa];
   const toques = transits(natal(s.data, s.hora, cidadeDe(s)), natal(ceu.iso(agora), '12:00'));
   const lista = (classe, titulo, itens) => h('div', {class: classe}, h('h3', null, titulo), itens.map(i => h('p', null, i)));
@@ -48,7 +49,7 @@ function desenhar(trocar) {
       h('div', {class: 'cartao'}, h('h2', null, 'Amor'), h('p', null, amor), h('h2', null, 'Trabalho'), h('p', null, trabalho), h('h2', null, 'Você'), h('p', null, voce)),
       h('div', {class: 'cartao'}, h('h2', null, 'No seu mapa'), toques.length ? toques.map(t => h('p', null, h('b', null, t.title + '. '), t.text)) : h('p', null, 'Hoje nenhum planeta rápido toca forte o seu mapa. Dia de seguir o seu ritmo.')),
       bateu(ceu.iso(agora)),
-      ofertas()
+      ofertaCurta()
     ] : portao('Ver o dia completo', ['Amor, trabalho e você', 'O céu de hoje no seu mapa', 'O "bateu?" de todas as noites'], desenhar),
     h('p', {class: 'suave quem-nasceu'}, `Este dia é de quem nasceu em ${brDe(s.data)}. `, h('button', {type: 'button', class: 'link', onclick: () => { desenhar(true); scrollTo(0, 0); }}, 'Mudar a minha data de nascimento'))));
 }

@@ -1,7 +1,7 @@
 // Carta do dia: uma por dia e por aparelho, a mesma até a meia-noite.
 import {h, estado, guardar} from '../experiencia/base.js';
 import {iso} from '../experiencia/ceu.js';
-import {casca, temEmail, portao, ofertas} from '../astro/casca.js';
+import {casca, temEmail, portao, ofertaCurta} from '../astro/casca.js';
 import {peca, estrela, fio} from '../astro/icones.js';
 import {ARCANOS} from './arcanos.js';
 
@@ -41,7 +41,7 @@ function desenhar(virada) {
     fio('baixo')));
   tela.replaceChildren(h('div', {class: 'cena aberta'}, ...enfeites, data, h('h1', null, nome), h('div', {class: 'mesa-carta'}, brilhos(), carta),
     h('div', {class: 'cartao'}, h('p', null, leitura)),
-    temEmail() ? [h('div', {class: 'cartao'}, h('h2', null, 'Para você pensar'), h('p', null, pergunta), h('p', {class: 'suave'}, 'Amanhã tem outra carta.')), ofertas()]
+    temEmail() ? [h('div', {class: 'cartao'}, h('h2', null, 'Para você pensar'), h('p', null, pergunta), h('p', {class: 'suave'}, 'Amanhã tem outra carta.')), ofertaCurta()]
       : portao('Ver a pergunta da sua carta', ['A pergunta de hoje', 'Horóscopo completo e "bateu?"', 'Calendário e mapa de lugares'], () => desenhar(true)),
     h('p', {class: 'suave'}, 'Carta para refletir. Não prevê o que vai acontecer.')));
 }

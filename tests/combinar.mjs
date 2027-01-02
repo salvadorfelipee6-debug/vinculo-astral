@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SIGN_NAMES} from '../membros/astro.js';
 import {ceuDe, lerCeu, sintonia, faixa} from '../combinar/calculo.js';
-import {veredito, puxa, pega, VAIVEM, CASAL, cartaDoCasal, LUA, VENUS, DATAS} from '../combinar/textos.js';
+import {veredito, puxa, pega, CASAL, cartaDoCasal, LUA, VENUS, DATAS} from '../combinar/textos.js';
+import {VAIVEM} from '../combinar/vaivem.js';
 import {capitulos} from '../combinar/capitulos.js';
 
 const ela = ceuDe('1998-04-12'), ele = ceuDe('1994-11-02'), so = sun => ({sun, moon: null, venus: null, mercury: null, mars: null});

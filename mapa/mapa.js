@@ -9,11 +9,11 @@ import {curtos, curto} from '../astro/curtos.js';
 import {icone, signo, fio, voluta, traco, laco, disco, rodaFundo, constelacao, emblema} from '../astro/icones.js';
 import {PLANETAS, TEMAS, PAGINA_DE, pagina, porcento, casaDe} from './paginas.js';
 import {roda, tom} from './roda.js';
+import {aFundo} from './fundo.js';
 import {imagem, enviar} from './guardar.js';
 
 const tela = document.getElementById('tela'), NOMES = Object.keys(PLANETAS), TOTAL = TEMAS.length, LIVRES = 2;
 const ELEMENTOS = [['Fogo', 'fogo'], ['Terra', 'terra'], ['Ar', 'ar'], ['Água', 'agua']];
-const TOM = {conjunção: 'andam juntos, um reforça o outro', sextil: 'se ajudam quando você aproveita', quadratura: 'puxam para lados diferentes e pedem ajuste', trígono: 'fluem sem esforço', oposição: 'se equilibram como numa gangorra'};
 const EXPLICA = {conjunção: 'junto de', sextil: 'se ajuda com', trígono: 'flui com', quadratura: 'em tensão com', oposição: 'de frente para'};
 // O ícone de cada página, para a lista de reler.
 const ICONE_DE = ['sun', 'moon', 'amor', 'fala', 'mars', 'cresce', 'uranus'];
@@ -131,7 +131,7 @@ function ceu() {
       h('div', null, voluta(), h('h1', null, s.nome ? [h('em', null, `${s.nome},`), h('span', null, 'esse é o seu céu')] : h('span', {class: 'sem-nome'}, 'Esse é o seu céu'))),
       h('button', {type: 'button', class: 'redondo', 'aria-label': 'Enviar para uma amiga', onclick: async () => { const r = await enviar(dados); if (r) recado(r); }}, icone('enviar'))),
     h('p', {class: 'quando'}, dia, ponto(), s.hora || 'sem hora', (s.hora || s.local || s.cidade != null) && [ponto(), cidade.name.replace(/ \(..\)$/, '')]),
-    h('div', {class: 'lado-roda'}, caixa, h('p', {class: 'dica-roda'}, 'Toque em um planeta. ', h('span', {class: 'facil'}, 'Dourado flui'), ', ', h('span', {class: 'tenso'}, 'lilás pede ajuste'), '.')),
+    h('div', {class: 'lado-roda'}, caixa, h('p', {class: 'dica-roda'}, 'Toque em um planeta para ver o que ele diz de você. Linha ', h('span', {class: 'facil'}, 'dourada ajuda'), ', linha ', h('span', {class: 'tenso'}, 'lilás pede ajuste'), '.')),
     h('div', {class: 'lado-texto'},
       h('div', {class: 'tres'}, cartao('sun', 'Sol', m.sun), cartao('moon', 'Lua', m.moon), cartao('asc', 'Ascendente', m.asc)),
       h('h2', {class: 'entre-fios'}, h('span', null, 'Equilíbrio dos ', h('em', null, 'Elementos'))),
@@ -152,13 +152,36 @@ function oDiaDeHoje({s, cidade, m, lista}, plano) {
     h('div', {class: 'vidro texto-pagina'}, toques.length ? toques.map(t => h('p', null, h('b', null, t.title + '. '), t.text)) : h('p', null, 'Hoje nenhum planeta rápido toca forte o seu mapa. Dia de seguir o seu ritmo.'),
       h('p', {class: 'fecho'}, 'A Lua nos próximos dias:'), h('ol', {class: 'luas'}, luas)),
     h('div', {class: 'vidro texto-pagina'}, h('h2', null, 'Como os seus planetas conversam'),
-      plano === 2 ? lista.slice(0, 12).map(a => h('p', null, h('b', null, `${PLANETAS[a.a][0]} e ${PLANETAS[a.b][0]} em ${a.tipo}: `), `${PLANETAS[a.a][1]} e ${PLANETAS[a.b][1]} ${TOM[a.tipo]}.`))
-        : [h('p', null, `O seu mapa tem ${lista.length} ligações entre os planetas. Casas e ligações explicadas uma por uma fazem parte do plano anual.`), curtos(curto('Ver o plano anual', '../experiencia/?anual'))]),
+      h('p', null, `No seu mapa, ${lista.filter(a => tom(a) !== 'tenso').length} ligações ajudam você e ${lista.filter(a => tom(a) === 'tenso').length} pedem ajuste.`),
+      plano === 2 ? curtos(curto('Abrir o mapa a fundo', () => ir('fundo'), 'seta'))
+        : [h('p', null, 'Cada uma explicada, junto com as 12 áreas da sua vida, faz parte do plano anual.'), curtos(curto('Ver o plano anual', '../experiencia/?anual'))]),
     h('a', {class: 'principal', href: '../combinar/'}, 'Ver a combinação de vocês dois', icone('seta')),
     curtos(reler, curto('Meu dia', '../hoje/', 'seta', {'aria-label': 'Meu dia de hoje'}), curto('Meu signo', `../signos/?eu=${SLUG[eu]}`, 'seta', {'aria-label': `Meu signo: com quem ${SIGN_NAMES[eu]} combina`})),
     paginas,
     plano < 1 && ofertas()
   ];
+}
+
+// ---------- o mapa a fundo, do plano anual ----------
+// Uma área de cada vez: a primeira aberta, as outras a um toque.
+async function fundo() {
+  const plano = await planoAtual();
+  if (location.hash !== '#fundo') return;
+  if (plano < 2) { location.replace('../experiencia/?anual'); return; }
+  const {s, m, lista} = calcular(), topo = h('div', {class: 'cabeca'}, h('button', {type: 'button', class: 'redondo', 'aria-label': 'Voltar ao meu céu', onclick: () => ir('ceu')}, icone('fechar')), h('a', {class: 'redondo', href: '../experiencia/', 'aria-label': 'Voltar ao início'}, icone('casa')));
+  const titulo = h('h1', {tabindex: -1}, 'O seu mapa ', h('em', null, 'a fundo'));
+  const por = (...dentro) => { tela.replaceChildren(h('div', {class: 'leitura a-fundo entra'}, topo, constelacao(0, 'c1'), h('p', {class: 'onde'}, h('span', {'aria-hidden': 'true'}, '✦'), 'Plano anual'), titulo, dentro)); window.scrollTo(0, 0); titulo.focus({preventScroll: true}); };
+  if (!s.hora) return por(h('div', {class: 'vidro texto-pagina'}, h('p', null, 'As áreas da sua vida dependem da hora em que você nasceu. Está na certidão de nascimento.')), h('button', {type: 'button', class: 'principal', onclick: () => ir('dados')}, 'Colocar a hora', icone('hora')));
+  const f = aFundo(m, lista), planetas = a => a.planetas.map(p => h('p', null, icone(p.id, 'm-' + p.id), h('span', null, h('b', null, `${p.nome} em ${p.onde}. `), p.texto)));
+  const ligacoes = (t, explica, itens) => itens.length > 0 && h('details', {class: 'vidro area'}, h('summary', null, h('span', null, h('b', null, t), h('small', null, `${itens.length} ${itens.length === 1 ? 'ligação' : 'ligações'}`)), icone('abrir')), h('p', {class: 'suave'}, explica), itens.map(x => h('p', null, h('b', null, x.nome + '. '), x.texto)));
+  por(h('p', {class: 'explica'}, 'O céu se divide em 12 áreas da vida. Comece pela que mais fala de você; as outras abrem com um toque.'),
+    f.cheias.map((a, i) => h('details', {class: 'vidro area', open: !i}, h('summary', null, h('span', null, h('b', null, a.nome), h('small', null, a.planetas.map(p => p.nome).join(', '))), icone('abrir')),
+      h('p', {class: 'suave'}, a.diz), h('div', {class: 'planetas-area'}, planetas(a)), h('p', {class: 'experimente'}, h('b', null, 'Experimente: '), a.usar))),
+    f.vazias.length > 0 && h('details', {class: 'vidro area'}, h('summary', null, h('span', null, h('b', null, 'As áreas sem planeta'), h('small', null, `${f.vazias.length} áreas`)), icone('abrir')),
+      h('p', {class: 'suave'}, 'Área sem planeta não é falta. O signo em que ela começa conta como você vive aquilo.'), f.vazias.map(a => h('p', null, h('b', null, a.nome + '. '), a.abre))),
+    h('h2', null, 'Como os seus planetas conversam'),
+    ligacoes('O que ajuda você', 'Vem fácil. Vale usar de propósito.', f.flui), ligacoes('O que pede ajuste', 'Não é defeito. É onde você sente dois lados puxando.', f.ajuste), ligacoes('O que anda junto', 'Dois lados seus que aparecem ao mesmo tempo.', f.juntos),
+    h('a', {class: 'principal', href: '../experiencia/'}, 'Voltar ao início', icone('casa')), curtos(curto('Ler as 8 páginas', () => ir('p1'), 'livro')));
 }
 
 async function leitura(n, acabouDeAbrir) {
@@ -190,6 +213,7 @@ function desenhar() {
   document.querySelector('.recado')?.remove();
   const onde = location.hash.slice(1), n = /^p([1-9])$/.test(onde) ? Number(onde[1]) : 0;
   if (!estado().data || onde === 'dados') formulario();
+  else if (onde === 'fundo') { fundo(); return; }
   else if (n && n <= TOTAL) { leitura(n); return; }
   else ceu();
   window.scrollTo(0, 0);

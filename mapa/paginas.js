@@ -8,7 +8,7 @@ export const PLANETAS = {sun: ['Sol', 'quem você é'], moon: ['Lua', 'o que voc
 export const TEMAS = ['Identidade', 'Suas emoções', 'Seu jeito de amar', 'Sua comunicação', 'Quando algo aperta', 'Onde você cresce', 'A sua geração', 'O céu de hoje'];
 // Em qual página cada ponto do mapa é explicado.
 export const PAGINA_DE = {sun: 1, asc: 1, moon: 2, venus: 3, mercury: 4, mars: 5, jupiter: 6, saturn: 6, uranus: 7, neptune: 7, pluto: 7};
-const MODO = ['de um jeito direto e rápido', 'com calma e pé no chão', 'com curiosidade e muita conversa', 'com sensibilidade e proteção', 'com calor e expressão', 'com atenção aos detalhes', 'buscando equilíbrio', 'com intensidade e reserva', 'com abertura e vontade de aventura', 'com seriedade e paciência', 'de um jeito livre e próprio', 'com intuição e empatia'];
+export const MODO = ['de um jeito direto e rápido', 'com calma e pé no chão', 'com curiosidade e muita conversa', 'com sensibilidade e proteção', 'com calor e expressão', 'com atenção aos detalhes', 'buscando equilíbrio', 'com intensidade e reserva', 'com abertura e vontade de aventura', 'com seriedade e paciência', 'de um jeito livre e próprio', 'com intuição e empatia'];
 export const CASAS = ['você e a sua presença', 'dinheiro e o que você valoriza', 'conversa e vizinhança', 'casa e família', 'prazer, namoro e criação', 'rotina e saúde', 'relacionamentos', 'intimidade e mudanças', 'estudos e horizontes', 'trabalho e reconhecimento', 'amigos e projetos', 'descanso e o que fica guardado'];
 export const casaDe = (m, p) => m.asc ? (p.idx - m.asc.idx + 12) % 12 : null;
 

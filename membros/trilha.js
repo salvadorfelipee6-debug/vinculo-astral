@@ -1,6 +1,8 @@
 // A trilha guiada: uma pergunta por tela, depois o que a etapa descobriu, depois a ponte para a próxima.
 import {SIGN_NAMES, natal, moonNow, moonSvg, compatibility} from './astro.js';
 import {ANUAL} from '../experiencia/base.js';
+import {STAGES, weeksOf, nextStage, unlockDate} from './etapas.js';
+import {VAIVEM} from '../combinar/vaivem.js';
 
 export const QUIZ = [
   ['situation', 'O que mais parece com o que você está vivendo?', [['esfriou', 'Esfriou do nada depois da intimidade'], ['nao_pronto', 'Disse que não está pronto agora'], ['vai_volta', 'Some e volta'], ['wpp_frio', 'Ótimo pessoalmente, frio nas mensagens']]],
@@ -19,33 +21,28 @@ export function attachment(a) {
 export function lifePath(date) { let n = date.replaceAll('-', '').split('').reduce((a, b) => a + Number(b), 0); while (n > 9 && ![11, 22, 33].includes(n)) n = String(n).split('').reduce((a, b) => a + Number(b), 0); return n; }
 export const phaseOf = (base, angle) => base.moonPhases.find(p => angle >= p.range[0] && angle < p.range[1]) || base.moonPhases[0];
 
-// A ordem aqui é a ordem da trilha.
-export const STAGES = [
-  {id: 's1-1', week: 1, title: 'Como você se apega', cta: 'Como você se apega', why: 'Oito toques. No final, o seu padrão quando o vínculo aperta.', minutes: 3, tool: '#/quiz', bridge: 'Isso é o seu comportamento. Agora, o que o seu nascimento acrescenta?'},
-  {id: 's1-2', week: 1, title: 'O seu céu', cta: 'Ver o meu céu', why: 'Data, hora e cidade. Sol, Lua, Vênus, Marte e ascendente.', minutes: 3, tool: '#/mapa', bridge: 'Esse é o seu lado. E quando ele encontra o da outra pessoa?'},
-  {id: 's1-3', week: 1, title: 'Vocês dois', cta: 'Olhar vocês dois', why: 'O que aproxima, onde atrita e como chegar.', minutes: 2, tool: '#/sinastria', bridge: 'Na próxima semana: o que fazer quando há silêncio ou distância.'},
-  {id: 's2-1', week: 2, title: 'Quando há distância', cta: 'Entender a distância', why: 'Como o signo da outra pessoa costuma reagir, e o que não escrever.', minutes: 3, tool: '#/termino', bridge: 'Antes de falar com alguém, vale saber o que você aceita.'},
-  {id: 's2-3', week: 2, title: 'O seu combinado', cta: 'Definir o meu combinado', why: 'Três perguntas sobre tempo, conversa e limites.', minutes: 4, tool: '#/acordo', bridge: 'Com os limites no papel, como você está hoje?'},
-  {id: 's2-2', week: 2, title: 'Diário, o primeiro dia', cta: 'Escrever o dia de hoje', why: 'Um registro curto, que só você lê.', minutes: 3, tool: '#/diario', bridge: 'Na próxima semana: tarô, sonhos e a lua de vocês.'},
-  {id: 's3-1', week: 3, title: 'Três cartas', cta: 'Tirar três cartas', why: 'Passado, presente e conselho.', minutes: 2, tool: '#/taro', bridge: 'As cartas falam acordadas. E o que apareceu dormindo?'},
-  {id: 's3-2', week: 3, title: 'O seu sonho', cta: 'Olhar um sonho', why: 'Uma palavra do sonho já basta.', minutes: 2, tool: '#/sonhos', bridge: 'Falta olhar a lua em que você nasceu.'},
-  {id: 's3-3', week: 3, title: 'A sua lua', cta: 'Ver a minha lua', why: 'Lua de nascimento, caminho de vida e horóscopo chinês.', minutes: 2, tool: '#/lua', bridge: 'Na próxima semana: o seu 2027.'},
-  {id: 's4-1', week: 4, title: 'O seu 2027', cta: 'Ver o meu 2027', why: 'O tema do ano para o seu signo, mês a mês.', minutes: 3, tool: '#/almanaque', bridge: 'Escolha uma data desse ano para começar de propósito.'},
-  {id: 's4-2', week: 4, title: 'Uma intenção', cta: 'Marcar uma intenção', why: 'Uma data, uma frase e a lua daquele dia.', minutes: 2, tool: '#/almanaque', bridge: 'Ficou alguma pergunta? Agora é a hora.'},
-  {id: 's4-3', week: 4, title: 'A sua pergunta', cta: 'Perguntar ao consultor', why: 'Uma conversa com o que você já contou.', minutes: 2, tool: '#/consultor', bridge: 'Você completou a jornada.'}
-];
-export const weeksOf = access => access.plan === 'entrada' ? 3 : 4;
-export const nextStage = (access, done) => STAGES.find(s => s.week <= Math.min(access.level, weeksOf(access)) && !done.has(s.id));
-export const unlockDate = access => access.nextUnlock ? new Intl.DateTimeFormat('pt-BR', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo'}).format(access.nextUnlock * 1000) : null;
+// As quatro cartas que assustam pelo nome. Uma linha basta para ela não ler como aviso ruim.
+const ASSUSTA = {'A Morte': 'Esta carta não fala de morte. Fala de um fim que abre espaço.', 'O Diabo': 'Esta carta não é maldição. Fala de um hábito difícil de largar.', 'A Torre': 'Esta carta não é desastre. Fala de uma verdade que aparece de uma vez.', 'O Enforcado': 'Esta carta não é castigo. Fala de uma pausa para ver por outro lado.'};
+// A mesma pergunta na etapa e na tela do diário.
+export const perguntaDoDia = dia => dia <= 5 ? 'O que te fez pensar nele hoje?' : dia <= 10 ? 'Como foram o seu sono, a comida e o movimento?' : dia <= 15 ? 'O que foi bom e o que você não aceita repetir?' : 'Qual é o próximo passo, sem pressa?';
+export const calmaDaCarta = carta => ASSUSTA[carta.name] || '';
+// Os símbolos que o site conhece, para tocar em vez de adivinhar a palavra.
+export function simbolos(lista, campo, h) {
+  const junta = s => { const palavra = s.title.split(/[,/(]| ou | e /)[0].replace('Sonhar com ', '').trim().toLowerCase(), chave = s.keys.some(k => palavra.includes(k)) ? palavra : s.keys[0]; return () => { if (!campo.value.toLowerCase().includes(chave)) campo.value = campo.value.trim() ? `${campo.value.trim()}, ${chave}` : chave; caixa.open = false; }; };
+  // Escolheu, a lista fecha e o botão de ver o significado volta para perto.
+  const caixa = h('details', {className: 'simbolos'}, h('summary', null, 'Escolher da lista'), h('div', {className: 'row'}, lista.map(s => h('button', {type: 'button', onclick: junta(s)}, s.title.replace('Sonhar com ', '')))));
+  return caixa;
+}
 
 const DRAFT = 'va_passo';
 export const draft = () => { try { return JSON.parse(localStorage.getItem(DRAFT)); } catch { return null; } };
 export const clearDraft = () => localStorage.removeItem(DRAFT);
 
 export function makeTrail(ctx) {
-  const {api, material, saved, save, h, toast, member, access, today, club} = ctx;
+  const {api, material, saved, save, h, toast, member, access, today, club, dele = {}} = ctx;
 
   const p = (text, cls) => h('p', cls ? {className: cls} : null, text);
+  const calma = carta => calmaDaCarta(carta) && p(calmaDaCarta(carta), 'muted');
   const block = (title, ...kids) => h('article', {className: 'card'}, title && h('h3', null, title), ...kids);
 
   // ---- tipos de tela ----
@@ -63,7 +60,7 @@ export function makeTrail(ctx) {
         const att = base.attachmentStyles[attachment(d)], give = base.loveLanguages[d.give], need = base.loveLanguages[d.need], conflict = base.conflictPatterns[d.conflict];
         const situation = QUIZ[0][2].find(([v]) => v === d.situation)[1];
         return [...questions,
-          show('O que descobrimos', att.name, [p(`Você contou: “${situation.toLowerCase()}”.`, 'muted'), p(att.hook_stall, 'quote'), p(att.hidden_fear)]),
+          show('O que descobrimos', att.name, [p(`Você contou: “${situation.toLowerCase()}”.`, 'muted'), p(att.hook_stall, 'quote'), p('O medo por trás disso: ' + att.hidden_fear)]),
           show('O que você dá e o que precisa', d.give === d.need ? `${give.name}, para dar e receber` : `${give.name} por fora, ${need.name.toLowerCase()} por dentro`, [p(need.blindspot), p(give.translation_tip, 'muted'), block('No conflito', p(`${conflict.name}. ${conflict.risk}`))]),
           show('O que fazer com isso', 'Seu próximo passo', [p(att.adult_move, 'quote'), p('Como a outra pessoa costuma ler você: ' + att.partner_reads, 'muted')])];
       }, finish: d => save('quiz', Object.fromEntries(QUIZ.map(([k]) => [k, d[k]])))};
@@ -101,32 +98,38 @@ export function makeTrail(ctx) {
 
     async 's1-3'() {
       const [base, stored] = await Promise.all([material('dados-base'), saved('mapa')]);
-      return {seed: {mine: stored?.date || ''}, screens: d => {
-        const list = [choice('how', 'Você sabe quando a outra pessoa nasceu?', [['date', 'Sei a data'], ['sign', 'Sei só o signo']])];
+      // O que ela já contou dele na entrada ou em "Vocês dois" vale aqui.
+      const sabe = dele.signo != null && {how: dele.data ? 'date' : 'sign', other: dele.data || '', otherSign: dele.signo, sei: true};
+      return {seed: {mine: stored?.date || '', ...sabe}, screens: d => {
+        const list = d.sei ? [] : [choice('how', 'Você sabe quando a outra pessoa nasceu?', [['date', 'Sei a data'], ['sign', 'Sei só o signo']])];
         if (!d.mine) list.push(form('Primeiro, quando você nasceu?', () => [h('input', {name: 'mine', type: 'date', required: true, max: today()})], (x, f) => { x.mine = f.get('mine'); }));
-        if (d.how === 'date') list.push(form('Quando a outra pessoa nasceu?', () => [h('input', {name: 'other', type: 'date', required: true, max: today(), value: d.other || ''})], (x, f) => { x.other = f.get('other'); x.otherSign = natal(x.other).sun.idx; }, {button: 'Comparar'}));
-        if (d.how === 'sign') list.push(choice('otherSign', 'Qual é o signo da outra pessoa?', SIGN_NAMES.map((s, i) => [i, s])));
+        if (!d.sei && d.how === 'date') list.push(form('Quando a outra pessoa nasceu?', () => [h('input', {name: 'other', type: 'date', required: true, max: today(), value: d.other || ''})], (x, f) => { x.other = f.get('other'); x.otherSign = natal(x.other).sun.idx; }, {button: 'Comparar'}));
+        if (!d.sei && d.how === 'sign') list.push(choice('otherSign', 'Qual é o signo da outra pessoa?', SIGN_NAMES.map((s, i) => [i, s])));
         if (!d.mine || d.otherSign === undefined) return list;
         const a = natal(d.mine).sun.idx, sa = base.signs[a], sb = base.signs[d.otherSign];
         const c = compatibility(a, Number(d.otherSign), [sa.element, sb.element].sort().join('+'));
         return [...list,
-          show('Vocês dois', `${sa.name} e ${sb.name}`, [p(c.aspect, 'tag'), p('Comparação pelo signo solar e elemento. Serve para refletir, não para decidir por vocês.', 'muted')]),
+          show('Vocês dois', `${sa.name} e ${sb.name}`, [p('Agora em três telas: o que aproxima, onde atrita e como chegar nele.'), p('É uma comparação pelos signos. Serve para refletir, não para decidir por vocês.', 'muted'),
+            d.sei && h('button', {type: 'button', className: 'link', onclick: () => ctx.redo({mine: d.mine})}, `Não é ${sb.name}? Mudar`)]),
           show('Vocês dois', 'O que aproxima', [p(c.hook, 'quote')]),
           show('Vocês dois', 'Onde costuma atritar', [p(c.friction, 'quote')]),
-          show('Vocês dois', `Como chegar em ${sb.name}`, [p(sb.how_to_conquer), p('O que afasta: ' + sb.turns_off, 'muted')])];
+          show('Vocês dois', `Como chegar em ${dele.nome && d.sei ? dele.nome : sb.name}`, [p(sb.how_to_conquer), p('O que afasta: ' + sb.turns_off, 'muted')])];
       }, finish: d => localStorage.setItem('va_outro_signo', d.otherSign)};
     },
 
     async 's2-1'() {
       const data = await material('termino');
       const known = localStorage.getItem('va_outro_signo');
-      return {seed: {sign: known === null ? undefined : Number(known)}, screens: d => {
+      const jaSei = dele.signo ?? (known === null ? undefined : Number(known));
+      return {seed: {sign: jaSei, sei: jaSei !== undefined}, screens: d => {
         const list = [choice('state', 'Como está entre vocês agora?', [['fim', 'Terminamos'], ['longe', 'Nos afastamos, sem conversa clara'], ['junto', 'Estamos juntos, mas há distância']]),
-          choice('sign', 'Qual é o signo da outra pessoa?', data.map((s, i) => [i, s.name]))];
+          !d.sei && choice('sign', 'Qual é o signo da outra pessoa?', data.map((s, i) => [i, s.name]))].filter(Boolean);
         if (!d.state || d.sign === undefined) return list;
-        const s = data[d.sign], b = s.breakup;
+        const s = data[d.sign], b = s.breakup, [nome, quando, porque, depois] = VAIVEM[d.sign];
+        const mudar = d.sei && h('button', {type: 'button', className: 'link', onclick: () => ctx.redo({state: d.state})}, `Não é ${s.name}? Mudar o signo`);
         return [...list,
-          show(`${s.name} quando se afasta`, d.state === 'junto' ? 'O que costuma acontecer na distância' : 'Os primeiros dias', [p(b.first_7_days, 'quote')]),
+          d.state === 'fim' ? show(`${s.name} depois do término`, 'Os primeiros dias', [p(b.first_7_days, 'quote'), mudar])
+            : show(`${s.name} quando esfria`, nome, [p(quando, 'quote'), p('Por quê: ' + porque), p('O que costuma vir depois: ' + depois), p('É tendência do signo, não desculpa. Conta mais o que ele faz.', 'muted'), mudar]),
           show('Antes de pegar o celular', 'O que não escrever', [p(b.never_text, 'quote')]),
           show('Leia os dois lados', 'Sinais de porta aberta e fechada', [block('Aberta', p(b.signs_return)), block('Fechada', p(b.signs_closed))]),
           show('Se for escrever', 'Três mensagens maduras', [b.mature_texts.map(t => block(null, p(`“${t}”`))), p('Escrever não garante resposta nem volta.', 'muted')])];
@@ -153,9 +156,9 @@ export function makeTrail(ctx) {
     async 's2-2'() {
       const notes = await api('notes');
       const day = Math.min(21, Math.max(0, ...notes.items.map(n => n.journey_day || 0)) + 1);
-      const hint = day <= 5 ? 'O que te fez revisitar essa história hoje?' : day <= 10 ? 'Como foram o seu sono, a comida e o movimento?' : day <= 15 ? 'O que foi bom e o que você não aceita repetir?' : 'Qual é o próximo passo, sem pressa?';
+      const hint = perguntaDoDia(day);
       return {screens: d => {
-        const list = [form(hint, () => [h('textarea', {name: 'body', rows: 6, maxLength: 5000, required: true})],
+        const list = [form(hint, () => [h('textarea', {name: 'body', rows: 6, maxLength: 5000, required: true, placeholder: 'Uma frase já vale.'})],
           async (x, f) => { await api('notes', 'POST', {day: today(), journey_day: day, body: f.get('body')}); x.written = true; }, {button: 'Guardar no diário', help: `Dia ${day} de 21. Só você lê.`})];
         if (!d.written) return list;
         return [...list, show('Registrado', `Dia ${day} de 21`, [h('div', {className: 'bar'}, h('i', {style: `width:${day / 21 * 100}%`})), p('Escrever um pouco por dia mostra padrões que a memória esconde. O próximo dia fica esperando em Diário.')])];
@@ -178,14 +181,14 @@ export function makeTrail(ctx) {
         }};
         if (!d.picks) return [table];
         const [a, b, c] = d.picks.map(i => deck[i]);
-        return [table, show('Passado', a.name, [p(a.past, 'quote')]), show('Presente', b.name, [p(b.present, 'quote')]), show('Conselho', c.name, [p(c.advice, 'quote')])];
+        return [table, show('Passado', a.name, [p(a.past, 'quote'), calma(a)]), show('Presente', b.name, [p(b.present, 'quote'), calma(b)]), show('Conselho', c.name, [p(c.advice, 'quote'), calma(c)])];
       }};
     },
 
     async 's3-2'() {
       const {dreamSymbols} = await material('dados-simbolos');
       return {screens: d => {
-        const list = [form('O que apareceu no seu sonho?', () => [h('input', {name: 'dream', required: true, maxLength: 300, placeholder: 'mar, casa, viagem…'})], (x, f) => { x.dream = f.get('dream').toLowerCase(); }, {button: 'Ver significado', skip: {label: 'Não lembro de nenhum', run: x => { x.dream = ''; }}})];
+        const list = [form('O que apareceu no seu sonho?', () => [(campo => [campo, simbolos(dreamSymbols, campo, h)])(h('input', {name: 'dream', required: true, maxLength: 300, placeholder: 'mar, casa, viagem…'}))], (x, f) => { x.dream = f.get('dream').toLowerCase(); }, {button: 'Ver significado', skip: {label: 'Não lembro de nenhum', run: x => { x.dream = ''; }}})];
         if (d.dream === undefined) return list;
         const hits = dreamSymbols.filter(s => s.keys.some(k => d.dream.includes(k))).slice(0, 3);
         if (hits.length) return [...list, ...hits.map(s => show('No seu sonho', s.title, [p(s.meaning, 'quote'), p(s.lunar_advice, 'muted')]))];
@@ -239,7 +242,7 @@ export function makeTrail(ctx) {
         const list = [form('O que você quer entender melhor?', () => [h('div', {className: 'options'}, ideas.map(q => h('button', {type: 'button', onclick: () => { text.value = q; text.focus(); }}, q))), text],
           async (x, f) => { x.q = f.get('q').trim(); x.reply = (await api('chat', 'POST', {message: x.q})).reply; }, {button: 'Perguntar', busy: 'Pensando na sua pergunta…', help: 'Respostas de inteligência artificial. Não substitui terapia.'})];
         if (!d.reply) return list;
-        return [...list, show('Sua resposta', d.q, [h('p', {className: 'pre'}, d.reply)])];
+        return [...list, show('Sua resposta', d.q, [h('p', {className: 'pre'}, d.reply), h('button', {type: 'button', className: 'link', onclick: () => ctx.redo({})}, 'Fazer outra pergunta')])];
       }};
     }
   };
@@ -283,9 +286,9 @@ export function makeTrail(ctx) {
         p(next || !weekOver ? stage.bridge : last ? (access().plan === 'entrada' ? 'Você completou a sua coleção.' : 'Você completou a jornada.') : stage.bridge, 'quote')];
       if (next) parts.push(h('a', {className: 'button primary wide', href: '#/etapa/' + next.id}, `Próxima: ${next.cta}`), h('a', {className: 'button wide', href: '#/hoje'}, 'Parar por hoje'));
       else {
-        if (date && !last) parts.push(p(`A semana ${stage.week + 1} abre ${date}. Até lá, a leitura do dia e o diário continuam com você.`, 'muted'));
+        if (date && !last) parts.push(p(`A semana ${stage.week + 1} abre ${date}. Até lá, a carta do dia, o seu dia e o diário continuam no início.`, 'muted'));
         if (last && access().plan === 'entrada') parts.push(block('Quer continuar o ano?', p(`O plano anual são 12 meses de acesso à área de membros, com o seu 2027 mês a mês, o consultor e tudo o que você já abriu. São ${ANUAL.parcelas} no cartão ou ${ANUAL.avista} à vista. Vale por 12 meses e renova até você cancelar.`, 'muted'), h('a', {className: 'button', href: club}, 'Conhecer o plano anual')));
-        parts.push(h('a', {className: 'button primary wide', href: '#/hoje'}, 'Ir para o meu dia'), h('a', {className: 'button wide', href: '#/jornada'}, 'Ver o que já fiz'));
+        parts.push(h('a', {className: 'button primary wide', href: '#/hoje'}, 'Voltar ao início'), h('a', {className: 'button wide', href: '#/jornada'}, 'Ver o que já fiz'));
       }
       root.replaceChildren(h('div', {className: 'step-done'}, parts)); focusTitle();
     }
@@ -295,18 +298,23 @@ export function makeTrail(ctx) {
       at = Math.min(at, screens.length - 1);
       const screen = screens[at], lastOne = at === screens.length - 1;
       const forward = () => { const after = built.screens(data); if (at < after.length - 1) { at++; remember(); paint(); } else complete(); };
+      // Voltou para uma pergunta já respondida: um "Continuar" poupa escolher de novo.
+      const jaEscolheu = screen.type === 'choice' && data[screen.key] !== undefined;
       const body = [screen.kicker && h('p', {className: 'tag'}, screen.kicker), h('h1', null, screen.title), screen.help && p(screen.help, 'muted')];
       if (screen.type === 'choice') body.push(h('div', {className: 'options'}, screen.options.map(([value, text]) => h('button', {type: 'button', 'aria-pressed': String(data[screen.key] === value), onclick: e => {
         if (busy) return; busy = true; data[screen.key] = value; e.currentTarget.setAttribute('aria-pressed', 'true');
         setTimeout(() => { busy = false; forward(); }, 220);
-      }}, text))));
+      }}, text))), jaEscolheu && h('button', {type: 'button', className: 'primary wide', onclick: forward}, 'Continuar'));
       else if (screen.type === 'form') {
         const submit = h('button', {className: 'primary wide'}, screen.button || 'Continuar');
-        body.push(h('form', {onsubmit: async e => {
+        // O aviso do navegador some rápido e às vezes nem aparece no celular: repete em um lugar fixo.
+        const falta = e => toast(e.target.validity.valueMissing ? 'Falta preencher este campo.' : e.target.validationMessage);
+        const folha = h('form', {onsubmit: async e => {
           e.preventDefault(); if (busy) return; busy = true; submit.disabled = true; const label = submit.textContent; submit.textContent = screen.busy || 'Guardando…';
           try { await screen.submit(data, new FormData(e.target)); busy = false; forward(); }
           catch (error) { busy = false; toast(error.message); submit.disabled = false; submit.textContent = label; }
-        }}, screen.fields(data), submit, screen.skip && h('button', {type: 'button', className: 'link', onclick: () => { screen.skip.run(data); forward(); }}, screen.skip.label)));
+        }}, screen.fields(data), submit, screen.skip && h('button', {type: 'button', className: 'link', onclick: () => { screen.skip.run(data); forward(); }}, screen.skip.label));
+        folha.addEventListener('invalid', falta, true); body.push(folha);
       } else if (screen.type === 'custom') body.push(screen.render(forward));
       else body.push(screen.body, h('button', {type: 'button', className: 'primary wide', onclick: forward}, lastOne ? 'Concluir etapa' : 'Continuar'));
       root.replaceChildren(top((at + 1) / (screens.length + 1)), h('div', {className: 'step-body'}, body)); focusTitle();

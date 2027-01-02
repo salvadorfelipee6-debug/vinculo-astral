@@ -7,6 +7,8 @@
 .barra-astro a[aria-current]{color:var(--b-ouro)}.barra-astro a[aria-current] i{color:var(--b-ouro);filter:drop-shadow(0 0 5px #f0b86a99)}
 .barra-astro a[aria-current]::before{content:'';position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-34px 0 0 -32px;border-radius:50%;border:1px solid #f0c17c;background:radial-gradient(circle at 50% 40%,#c98b4e8c,#6a42578c 55%,#2a1a5cb0);box-shadow:0 0 18px #e9a95a80}
 .barra-astro a[aria-current]::after{content:'';position:absolute;left:50%;bottom:-4px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#ffe9c0;box-shadow:0 0 9px 3px #f0b86aaa}
+.barra-astro.da-area{grid-template-columns:repeat(5,1fr)}
+.pagina-astro main .oferta-curta{margin-top:24px;text-align:center}.oferta-curta h2{text-wrap:balance}.oferta-curta .ja-comprou{margin:10px 0 0;font-size:15px}
 .portao,.ofertas{margin-top:24px;text-align:left}
 .portao{padding:22px;border-radius:24px;border:1px solid var(--ouro);background:linear-gradient(160deg,#6b52a8b0,#2a1d4ee6 55%,#4b2a58e6);box-shadow:0 0 34px #dcb76e33}
 .portao h2,.ofertas h2{text-align:center;color:var(--ouro)}

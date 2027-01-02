@@ -43,6 +43,10 @@ export function lerMensagem(texto) {
   return porId(PADROES.find(([, re]) => re.test(t))?.[0] || (t.length < 12 ? 'seco' : null));
 }
 
+const ACUSA = /\b(com outr[ao]|tem outr[ao]|outra (pessoa|mulher|menina)|(t[aá]|est[aá]|tava) (me )?(traindo|enganando|mentindo)|mentiros[oa])\b/i;
+const COBRA = /\b(de novo|sumiu|some sempre|cad[eê] (voc[eê]|vc)|me ignor\w*|n[aã]o me responde|vai me responder)\b/i;
+// A mesma conversa, dita com calma. Só quando a mensagem dela acusa ou cobra.
+export const versaoCalma = texto => ACUSA.test(texto) ? porId('outra').falar[0] : COBRA.test(texto) ? porId('sumiu').falar[0] : null;
 // Revisão do que ela escreveu, antes de enviar.
 export function revisar(texto, hora = new Date().getHours()) {
   const t = texto.trim(), avisos = [];
@@ -50,6 +54,8 @@ export function revisar(texto, hora = new Date().getHours()) {
   if (/\b(voc[eê]|vc) (sempre|nunca)\b/i.test(t)) avisos.push('"Você sempre" ou "você nunca" soa como acusação. Fale do fato de agora.');
   if ((t.match(/\?/g) || []).length > 1) avisos.push('São várias perguntas. Deixe só a mais importante.');
   if (t.length > 280) avisos.push('Está longa. Três frases costumam ser lidas até o fim.');
+  if (ACUSA.test(t)) avisos.push('Falar de outra pessoa sem saber soa como acusação. Se precisa saber, pergunte uma vez, sem adivinhar.');
+  if (COBRA.test(t)) avisos.push('"De novo", "sumiu" e "cadê você" soam como cobrança. Diga o que fez falta.');
   if (/\b(desculpa|perd[aã]o)\b/i.test(t)) avisos.push('Você está pedindo desculpa. Confira se há mesmo algo para desculpar.');
   if (/\b(se (voc[eê]|vc) n[aã]o|ent[aã]o esquece|tanto faz|deixa pra l[aá]|some de vez)/i.test(t)) avisos.push('Isso soa como ultimato ou teste. Diga o que você quer.');
   if (hora >= 23 || hora < 6) avisos.push('É tarde. A mesma mensagem amanhã cedo costuma sair melhor.');

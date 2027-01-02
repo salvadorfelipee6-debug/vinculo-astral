@@ -53,7 +53,7 @@ export const PLANOS = {
   aproximar7: {nome: 'Reaproximar em 7 dias', sub: 'Puxar sem se perder', dias: APROXIMAR.slice(0, 7)},
   aproximar21: {nome: 'Conquistar em 21 dias', sub: 'Com clareza e sem joguinho', dias: APROXIMAR}
 };
-const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const noComputador = () => ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const dia = q => new Date(q).toDateString();
 
 export function criarPlanos({h, botao, principal, cartao, mostrar, s, salvar, inicio}) {
@@ -61,14 +61,15 @@ export function criarPlanos({h, botao, principal, cartao, mostrar, s, salvar, in
   const proximo = () => Object.keys(s.plano.feitos).length;
   const esperando = () => Object.values(s.plano.feitos).some(q => dia(q) === dia(Date.now()));
 
+  function comecar(id) {
+    if (atual() && s.plano.id !== id && proximo() && !confirm('Trocar de plano? O andamento do atual é apagado.')) return;
+    if (s.plano?.id !== id) s.plano = {id, feitos: {}, notas: {}};
+    salvar(); ver();
+  }
   function escolher() {
     mostrar(h('h1', null, 'O que você quer agora?'), h('p', {class: 'suave'}, 'Um dia por vez. Dá para trocar quando quiser.'),
       [['Quero seguir em frente', ['esquecer7', 'esquecer21']], ['Quero me aproximar', ['aproximar7', 'aproximar21']]].map(([t, ids]) =>
-        cartao(h('h2', null, t), ids.map(id => botao(`${PLANOS[id].dias.length} dias: ${PLANOS[id].sub}`, () => {
-          if (atual() && s.plano.id !== id && proximo() && !confirm('Trocar de plano? O andamento do atual é apagado.')) return;
-          if (s.plano?.id !== id) s.plano = {id, feitos: {}, notas: {}};
-          salvar(); ver();
-        })))),
+        cartao(h('h2', null, t), ids.map(id => botao(`${PLANOS[id].dias.length} dias: ${PLANOS[id].sub}`, () => comecar(id))))),
       h('p', {class: 'suave'}, 'Nenhum plano garante o que a outra pessoa vai fazer. Se ele pediu para não ser procurado, respeite.'),
       botao('Voltar', inicio, 'link'));
   }
@@ -81,17 +82,10 @@ export function criarPlanos({h, botao, principal, cartao, mostrar, s, salvar, in
     if (n >= total) return mostrar(topo, cartao(h('h2', null, 'Você chegou ao fim'), h('p', null, 'Releia o que escreveu. O que mudou em você do primeiro dia até hoje?'),
       Object.entries(s.plano.notas).map(([i, t]) => h('p', {class: 'suave'}, `Dia ${Number(i) + 1}: ${t}`))), principal('Escolher outro plano', () => { delete s.plano; salvar(); escolher(); }), rodape);
     if (trava) return mostrar(topo, cartao(h('h2', null, 'Feito por hoje'), h('p', null, `Amanhã abre o dia ${n + 1}: ${p.dias[n][0]}.`)),
-      (LOCAL || s.convite) && botao('[teste] liberar o próximo dia', () => { for (const k in s.plano.feitos) s.plano.feitos[k] -= 86400000; salvar(); ver(); }, 'link'), rodape);
+      (noComputador() || s.convite) && botao('[teste] liberar o próximo dia', () => { for (const k in s.plano.feitos) s.plano.feitos[k] -= 86400000; salvar(); ver(); }, 'link'), rodape);
     const nota = h('textarea', {'aria-label': 'Sua anotação', placeholder: 'Se quiser, anote aqui', maxlength: 600});
     mostrar(topo, cartao(h('p', {class: 'rotulo'}, `Dia ${n + 1}`), h('h2', null, p.dias[n][0]), h('p', null, p.dias[n][1]), nota,
       principal('Fiz o de hoje', () => { s.plano.feitos[n] = Date.now(); if (nota.value.trim()) s.plano.notas[n] = nota.value.trim(); salvar(); ver(); })), rodape);
   }
-  function chamada() {
-    const p = atual();
-    if (!p) return cartao(h('h2', null, 'Qual é o seu objetivo?'), h('p', {class: 'suave'}, 'Planos de 7 ou 21 dias, para seguir em frente ou se aproximar.'), principal('Escolher meu plano', escolher));
-    const n = proximo(), fim = n >= p.dias.length;
-    return cartao(h('p', {class: 'rotulo'}, p.nome), h('h2', null, fim ? 'Plano concluído' : esperando() ? 'Feito por hoje' : `Dia ${n + 1}: ${p.dias[n][0]}`),
-      h('p', {class: 'suave'}, fim ? 'Veja o que você escreveu.' : esperando() ? `Amanhã: ${p.dias[n][0]}.` : `${n} de ${p.dias.length} feitos.`), principal(fim || esperando() ? 'Ver meu plano' : 'Fazer o de hoje', ver));
-  }
-  return {chamada, ver, escolher};
+  return {ver, escolher, comecar};
 }

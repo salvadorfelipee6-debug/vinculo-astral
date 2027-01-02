@@ -2,11 +2,15 @@
 // Tudo fica no aparelho.
 import {natal, compatibility, SIGN_NAMES, SIGN_GLYPHS} from '../membros/astro.js';
 import * as ceu from './ceu.js';
-import {h as criar, campoData, isoDe} from './base.js';
-import {blocoAreas} from '../signos/areas.js';
+import {campoData, isoDe} from './base.js';
+import {capitulos} from '../combinar/capitulos.js';
+import {porArea} from '../signos/areas.js';
+import {juntarEle} from './rotina.js';
 
 export const EVENTOS = {sumiu: 'Sumiu', voltou: 'Voltou', mensagem: 'Mandou mensagem', encontro: 'A gente se viu', carinho: 'Foi carinhoso', briga: 'Teve atrito', nota: 'Anotação'};
 const ESTADOS = ['Conhecendo', 'Ficando', 'Esfriou', 'Sumiu', 'Voltou', 'Encerrado'];
+// "2 sumiços e 1 volta", ou "nada anotado": nunca "0 sumiço(s)".
+export const noMes = ({sumiu, voltou}) => [sumiu && `${sumiu} ${sumiu > 1 ? 'sumiços' : 'sumiço'}`, voltou && `${voltou} ${voltou > 1 ? 'voltas' : 'volta'}`].filter(Boolean).join(' e ') || 'nada anotado';
 const DIA = 86400000;
 // Registros feitos dentro da trilha contam como sumiço ou volta.
 const chave = d => d.tipo === 'fato' ? d.texto : d.tipo === 'sumiu' ? 'sumiu' : d.tipo === 'resposta' ? 'voltou' : null;
@@ -23,9 +27,10 @@ export function criarPessoas({h, botao, principal, cartao, mostrar, s, salvar, o
   // Quem ela cadastrou na entrada vira o primeiro perfil.
   function lista() {
     if (!s.pessoas.length && s.apelido) {
-      s.pessoas.push({id: 'p1', nome: s.apelido, signo: s.signoDele ?? null, estado: 'Esfriou'});
+      s.pessoas.push({id: 'p1', nome: s.apelido, signo: s.signoDele ?? null, estado: s.situacao === 'bem' ? 'Ficando' : 'Esfriou'});
       s.atual = 'p1'; salvar();
     }
+    juntarEle(s); // a data que ela deu em outra tela vale aqui também
     return s.pessoas;
   }
   const aqui = () => document.getElementById('abas').dataset.atual = 'pessoas';
@@ -43,14 +48,14 @@ export function criarPessoas({h, botao, principal, cartao, mostrar, s, salvar, o
   // ---------- Stories ----------
   function paginas(p) {
     const meu = signo(), n = numeros(p.id), hoje = new Date();
-    const historico = ['Entre vocês', `${n.sumiu} sumiço(s) e ${n.voltou} volta(s) em 30 dias`, n.todos[0] ? `Último registro: ${titulo(n.todos[0]).toLowerCase()}, ${data(n.todos[0].quando)}.` : 'Ainda não há nada anotado.'];
+    const historico = ['Entre vocês', n.sumiu || n.voltou ? `${noMes(n)} em 30 dias` : 'A história de vocês', n.todos[0] ? `Último registro: ${titulo(n.todos[0]).toLowerCase()}, ${data(n.todos[0].quando)}.` : 'Ainda não há nada anotado. Conte a primeira coisa que aconteceu.'];
     if (s.signos === false) return [historico];
     const dele = p.signo != null && ceu.dia(hoje, p.signo), dela = meu != null && ceu.dia(hoje, meu);
     const par = dele && dela && juntos(meu, p.signo);
     return [
       dela && [`Você · ${SIGN_NAMES[meu]}`, dela.titulo, dela.texto],
       dele ? [`${p.nome} · ${SIGN_NAMES[p.signo]}`, dele.titulo, 'É o clima simbólico do signo de quem você acompanha. Não diz o que a pessoa vai fazer.'] : [p.nome, 'Falta o signo', 'Coloque o signo ou o nascimento no perfil.'],
-      par && ['Vocês dois', par.aspect, `${par.hook} Atenção: ${par.friction.toLowerCase()}`],
+      par && ['Vocês dois', `${SIGN_NAMES[meu]} e ${SIGN_NAMES[p.signo]}`, `${par.hook} Atenção: ${par.friction.toLowerCase()}`],
       dela && ['Para hoje', ceu.ROTULO[dela.tipo], dela.fazer],
       historico
     ].filter(Boolean);
@@ -91,8 +96,8 @@ export function criarPessoas({h, botao, principal, cartao, mostrar, s, salvar, o
   // ---------- Perfil ----------
   function pessoas() {
     aqui();
-    mostrar(h('h1', null, 'Seus vínculos'), h('p', {class: 'suave'}, 'Quem você está acompanhando. Fica só neste aparelho.'),
-      lista().map(p => { const n = numeros(p.id); return h('button', {type: 'button', class: 'linha-pessoa', onclick: () => perfil(p.id)}, avatar(p), h('span', null, h('b', null, p.nome), h('small', null, `${p.estado || 'Sem situação'} · ${n.sumiu} sumiço(s) no mês`)), h('em', null, '›')); }),
+    mostrar(h('h1', null, 'Seus vínculos'), h('p', {class: 'suave'}, 'Anote quando ele some, volta ou marca um encontro. Com o tempo, dá para ver o que se repete. Só você vê.'),
+      lista().map(p => { const n = numeros(p.id); return h('button', {type: 'button', class: 'linha-pessoa', onclick: () => perfil(p.id)}, avatar(p), h('span', null, h('b', null, p.nome), h('small', null, `${p.estado || 'Sem situação'} · ${noMes(n)} neste mês`)), h('em', null, '›')); }),
       principal('Adicionar vínculo', () => editar()), botao('Meu percurso', percurso), botao('Baixar meu histórico', exportar, 'link'));
   }
   function caminhos(p) {
@@ -118,7 +123,7 @@ export function criarPessoas({h, botao, principal, cartao, mostrar, s, salvar, o
       const det = h('input', {type: 'text', maxlength: 140, placeholder: 'Detalhe (opcional)', 'aria-label': 'Detalhe'});
       const quando = h('input', {type: 'date', value: ceu.iso(new Date()), max: ceu.iso(new Date()), 'aria-label': 'Data'});
       const tipos = Object.entries(EVENTOS).map(([k, t]) => h('button', {type: 'button', class: 'chip', 'aria-pressed': String(k === tipo), onclick: e => { tipo = k; tipos.forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); }}, t));
-      corpo = [cartao(h('h2', null, 'O que aconteceu?'), h('div', {class: 'grade dois'}, tipos), det, quando, principal('Publicar no histórico', () => {
+      corpo = [cartao(h('h2', null, 'O que aconteceu?'), h('div', {class: 'grade dois'}, tipos), det, quando, h('p', {class: 'suave'}, 'Só você vê. Fica neste aparelho.'), principal('Guardar no histórico', () => {
         const hoje = quando.value === ceu.iso(new Date()) || !quando.value;
         s.diario.push({quando: hoje ? Date.now() : new Date(quando.value + 'T12:00').getTime(), tipo: 'fato', texto: tipo, det: det.value.trim(), p: id});
         if (tipo === 'sumiu') p.estado = 'Sumiu'; if (tipo === 'voltou') p.estado = 'Voltou';
@@ -126,17 +131,18 @@ export function criarPessoas({h, botao, principal, cartao, mostrar, s, salvar, o
       })), n.todos.length ? n.todos.map(e => publicacao(e)) : h('p', {class: 'suave'}, 'A história começa no primeiro registro.')];
     } else if (aba === 'sobre') {
       const par = s.signos !== false && meu != null && p.signo != null && juntos(meu, p.signo);
-      corpo = [par && cartao(h('p', {class: 'rotulo'}, `${SIGN_NAMES[meu]} e ${SIGN_NAMES[p.signo]}`), h('h2', null, par.aspect), h('p', null, par.hook), h('p', null, par.friction), h('p', {class: 'suave'}, 'Leitura simbólica dos signos.')),
+      corpo = [par && cartao(h('p', {class: 'rotulo'}, `${SIGN_NAMES[meu]} e ${SIGN_NAMES[p.signo]}`), h('h2', null, 'O que puxa e onde pega'), h('p', null, par.hook), h('p', null, par.friction), h('p', {class: 'suave'}, 'Leitura simbólica dos signos.')),
         cartao([['Como se conheceram', p.como], ['Desde', p.desde], ['O que você gosta', p.bom], ['O que incomoda', p.ruim]].map(([t, v]) => h('p', null, h('b', null, t + ': '), v || 'não preenchido'))),
         botao('Editar perfil', () => editar(id)),
         botao('Apagar este perfil', () => { if (!confirm(`Apagar o perfil e o histórico de ${p.nome}? Não dá para desfazer.`)) return; const dele = new Set(eventos(id)); s.diario = s.diario.filter(d => !dele.has(d)); s.pessoas = s.pessoas.filter(x => x.id !== id); if (!s.pessoas.length) delete s.apelido; salvar(); pessoas(); }, 'link')];
     } else if (aba === 'signos') {
-      corpo = meu != null && p.signo != null ? blocoAreas(criar, meu, p.signo, true)
+      corpo = meu != null && p.signo != null ? [h('p', {class: 'suave'}, `${SIGN_NAMES[meu]} e ${SIGN_NAMES[p.signo]}. Toque em cada parte.`), cartao(h('h2', null, 'Amor'), h('p', null, porArea(meu, p.signo)[0])),
+        capitulos(meu, p.signo).map(c => h('details', {class: 'cartao capitulo-vinculo'}, h('summary', null, h('h2', null, c.titulo)), h('p', null, c.inteiro), c.partes.map(([t, d]) => [h('p', null, h('b', null, t + ': '), d), t === 'Uma mensagem possível' && botao('Copiar a mensagem', e => navigator.clipboard.writeText(d).then(() => e.target.textContent = 'Copiada'), 'volta')])))]
         : cartao(h('p', null, p.signo == null ? `Falta o signo de ${p.nome}.` : 'Falta a sua data de nascimento, na aba Céu.'), p.signo == null && botao('Colocar o signo', () => editar(id)));
     } else corpo = caminhos(p);
     mostrar(h('div', {class: 'capa'}, h('button', {type: 'button', class: 'bolha', 'aria-label': `Ver stories de ${p.nome}`, onclick: () => story(p)}, avatar(p, 'anel grande')), h('h1', null, p.nome),
         h('p', {class: 'suave'}, [p.estado, s.signos !== false && p.signo != null && SIGN_NAMES[p.signo]].filter(Boolean).join(' · '))),
-      h('div', {class: 'contas'}, [[n.sumiu, 'sumiços no mês'], [n.voltou, 'voltas no mês'], [n.ha ?? '–', 'dias do último']].map(([v, t]) => h('div', null, h('b', null, String(v)), h('small', null, t)))),
+      h('div', {class: 'contas'}, [[n.sumiu, n.sumiu === 1 ? 'sumiço no mês' : 'sumiços no mês'], [n.voltou, n.voltou === 1 ? 'volta no mês' : 'voltas no mês'], [n.ha ?? '–', n.ha === 1 ? 'dia do último' : 'dias do último']].map(([v, t]) => h('div', null, h('b', null, String(v)), h('small', null, t)))),
       h('div', {class: 'abas'}, [['linha', 'Linha do tempo'], s.signos !== false && ['signos', 'Amor e signos'], ['sobre', 'Sobre'], ['caminhos', 'Caminhos']].filter(Boolean).map(([k, t]) => h('button', {type: 'button', 'aria-pressed': String(k === aba), onclick: () => perfil(id, k)}, t))),
       corpo, aba === 'caminhos' && ouvir());
   }
@@ -155,7 +161,7 @@ export function criarPessoas({h, botao, principal, cartao, mostrar, s, salvar, o
         if (!novo.nome) return;
         lista(); const i = s.pessoas.findIndex(x => x.id === novo.id);
         if (i < 0) s.pessoas.push(novo); else s.pessoas[i] = novo;
-        if (s.pessoas[0].id === novo.id) { s.apelido = novo.nome; s.signoDele = novo.signo; }
+        if (s.pessoas[0].id === novo.id) { s.apelido = novo.nome; s.signoDele = novo.signo; s.dataDele = novo.nascimento || ''; }
         salvar(); perfil(novo.id);
       }},
         campo('Apelido', 'nome', {required: '', maxlength: 30}),
