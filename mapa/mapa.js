@@ -16,7 +16,8 @@ const TOM = {conjunção: 'andam juntos, um reforça o outro', sextil: 'se ajuda
 const EXPLICA = {conjunção: 'junto de', sextil: 'se ajuda com', trígono: 'flui com', quadratura: 'em tensão com', oposição: 'de frente para'};
 // O ícone de cada página, para a lista de reler.
 const ICONE_DE = ['sun', 'moon', 'amor', 'fala', 'mars', 'cresce', 'uranus'];
-const ir = onde => { location.hash = onde; };
+// Quem chegou pelo endereço direto (#ceu) já está no destino: sem troca de endereço, a tela não se redesenhava.
+const ir = onde => { if (location.hash === '#' + onde) desenhar(); else location.hash = onde; };
 function recado(texto) {
   document.querySelector('.recado')?.remove();
   const el = h('p', {class: 'recado', role: 'status'}, texto);
